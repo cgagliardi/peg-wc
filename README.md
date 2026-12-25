@@ -27,11 +27,11 @@ cp .env.example .env
 
 | Task | Command |
 | :--- | :--- |
-| **Dev / Demo** | `TBD` |
-| **Build** | `TBD` (`esbuild` + `.d.ts` generation) |
-| **Test** | `TBD` |
-| **Lint / Format** | `TBD` |
-| **Typecheck** | `TBD` (`tsc --noEmit`) |
+| **Build** | `npm run build` (`scripts/build.ts`: `esbuild` + `.d.ts` + themes) *(scaffolded in Phase 1)* |
+| **Typecheck** | `npx tsc --noEmit` *(scaffolded in Phase 1)* |
+| **Unit Tests** | `node --test` (`tests/unit/`) |
+| **E2E & A11y Tests** | `npx playwright test` (`tests/e2e/` w/ `@axe-core/playwright`) |
+| **Lint / Format** | `TBD` *(decided in Phase 1)* |
 
 ## Project Layout
 

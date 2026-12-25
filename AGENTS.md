@@ -33,10 +33,12 @@ Update `STATE.md` (and `DECISIONS.md` if applicable) at the end of every milesto
 Do not deviate from these stack choices without explicit user approval:
 
 - **Runtime Dependencies:** None (strictly zero 3rd-party runtime dependencies).
-- **Language & Build:** TypeScript + `esbuild` + `.d.ts` declaration generation, published as a single ESM (`"type": "module"`) npm package with subpath `exports`.
+- **Language & Build:** TypeScript (strict mode) + `esbuild` (`scripts/build.ts`) + `.d.ts` declaration generation, published as a single ESM (`"type": "module"`) npm package with subpath `exports`.
 - **Browser Baseline:** March 2023+ evergreen browsers (Safari 16.4+, Chrome/Edge 111+, Firefox 113+).
-- **Web Platform APIs:** Prefer standard APIs (`Shadow DOM`, `ElementInternals`, `color-scheme`, `color-mix()`, `prefers-color-scheme`, `prefers-reduced-motion`). Avoid clever abstractions.
-- **Package Manager, Test Runner & Linter/Formatter:** `TBD` — to be decided collaboratively with the user in Phase 1.
+- **Web Platform APIs:** Prefer standard APIs (`Shadow DOM`, `ElementInternals`, `color-scheme`, `color-mix()`, `prefers-color-scheme`, `prefers-reduced-motion`, Declarative Shadow DOM). Progressively enhance with ARIA Element Reflection (`aria*Elements`) and `ShadowRoot.referenceTarget` with 2023 fallbacks. Avoid clever abstractions.
+- **Testing:** Node built-in test runner (`node --test`) for pure TS unit tests (`tests/unit/`) + Playwright (`@playwright/test`) and `@axe-core/playwright` across Chromium, Firefox, and WebKit (`tests/e2e/`).
+- **Theming Presets:** Build-time generated from `@radix-ui/colors` (strictly in `devDependencies`) into `dist/themes/*.css` with MIT attribution in headers and `THIRD_PARTY_NOTICES.md`.
+- **Package Manager & Linter/Formatter:** `TBD` — to be decided collaboratively with the user in Phase 1.
 
 ---
 
@@ -46,7 +48,9 @@ Do not deviate from these stack choices without explicit user approval:
 2. **Zero Runtime Dependencies:** `package.json` must never declare `dependencies` (only `devDependencies` for build/test/lint tooling).
 3. **Naming Conventions:** Custom element tags use the `<peg-*>` prefix (e.g., `<peg-button>`, `<peg-input>`, `<peg-toggle>`) and exported classes use matching PascalCase (`PegButton`, `PegInput`, `PegToggle`).
 4. **Single-Package Subpath Distribution:** Keep everything in one npm package with granular subpath `exports` (`./button`, `./input`, `./theme.css`, `./themes/*`, etc.) rather than splitting into a multi-package monorepo.
-5. **Graceful Degradation & Simplicity:** Fail gracefully when possible, respect accessibility and user preferences (`prefers-color-scheme`, `prefers-reduced-motion`), and avoid clever abstractions.
+5. **Graceful Degradation & Validation Lifecycle:** Guard `attachInternals()` so missing `ElementInternals` never throws. Validate attributes synchronously in `connectedCallback()` and via `queueMicrotask()` in `attributeChangedCallback()`, keeping pure validation rules in `src/base/validators.ts`.
+6. **Theming & Accessibility:** All theming uses `--peg-*` CSS custom properties, `color-scheme: light dark`, `prefers-color-scheme`, `color-mix()` with solid fallbacks, and `prefers-reduced-motion`. Prefer native elements inside Shadow DOM, support `:not(:defined)` FOUC mitigation and Declarative Shadow DOM, and ship MIT attribution for `@radix-ui/colors` in `THIRD_PARTY_NOTICES.md`.
+7. **Consumer Skill:** Keep root `SKILL.md` version-locked to the published component APIs, validation rules, and `--peg-*` tokens.
 
 ---
 
@@ -54,8 +58,13 @@ Do not deviate from these stack choices without explicit user approval:
 
 Before considering any code change complete (and before committing a checkpoint):
 
-- Exact lint, format, typecheck, browser test, and build commands are **`TBD`** pending Phase 1 tooling selection.
-- Once tooling is selected, update this section and create `.agents/skills/verify-and-build/SKILL.md` with the exact verification commands.
+- **Typecheck:** `npx tsc --noEmit` (once `tsconfig.json` is scaffolded in Phase 1)
+- **Unit Tests:** `node --test` (pure TypeScript logic in `tests/unit/`)
+- **E2E & A11y Tests:** `npx playwright test` (Chromium, Firefox, WebKit + `@axe-core/playwright` in `tests/e2e/`)
+- **Build:** `npm run build` (`scripts/build.ts` — `esbuild` bundles, `.d.ts` declarations, and theme CSS)
+- **Lint / Format:** `TBD` — update once linter/formatter is chosen in Phase 1.
+
+See `.agents/skills/verify-and-build/SKILL.md` for the full verification pipeline.
 
 ---
 
@@ -64,4 +73,4 @@ Before considering any code change complete (and before committing a checkpoint)
 Specialized multi-step runbooks live in `.agents/skills/` and are loaded on demand:
 
 - `session-handoff` — Updating `.agents/memory/` docs cleanly and checkpointing git at milestone boundaries.
-- `verify-and-build` — *Pending Phase 1:* Create once package manager, test runner, and linter/formatter are chosen.
+- `verify-and-build` — Typecheck, `node --test` unit tests, Playwright + axe E2E/a11y tests, and `esbuild` build verification pipeline.
