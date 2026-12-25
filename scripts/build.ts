@@ -73,6 +73,16 @@ function emitDeclarations(): void {
   });
 }
 
+async function emitSubpathDeclarationBarrels(entryPoints: Record<string, string>): Promise<void> {
+  for (const name of Object.keys(entryPoints)) {
+    if (name === 'index') {
+      continue;
+    }
+    const barrel = `export * from './components/${name}/peg-${name}.js';\n`;
+    await writeFile(path.join(DIST_DIR, `${name}.d.ts`), barrel, 'utf8');
+  }
+}
+
 async function collectFiles(dir: string): Promise<string[]> {
   const results: string[] = [];
   const items = await readdir(dir, { withFileTypes: true });
@@ -136,6 +146,7 @@ async function runBuild(): Promise<void> {
   await buildBaseThemeCss();
   await generateThemes();
   emitDeclarations();
+  await emitSubpathDeclarationBarrels(entryPoints);
   await printSizeReport();
 }
 

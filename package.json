@@ -6,7 +6,9 @@
   "type": "module",
   "sideEffects": [
     "*.css",
-    "./dist/*.js"
+    "./dist/*.js",
+    "./dist/chunks/*.js",
+    "./src/components/**/*.ts"
   ],
   "files": [
     "dist",
