@@ -59,6 +59,7 @@
     "./SKILL.md": "./SKILL.md"
   },
   "scripts": {
+    "dev": "node scripts/test-server.ts",
     "build": "node scripts/build.ts",
     "generate:themes": "node scripts/generate-themes.ts",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.build.json --noEmit",

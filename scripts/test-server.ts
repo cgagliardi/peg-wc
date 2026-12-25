@@ -20,7 +20,11 @@ const MIME_TYPES: Record<string, string> = {
 const server = http.createServer(async (req, res) => {
   const urlPath = (req.url ?? '/').split('?')[0] ?? '/';
   const decoded = decodeURIComponent(urlPath);
-  const resolved = path.resolve(ROOT_DIR, `.${decoded}`);
+  const mappedPath =
+    decoded === '/' || decoded === '/docs' || decoded === '/docs/'
+      ? '/docs/index.html'
+      : decoded;
+  const resolved = path.resolve(ROOT_DIR, `.${mappedPath}`);
 
   // Prevent path traversal outside the repository root.
   if (resolved !== ROOT_DIR && !resolved.startsWith(`${ROOT_DIR}${path.sep}`)) {

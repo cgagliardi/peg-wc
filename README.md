@@ -18,7 +18,10 @@ npm install
 # 2. Build bundles, type declarations, and theme CSS
 npm run build
 
-# 3. Run checks
+# 3. Preview docs & component playground locally
+npm run dev
+
+# 4. Run checks
 npm run typecheck
 npm run test:unit
 npm run test:e2e
@@ -28,6 +31,7 @@ npm run test:e2e
 
 | Task | Command |
 | :--- | :--- |
+| **Dev / Playground** | `npm run dev` (serves `docs/` at `http://127.0.0.1:4173/docs/`) |
 | **Build** | `npm run build` (`esbuild` bundles + `.d.ts` + theme CSS + size report) |
 | **Typecheck** | `npm run typecheck` (`tsc --noEmit`) |
 | **Unit Tests** | `npm run test:unit` (`node --test` on `tests/unit/`) |

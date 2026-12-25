@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>peg-wc — Zero-Dependency Web Components</title>
+    <link rel="stylesheet" href="/dist/theme.css" />
+    <link id="peg-preset-link" rel="stylesheet" />
+    <link rel="stylesheet" href="/docs/docs.css" />
+    <script type="module" src="/dist/index.js"></script>
+    <script type="module" src="/docs/docs.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-group">
+          <a class="brand" href="#demo">peg-wc</a>
+          <nav class="view-nav" aria-label="Documentation views">
+            <a id="nav-demo" href="#demo" aria-current="page">Demo</a>
+            <a id="nav-api" href="#api">API</a>
+          </nav>
+        </div>
+
+        <div class="global-controls" role="group" aria-label="Global theme controls">
+          <div class="toolbar-field">
+            <label for="global-theme">Theme</label>
+            <peg-select id="global-theme" value="system">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </peg-select>
+          </div>
+
+          <div class="toolbar-field">
+            <label for="global-preset">Color</label>
+            <peg-select id="global-preset" value="default">
+              <option value="default">Default</option>
+              <option value="slate">Slate</option>
+              <option value="blue">Blue</option>
+              <option value="indigo">Indigo</option>
+              <option value="green">Green</option>
+              <option value="red">Red</option>
+              <option value="amber">Amber</option>
+              <option value="violet">Violet</option>
+            </peg-select>
+          </div>
+
+          <peg-toggle id="global-reduced-motion">Reduced motion</peg-toggle>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="view-demo" aria-label="Interactive component demos">
+        <div class="hero">
+          <h1>peg-wc</h1>
+          <p>
+            Lightweight, zero-dependency Web Components providing native-feeling form primitives.
+            Themed with global <code>--peg-*</code> custom properties, native <code>color-scheme</code>
+            / <code>light-dark()</code>, and a March 2023+ browser baseline.
+          </p>
+          <div class="code-block standalone">
+            <pre><code id="quickstart-code">&lt;link rel="stylesheet" href="node_modules/peg-wc/dist/theme.css" /&gt;
+&lt;script type="module" src="node_modules/peg-wc/dist/peg-wc.js"&gt;&lt;/script&gt;
+
+// Or import individual components:
+import 'peg-wc/theme.css';
+import 'peg-wc/themes/blue.css';
+import 'peg-wc/button';</code></pre>
+            <peg-button class="copy-btn" type="button" data-copy-target="quickstart-code">Copy</peg-button>
+          </div>
+        </div>
+
+        <div class="demo-grid">
+          <!-- peg-button -->
+          <article id="demo-button" class="card">
+            <div class="card-header">
+              <div>
+                <h2>&lt;peg-button&gt;</h2>
+                <p>Renders a native button by default (<code>type="submit"</code>), or an anchor when <code>href</code> is set.</p>
+              </div>
+              <a class="api-link" href="#api-button">Full API →</a>
+            </div>
+            <div class="stage">
+              <peg-button id="preview-button">Save changes</peg-button>
+            </div>
+            <div class="controls-bar">
+              <peg-checkbox id="btn-opt-disabled">disabled</peg-checkbox>
+              <peg-checkbox id="btn-opt-href">href</peg-checkbox>
+              <peg-checkbox id="btn-opt-blank">target="_blank"</peg-checkbox>
+            </div>
+            <div class="code-block">
+              <pre><code id="code-button"></code></pre>
+              <peg-button class="copy-btn" type="button" data-copy-target="code-button">Copy</peg-button>
+            </div>
+          </article>
+
+          <!-- peg-input -->
+          <article id="demo-input" class="card">
+            <div class="card-header">
+              <div>
+                <h2>&lt;peg-input&gt;</h2>
+                <p>Form-associated single-line input for text and value entry types.</p>
+              </div>
+              <a class="api-link" href="#api-input">Full API →</a>
+            </div>
+            <div class="stage">
+              <div class="stage-col">
+                <label for="preview-input">Field label</label>
+                <peg-input id="preview-input" placeholder="Enter value..."></peg-input>
+              </div>
+            </div>
+            <div class="controls-bar">
+              <div class="inline-field">
+                <label for="input-opt-type">type</label>
+                <peg-select id="input-opt-type" value="text">
+                  <option value="text">text</option>
+                  <option value="email">email</option>
+                  <option value="password">password</option>
+                  <option value="search">search</option>
+                  <option value="number">number</option>
+                  <option value="url">url</option>
+                  <option value="date">date</option>
+                </peg-select>
+              </div>
+              <peg-checkbox id="input-opt-disabled">disabled</peg-checkbox>
+              <peg-checkbox id="input-opt-readonly">readonly</peg-checkbox>
+              <peg-checkbox id="input-opt-required">required</peg-checkbox>
+            </div>
+            <div class="code-block">
+              <pre><code id="code-input"></code></pre>
+              <peg-button class="copy-btn" type="button" data-copy-target="code-input">Copy</peg-button>
+            </div>
+          </article>
+
+          <!-- peg-textarea -->
+          <article id="demo-textarea" class="card">
+            <div class="card-header">
+              <div>
+                <h2>&lt;peg-textarea&gt;</h2>
+                <p>Multi-line text input with light-DOM default value support.</p>
+              </div>
+              <a class="api-link" href="#api-textarea">Full API →</a>
+            </div>
+            <div class="stage">
+              <div class="stage-col">
+                <label for="preview-textarea">Notes</label>
+                <peg-textarea id="preview-textarea" rows="3" placeholder="Write something..."></peg-textarea>
+              </div>
+            </div>
+            <div class="controls-bar">
+              <div class="inline-field">
+                <label for="textarea-opt-rows">rows</label>
+                <peg-input id="textarea-opt-rows" type="number" min="1" max="12" value="3"></peg-input>
+              </div>
+              <peg-checkbox id="textarea-opt-disabled">disabled</peg-checkbox>
+              <peg-checkbox id="textarea-opt-readonly">readonly</peg-checkbox>
+              <peg-checkbox id="textarea-opt-required">required</peg-checkbox>
+            </div>
+            <div class="code-block">
+              <pre><code id="code-textarea"></code></pre>
+              <peg-button class="copy-btn" type="button" data-copy-target="code-textarea">Copy</peg-button>
+            </div>
+          </article>
+
+          <!-- peg-select -->
+          <article id="demo-select" class="card">
+            <div class="card-header">
+              <div>
+                <h2>&lt;peg-select&gt;</h2>
+                <p>Single-select mirroring native <code>&lt;option&gt;</code> and <code>&lt;optgroup&gt;</code> children.</p>
+              </div>
+              <a class="api-link" href="#api-select">Full API →</a>
+            </div>
+            <div class="stage">
+              <div class="stage-col">
+                <label for="preview-select">Framework</label>
+                <peg-select id="preview-select">
+                  <option value="">Choose one</option>
+                  <optgroup label="Standard">
+                    <option value="html">Vanilla HTML</option>
+                    <option value="wc">Web Components</option>
+                  </optgroup>
+                  <option value="other">Other</option>
+                </peg-select>
+              </div>
+            </div>
+            <div class="controls-bar">
+              <peg-checkbox id="select-opt-disabled">disabled</peg-checkbox>
+              <peg-checkbox id="select-opt-required">required</peg-checkbox>
+            </div>
+            <div class="code-block">
+              <pre><code id="code-select"></code></pre>
+              <peg-button class="copy-btn" type="button" data-copy-target="code-select">Copy</peg-button>
+            </div>
+          </article>
+
+          <!-- peg-checkbox -->
+          <article id="demo-checkbox" class="card">
+            <div class="card-header">
+              <div>
+                <h2>&lt;peg-checkbox&gt;</h2>
+                <p>Checkable input supporting slotted labels, external labels, and indeterminate state.</p>
+              </div>
+              <a class="api-link" href="#api-checkbox">Full API →</a>
+            </div>
+            <div class="stage">
+              <peg-checkbox id="preview-checkbox">Accept terms</peg-checkbox>
+            </div>
+            <div class="controls-bar">
+              <peg-checkbox id="cb-opt-checked">checked</peg-checkbox>
+              <peg-checkbox id="cb-opt-indeterminate">indeterminate</peg-checkbox>
+              <peg-checkbox id="cb-opt-disabled">disabled</peg-checkbox>
+              <peg-checkbox id="cb-opt-required">required</peg-checkbox>
+            </div>
+            <div class="code-block">
+              <pre><code id="code-checkbox"></code></pre>
+              <peg-button class="copy-btn" type="button" data-copy-target="code-checkbox">Copy</peg-button>
+            </div>
+          </article>
+
+          <!-- peg-radio -->
+          <article id="demo-radio" class="card">
+            <div class="card-header">
+              <div>
+                <h2>&lt;peg-radio&gt;</h2>
+                <p>Grouped by <code>name</code> across shadow roots with roving <code>tabindex</code> and arrow navigation.</p>
+              </div>
+              <a class="api-link" href="#api-radio">Full API →</a>
+            </div>
+            <div class="stage">
+              <fieldset class="form-fieldset">
+                <legend>Billing cycle</legend>
+                <peg-radio id="preview-radio-1" name="demo-plan" value="monthly" checked>Monthly</peg-radio>
+                <peg-radio id="preview-radio-2" name="demo-plan" value="annual">Annual</peg-radio>
+                <peg-radio id="preview-radio-3" name="demo-plan" value="team">Team</peg-radio>
+              </fieldset>
+            </div>
+            <div class="controls-bar">
+              <peg-checkbox id="radio-opt-disable-mid">disable middle option</peg-checkbox>
+              <peg-checkbox id="radio-opt-required">required</peg-checkbox>
+            </div>
+            <div class="code-block">
+              <pre><code id="code-radio"></code></pre>
+              <peg-button class="copy-btn" type="button" data-copy-target="code-radio">Copy</peg-button>
+            </div>
+          </article>
+
+          <!-- peg-toggle -->
+          <article id="demo-toggle" class="card">
+            <div class="card-header">
+              <div>
+                <h2>&lt;peg-toggle&gt;</h2>
+                <p>Binary switch using native checkbox semantics with <code>role="switch"</code>.</p>
+              </div>
+              <a class="api-link" href="#api-toggle">Full API →</a>
+            </div>
+            <div class="stage">
+              <peg-toggle id="preview-toggle">Email notifications</peg-toggle>
+            </div>
+            <div class="controls-bar">
+              <peg-checkbox id="toggle-opt-checked">checked</peg-checkbox>
+              <peg-checkbox id="toggle-opt-disabled">disabled</peg-checkbox>
+            </div>
+            <div class="code-block">
+              <pre><code id="code-toggle"></code></pre>
+              <peg-button class="copy-btn" type="button" data-copy-target="code-toggle">Copy</peg-button>
+            </div>
+          </article>
+
+          <!-- peg-slider -->
+          <article id="demo-slider" class="card">
+            <div class="card-header">
+              <div>
+                <h2>&lt;peg-slider&gt;</h2>
+                <p>Range slider with step clamping and pure <code>min &lt; max</code> validation.</p>
+              </div>
+              <a class="api-link" href="#api-slider">Full API →</a>
+            </div>
+            <div class="stage">
+              <label for="preview-slider">Volume</label>
+              <peg-slider id="preview-slider" min="0" max="100" step="1" value="50"></peg-slider>
+              <span id="slider-readout" class="value-readout">50</span>
+            </div>
+            <div class="controls-bar">
+              <div class="inline-field">
+                <label for="slider-opt-step">step</label>
+                <peg-select id="slider-opt-step" value="1">
+                  <option value="1">1</option>
+                  <option value="5">5</option>
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                </peg-select>
+              </div>
+              <peg-checkbox id="slider-opt-disabled">disabled</peg-checkbox>
+            </div>
+            <div class="code-block">
+              <pre><code id="code-slider"></code></pre>
+              <peg-button class="copy-btn" type="button" data-copy-target="code-slider">Copy</peg-button>
+            </div>
+          </article>
+
+          <!-- Combined form demo -->
+          <article id="demo-form" class="card">
+            <div class="card-header">
+              <div>
+                <h2>Form Integration</h2>
+                <p>All controls participate in native <code>FormData</code>, constraint validation, and reset.</p>
+              </div>
+            </div>
+            <form id="combined-form" class="form-demo">
+              <div class="form-field">
+                <label for="cf-email">Email (required)</label>
+                <peg-input id="cf-email" name="email" type="email" placeholder="you@example.com" required></peg-input>
+              </div>
+              <div class="form-field">
+                <label for="cf-role">Role</label>
+                <peg-select id="cf-role" name="role" value="eng">
+                  <option value="eng">Engineer</option>
+                  <option value="pm">Product Manager</option>
+                  <option value="design">Designer</option>
+                </peg-select>
+              </div>
+              <div class="form-field">
+                <label for="cf-bio">Bio</label>
+                <peg-textarea id="cf-bio" name="bio" rows="2">Building with standard web APIs.</peg-textarea>
+              </div>
+              <fieldset class="form-fieldset">
+                <legend>Preference</legend>
+                <peg-radio name="pref" value="minimal" checked>Minimal</peg-radio>
+                <peg-radio name="pref" value="compact">Compact</peg-radio>
+              </fieldset>
+              <peg-checkbox name="updates" value="yes">Receive updates</peg-checkbox>
+              <peg-toggle name="digest" value="weekly" checked>Weekly digest</peg-toggle>
+              <div class="form-field">
+                <label for="cf-priority">Priority</label>
+                <peg-slider id="cf-priority" name="priority" min="0" max="10" value="7"></peg-slider>
+              </div>
+              <div class="form-actions">
+                <peg-button type="submit">Submit form</peg-button>
+                <peg-button type="reset">Reset</peg-button>
+              </div>
+              <pre id="form-output" class="form-output">Submit the form to inspect FormData JSON.</pre>
+            </form>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-api" aria-label="API reference" hidden>
+        <div class="hero">
+          <h1>API Reference</h1>
+          <p>Attributes, properties, events, parts, validation rules, and theming tokens for <code>peg-wc</code> v0.1.0.</p>
+        </div>
+
+        <nav class="api-jump" aria-label="API sections">
+          <a href="#api-button">&lt;peg-button&gt;</a>
+          <a href="#api-input">&lt;peg-input&gt;</a>
+          <a href="#api-textarea">&lt;peg-textarea&gt;</a>
+          <a href="#api-select">&lt;peg-select&gt;</a>
+          <a href="#api-checkbox">&lt;peg-checkbox&gt;</a>
+          <a href="#api-radio">&lt;peg-radio&gt;</a>
+          <a href="#api-toggle">&lt;peg-toggle&gt;</a>
+          <a href="#api-slider">&lt;peg-slider&gt;</a>
+          <a href="#api-theming">Theming</a>
+          <a href="#api-validation">Validation</a>
+          <a href="#api-sass">Sass / SCSS</a>
+        </nav>
+
+        <article id="api-button" class="api-section">
+          <div class="api-section-header">
+            <h2><code>&lt;peg-button&gt;</code> · <code>PegButton</code></h2>
+            <a class="api-link" href="#demo-button">← Demo</a>
+          </div>
+          <p class="muted">Import: <code>import 'peg-wc/button';</code> · Part: <code>control</code> · Default slot: button/link label.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>type</code></td><td><code>'submit' | 'button' | 'reset'</code></td><td><code>'submit'</code></td><td>No-op outside a <code>&lt;form&gt;</code>.</td></tr>
+                <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Also respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>href</code></td><td><code>string | null</code></td><td><code>null</code></td><td>Switches inner element to <code>&lt;a&gt;</code>.</td></tr>
+                <tr><td><code>target</code> / <code>rel</code></td><td><code>string | null</code></td><td><code>null</code></td><td>Auto-sets <code>rel="noopener noreferrer"</code> for <code>target="_blank"</code>.</td></tr>
+                <tr><td><code>name</code> / <code>value</code></td><td><code>string</code></td><td><code>''</code></td><td>Temporarily included in <code>FormData</code> on submit when <code>name</code> is set.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Validation Rules</h3>
+          <p class="muted">Throws on invalid <code>type</code>, <code>href</code> + <code>type="submit" | "reset"</code>, or <code>href</code> + <code>disabled</code>.</p>
+        </article>
+
+        <article id="api-input" class="api-section">
+          <div class="api-section-header">
+            <h2><code>&lt;peg-input&gt;</code> · <code>PegInput</code></h2>
+            <a class="api-link" href="#demo-input">← Demo</a>
+          </div>
+          <p class="muted">Import: <code>import 'peg-wc/input';</code> · Part: <code>control</code> · Events: <code>input</code>, <code>change</code> · Methods: <code>select()</code>, <code>setSelectionRange()</code>, <code>checkValidity()</code>, <code>reportValidity()</code>, <code>setCustomValidity()</code>.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>type</code></td><td><code>'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number' | 'date' | 'time' | 'datetime-local' | 'month' | 'week'</code></td><td>Text/value entry only (defaults to <code>'text'</code>).</td></tr>
+                <tr><td><code>name</code>, <code>value</code>, <code>defaultValue</code></td><td><code>string</code></td><td>IME-safe <code>Enter</code> submits owning <code>&lt;form&gt;</code>.</td></tr>
+                <tr><td><code>placeholder</code>, <code>autocomplete</code>, <code>inputmode</code>, <code>enterkeyhint</code>, <code>pattern</code></td><td><code>string</code></td><td>Forwarded to inner native <code>&lt;input&gt;</code>.</td></tr>
+                <tr><td><code>disabled</code>, <code>readonly</code>, <code>required</code></td><td><code>boolean</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>minlength</code>, <code>maxlength</code>, <code>min</code>, <code>max</code>, <code>step</code></td><td><code>number | string</code></td><td>Constraint validation forwarded via <code>ElementInternals</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Validation Rules</h3>
+          <p class="muted">Throws on unsupported <code>type</code> (pointing to <code>&lt;peg-checkbox&gt;</code>, <code>&lt;peg-radio&gt;</code>, <code>&lt;peg-slider&gt;</code>, or <code>&lt;peg-button&gt;</code>), negative/non-integer lengths, <code>minlength &gt; maxlength</code>, numeric <code>min &gt; max</code>, or non-positive <code>step</code>.</p>
+        </article>
+
+        <article id="api-textarea" class="api-section">
+          <div class="api-section-header">
+            <h2><code>&lt;peg-textarea&gt;</code> · <code>PegTextarea</code></h2>
+            <a class="api-link" href="#demo-textarea">← Demo</a>
+          </div>
+          <p class="muted">Import: <code>import 'peg-wc/textarea';</code> · Part: <code>control</code> · Events: <code>input</code>, <code>change</code> · Methods: <code>select()</code>, <code>setSelectionRange()</code>, validity methods.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>name</code>, <code>value</code>, <code>defaultValue</code></td><td><code>string</code></td><td>Uses <code>value</code> attribute or initial light-DOM text content as default.</td></tr>
+                <tr><td><code>rows</code>, <code>cols</code>, <code>minlength</code>, <code>maxlength</code></td><td><code>number</code></td><td>Validated as positive (<code>rows</code>/<code>cols</code>) or non-negative integers.</td></tr>
+                <tr><td><code>wrap</code></td><td><code>'soft' | 'hard'</code></td><td>Defaults to <code>'soft'</code>.</td></tr>
+                <tr><td><code>disabled</code>, <code>readonly</code>, <code>required</code></td><td><code>boolean</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Validation Rules</h3>
+          <p class="muted">Throws on invalid <code>wrap</code>, non-positive <code>rows</code>/<code>cols</code>, negative lengths, or <code>minlength &gt; maxlength</code>.</p>
+        </article>
+
+        <article id="api-select" class="api-section">
+          <div class="api-section-header">
+            <h2><code>&lt;peg-select&gt;</code> · <code>PegSelect</code></h2>
+            <a class="api-link" href="#demo-select">← Demo</a>
+          </div>
+          <p class="muted">Import: <code>import 'peg-wc/select';</code> · Part: <code>control</code> · Children: native <code>&lt;option&gt;</code> and <code>&lt;optgroup&gt;</code> · Events: <code>input</code>, <code>change</code>.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>name</code>, <code>value</code>, <code>autocomplete</code></td><td><code>string</code></td><td>Mirrors light-DOM options dynamically via <code>MutationObserver</code>.</td></tr>
+                <tr><td><code>selectedIndex</code></td><td><code>number</code></td><td>Read/write selected option index.</td></tr>
+                <tr><td><code>options</code></td><td><code>HTMLOptionsCollection | null</code></td><td>Readonly mirrored options collection.</td></tr>
+                <tr><td><code>disabled</code>, <code>required</code></td><td><code>boolean</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Validation Rules</h3>
+          <p class="muted">Throws when <code>multiple</code> is set (not supported in v1).</p>
+        </article>
+
+        <article id="api-checkbox" class="api-section">
+          <div class="api-section-header">
+            <h2><code>&lt;peg-checkbox&gt;</code> · <code>PegCheckbox</code></h2>
+            <a class="api-link" href="#demo-checkbox">← Demo</a>
+          </div>
+          <p class="muted">Import: <code>import 'peg-wc/checkbox';</code> · Parts: <code>control</code>, <code>label</code> · Default slot: inline label text (or use external <code>&lt;label for&gt;</code>) · Events: <code>input</code>, <code>change</code>.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>value</code></td><td><code>string</code></td><td><code>'on'</code></td><td>Submitted only when <code>checked</code>.</td></tr>
+                <tr><td><code>checked</code> / <code>defaultChecked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Restored on form reset.</td></tr>
+                <tr><td><code>indeterminate</code></td><td><code>boolean</code></td><td><code>false</code></td><td>JS property; clears automatically on user toggle.</td></tr>
+                <tr><td><code>disabled</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article id="api-radio" class="api-section">
+          <div class="api-section-header">
+            <h2><code>&lt;peg-radio&gt;</code> · <code>PegRadio</code></h2>
+            <a class="api-link" href="#demo-radio">← Demo</a>
+          </div>
+          <p class="muted">Import: <code>import 'peg-wc/radio';</code> · Parts: <code>control</code>, <code>label</code> · Events: <code>input</code>, <code>change</code>.</p>
+          <p class="muted">Radios sharing a <code>name</code> inside the same <code>&lt;form&gt;</code> (or root tree) coordinate mutual exclusion, roving <code>tabindex</code>, wrapping arrow-key navigation (skipping disabled options), and group <code>required</code> validation.</p>
+        </article>
+
+        <article id="api-toggle" class="api-section">
+          <div class="api-section-header">
+            <h2><code>&lt;peg-toggle&gt;</code> · <code>PegToggle</code></h2>
+            <a class="api-link" href="#demo-toggle">← Demo</a>
+          </div>
+          <p class="muted">Import: <code>import 'peg-wc/toggle';</code> · Parts: <code>control</code>, <code>label</code> · Role: <code>switch</code> · Events: <code>input</code>, <code>change</code>.</p>
+          <p class="muted">Same attributes and form participation as <code>&lt;peg-checkbox&gt;</code> (without <code>indeterminate</code>).</p>
+        </article>
+
+        <article id="api-slider" class="api-section">
+          <div class="api-section-header">
+            <h2><code>&lt;peg-slider&gt;</code> · <code>PegSlider</code></h2>
+            <a class="api-link" href="#demo-slider">← Demo</a>
+          </div>
+          <p class="muted">Import: <code>import 'peg-wc/slider';</code> · Part: <code>control</code> · Events: <code>input</code>, <code>change</code>.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>min</code> / <code>max</code></td><td><code>string</code></td><td><code>'0'</code> / <code>'100'</code></td><td>Must be finite numbers with <code>min &lt; max</code>.</td></tr>
+                <tr><td><code>step</code></td><td><code>string</code></td><td><code>'1'</code></td><td>Positive number or <code>'any'</code>.</td></tr>
+                <tr><td><code>value</code> / <code>valueAsNumber</code></td><td><code>string</code> / <code>number</code></td><td>midpoint</td><td>Clamped and snapped to <code>step</code>.</td></tr>
+                <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Validation Rules</h3>
+          <p class="muted">Throws on non-finite <code>min</code>/<code>max</code>, <code>min &gt;= max</code>, or non-positive <code>step</code>.</p>
+        </article>
+
+        <article id="api-theming" class="api-section">
+          <div class="api-section-header"><h2>Theming &amp; Tokens</h2></div>
+          <p class="muted">
+            Import <code>peg-wc/theme.css</code> (required for global token defaults), plus an optional Radix Colors preset from <code>peg-wc/themes/&lt;name&gt;.css</code>
+            (<code>slate</code>, <code>blue</code>, <code>indigo</code>, <code>green</code>, <code>red</code>, <code>amber</code>, <code>violet</code>).
+          </p>
+          <p class="muted">
+            Light/dark switching works via pure CSS <code>color-scheme: light | dark</code> on May 2024+ browsers (<code>light-dark()</code>),
+            with a March 2023 fallback via <code>@supports not (color: light-dark(white, black))</code> and optional <code>data-peg-theme="light" | "dark"</code> on <code>&lt;html&gt;</code>.
+          </p>
+          <div class="code-block standalone">
+            <pre><code>:root {
+  --peg-font-family: inherit;
+  --peg-font-size: 0.875rem;
+  --peg-font-weight: inherit;
+  --peg-line-height: 1.4;
+  --peg-radius: 0.375rem;
+  --peg-transition-duration: 120ms; /* 0s under prefers-reduced-motion or [data-peg-reduced-motion] */
+
+  --peg-color-bg: light-dark(#ffffff, #111113);
+  --peg-color-surface: light-dark(#f4f4f5, #1c1c1f);
+  --peg-color-text: light-dark(#18181b, #f4f4f5);
+  --peg-color-text-muted: light-dark(#52525b, #a1a1aa);
+  --peg-color-border: light-dark(#d4d4d8, #3f3f46);
+  --peg-color-accent: light-dark(#2563eb, #3b82f6);
+  --peg-color-accent-contrast: light-dark(#ffffff, #ffffff);
+  --peg-color-focus: light-dark(#2563eb, #60a5fa);
+  --peg-color-danger: light-dark(#dc2626, #ef4444);
+}</code></pre>
+          </div>
+        </article>
+
+        <article id="api-validation" class="api-section">
+          <div class="api-section-header"><h2>Validation Lifecycle</h2></div>
+          <p class="muted">
+            Invalid attribute combinations throw synchronously in <code>connectedCallback()</code> and settle inside <code>queueMicrotask()</code> during <code>attributeChangedCallback()</code> so sequential JS updates never cause false errors.
+          </p>
+        </article>
+
+        <article id="api-sass" class="api-section">
+          <div class="api-section-header"><h2>Using with Sass / SCSS</h2></div>
+          <div class="code-block standalone">
+            <pre><code>@use 'peg-wc/theme.css';
+
+$brand-accent: #7c3aed;
+
+:root {
+  --peg-color-accent: #{$brand-accent};
+}</code></pre>
+          </div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>
