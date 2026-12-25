@@ -1,0 +1,67 @@
+# AGENTS.md — peg-wc
+
+**peg-wc** is a lightweight, zero-dependency Web Components library providing native-feeling form elements and basic UI primitives (`<peg-*>`).
+
+The canonical product & technical specification lives in [project-spec.md](./project-spec.md).
+
+---
+
+## 1. Collaboration & Communication Style
+
+- **Audience & Involvement:** Treat the user as an experienced **Software Engineer + Product Manager** who wants to stay **actively involved in technical decisions and understand what is going on**.
+- **Collaborative Design-First:** Before implementing a milestone, new component, or non-trivial architectural change, briefly propose the component API, DOM/Shadow DOM structure, CSS/theming approach, and key trade-offs for user sign-off.
+- **Transparency While Building:** Explain non-obvious technical choices as you go rather than silently making sweeping decisions. Keep updates and questions concise, structured, and recommendation-first.
+- **Routine Autonomy:** Once a design is agreed upon, handle routine implementation details, boilerplate, and tests cleanly without asking for permission on every trivial line—while still surfacing any unexpected edge cases or trade-offs that arise.
+- **Git Hygiene:** Primary branch is `main`. Commit **automatically and frequently in small, focused commits** whenever a clean, verified checkpoint or logical slice is ready (local-first; commits can always be undone or squashed later). Use concise, descriptive commit messages (e.g., `feat:`, `fix:`, `chore:`, `docs:`). Never commit secrets, `.env` files, local databases, or generated build artifacts (`dist/`).
+
+---
+
+## 2. Session Continuity & Agent Memory
+
+Persistent state lives in `.agents/memory/`:
+
+- **[.agents/memory/STATE.md](./.agents/memory/STATE.md)** — Current phase, milestone checklist, environment notes, open questions, and next actions. **Read this at the start of every session or phase.**
+- **[.agents/memory/DECISIONS.md](./.agents/memory/DECISIONS.md)** — Lightweight Architecture & Product Decision Log (ADRs). Record every significant decision and user answer here so future sessions do not re-litigate settled choices.
+- **[.agents/memory/SCRATCH.md](./.agents/memory/SCRATCH.md)** — Working scratchpad for browser quirks, Shadow DOM / `ElementInternals` findings, and debugging notes. Never store secrets or sensitive/personal data here.
+
+Update `STATE.md` (and `DECISIONS.md` if applicable) at the end of every milestone or before pausing for user input. See `.agents/skills/session-handoff/SKILL.md`.
+
+---
+
+## 3. Tech Stack & Architectural Guardrails
+
+Do not deviate from these stack choices without explicit user approval:
+
+- **Runtime Dependencies:** None (strictly zero 3rd-party runtime dependencies).
+- **Language & Build:** TypeScript + `esbuild` + `.d.ts` declaration generation, published as a single ESM (`"type": "module"`) npm package with subpath `exports`.
+- **Browser Baseline:** March 2023+ evergreen browsers (Safari 16.4+, Chrome/Edge 111+, Firefox 113+).
+- **Web Platform APIs:** Prefer standard APIs (`Shadow DOM`, `ElementInternals`, `color-scheme`, `color-mix()`, `prefers-color-scheme`, `prefers-reduced-motion`). Avoid clever abstractions.
+- **Package Manager, Test Runner & Linter/Formatter:** `TBD` — to be decided collaboratively with the user in Phase 1.
+
+---
+
+## 4. Non-Negotiable Domain Invariants
+
+1. **Secrets & Personal Data Safety:** Secrets live strictly in `.env` (gitignored). Never commit `.env`, `data/`, local databases, publish tokens, or personal/sensitive files.
+2. **Zero Runtime Dependencies:** `package.json` must never declare `dependencies` (only `devDependencies` for build/test/lint tooling).
+3. **Naming Conventions:** Custom element tags use the `<peg-*>` prefix (e.g., `<peg-button>`, `<peg-input>`, `<peg-toggle>`) and exported classes use matching PascalCase (`PegButton`, `PegInput`, `PegToggle`).
+4. **Single-Package Subpath Distribution:** Keep everything in one npm package with granular subpath `exports` (`./button`, `./input`, `./theme.css`, `./themes/*`, etc.) rather than splitting into a multi-package monorepo.
+5. **Graceful Degradation & Simplicity:** Fail gracefully when possible, respect accessibility and user preferences (`prefers-color-scheme`, `prefers-reduced-motion`), and avoid clever abstractions.
+
+---
+
+## 5. Verification Gates
+
+Before considering any code change complete (and before committing a checkpoint):
+
+- Exact lint, format, typecheck, browser test, and build commands are **`TBD`** pending Phase 1 tooling selection.
+- Once tooling is selected, update this section and create `.agents/skills/verify-and-build/SKILL.md` with the exact verification commands.
+
+---
+
+## 6. Project Skills (`.agents/skills/`)
+
+Specialized multi-step runbooks live in `.agents/skills/` and are loaded on demand:
+
+- `session-handoff` — Updating `.agents/memory/` docs cleanly and checkpointing git at milestone boundaries.
+- `verify-and-build` — *Pending Phase 1:* Create once package manager, test runner, and linter/formatter are chosen.
