@@ -12,6 +12,7 @@ The canonical product & technical specification lives in [project-spec.md](./pro
 - **Collaborative Design-First:** Before implementing a milestone, new component, or non-trivial architectural change, briefly propose the component API, DOM/Shadow DOM structure, CSS/theming approach, and key trade-offs for user sign-off.
 - **Transparency While Building:** Explain non-obvious technical choices as you go rather than silently making sweeping decisions. Keep updates and questions concise, structured, and recommendation-first.
 - **Routine Autonomy:** Once a design is agreed upon, handle routine implementation details, boilerplate, and tests cleanly without asking for permission on every trivial line—while still surfacing any unexpected edge cases or trade-offs that arise.
+- **Pragmatic Judgement:** Treat `project-spec.md` as a strong default, not dogma—if a cleaner approach, smaller output, or our local environment suggests a better alternative, propose it to the user with the trade-offs.
 - **Git Hygiene:** Primary branch is `main`. Commit **automatically and frequently in small, focused commits** whenever a clean, verified checkpoint or logical slice is ready (local-first; commits can always be undone or squashed later). Use concise, descriptive commit messages (e.g., `feat:`, `fix:`, `chore:`, `docs:`). Never commit secrets, `.env` files, local databases, or generated build artifacts (`dist/`).
 
 ---
@@ -33,12 +34,12 @@ Update `STATE.md` (and `DECISIONS.md` if applicable) at the end of every milesto
 Do not deviate from these stack choices without explicit user approval:
 
 - **Runtime Dependencies:** None (strictly zero 3rd-party runtime dependencies).
-- **Language & Build:** TypeScript (strict mode) + `esbuild` (`scripts/build.ts`) + `.d.ts` declaration generation, published as a single ESM (`"type": "module"`) npm package with subpath `exports`.
+- **Language & Build:** TypeScript (strict mode) + `esbuild` (`scripts/build.ts`) + `.d.ts` declaration generation, published as a single ESM (`"type": "module"`) npm package with subpath `exports`. Run build scripts and unit tests directly with Node's native TypeScript support (no `tsx`/`ts-node`).
 - **Browser Baseline:** March 2023+ evergreen browsers (Safari 16.4+, Chrome/Edge 111+, Firefox 113+).
 - **Web Platform APIs:** Prefer standard APIs (`Shadow DOM`, `ElementInternals`, `color-scheme`, `color-mix()`, `prefers-color-scheme`, `prefers-reduced-motion`, Declarative Shadow DOM). Progressively enhance with ARIA Element Reflection (`aria*Elements`) and `ShadowRoot.referenceTarget` with 2023 fallbacks. Avoid clever abstractions.
 - **Testing:** Node built-in test runner (`node --test`) for pure TS unit tests (`tests/unit/`) + Playwright (`@playwright/test`) and `@axe-core/playwright` across Chromium, Firefox, and WebKit (`tests/e2e/`).
 - **Theming Presets:** Build-time generated from `@radix-ui/colors` (strictly in `devDependencies`) into `dist/themes/*.css` with MIT attribution in headers and `THIRD_PARTY_NOTICES.md`.
-- **Package Manager & Linter/Formatter:** `TBD` — to be decided collaboratively with the user in Phase 1.
+- **Package Manager & Linter/Formatter:** Confirming `npm` and `tsc`-only vs. formatter in Phase 1.
 
 ---
 
@@ -51,6 +52,15 @@ Do not deviate from these stack choices without explicit user approval:
 5. **Graceful Degradation & Validation Lifecycle:** Guard `attachInternals()` so missing `ElementInternals` never throws. Validate attributes synchronously in `connectedCallback()` and via `queueMicrotask()` in `attributeChangedCallback()`, keeping pure validation rules in `src/base/validators.ts`.
 6. **Theming & Accessibility:** All theming uses `--peg-*` CSS custom properties, `color-scheme: light dark`, `prefers-color-scheme`, `color-mix()` with solid fallbacks, and `prefers-reduced-motion`. Prefer native elements inside Shadow DOM, support `:not(:defined)` FOUC mitigation and Declarative Shadow DOM, and ship MIT attribution for `@radix-ui/colors` in `THIRD_PARTY_NOTICES.md`.
 7. **Consumer Skill:** Keep root `SKILL.md` version-locked to the published component APIs, validation rules, and `--peg-*` tokens.
+
+---
+
+## 4b. Code Style, Bundle Size & Comments
+
+- **Small Output Size:** Prioritize minimal shipped byte size (minified JS/CSS, lean shadow templates, minimal runtime abstractions) without making source code messy or overly clever.
+- **Clean, Modular Source:** Use descriptive variable names and extract helper functions/files when logic grows complex rather than piling up inline complexity.
+- **JSDoc (`/** */`):** Document all public functions, classes, interfaces, variables, enums, etc. with `/** */` comments. Skip JSDoc on trivial, self-explanatory items where the name already states the full meaning.
+- **Inline Comments:** Use inline comments sparingly—only when code is genuinely non-obvious, especially to explain *why* something is done a certain way or when code intentionally looks like it might be wrong at first glance. If code is hard to follow, prefer extracting a clear helper first.
 
 ---
 
