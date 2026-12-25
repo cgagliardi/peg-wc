@@ -4,11 +4,13 @@ import {
   BUTTON_TYPES,
   INPUT_TYPES,
   TEXTAREA_WRAPS,
+  clampSliderValue,
   validateButtonAttributes,
   validateEnum,
   validateInputAttributes,
   validateRange,
   validateSelectAttributes,
+  validateSliderAttributes,
   validateTextareaAttributes,
 } from '../../src/base/validators.ts';
 
@@ -276,5 +278,54 @@ describe('validateSelectAttributes', () => {
       validateSelectAttributes({ multiple: true }) ?? '',
       /"multiple" is not supported in v1/,
     );
+  });
+});
+
+describe('validateSliderAttributes', () => {
+  it('accepts default and valid numeric bounds/step', () => {
+    assert.equal(validateSliderAttributes({ min: null, max: null, step: null }), null);
+    assert.equal(validateSliderAttributes({ min: '-10', max: '10', step: '0.5' }), null);
+    assert.equal(validateSliderAttributes({ min: '0', max: '1', step: 'any' }), null);
+  });
+
+  it('rejects non-finite bounds, min >= max, and non-positive step', () => {
+    assert.match(
+      validateSliderAttributes({ min: 'abc', max: '10', step: null }) ?? '',
+      /"min" must be a finite number/,
+    );
+    assert.match(
+      validateSliderAttributes({ min: '0', max: ' ', step: null }) ?? '',
+      /"max" must be a finite number/,
+    );
+    assert.match(
+      validateSliderAttributes({ min: '10', max: '10', step: null }) ?? '',
+      /"min" \(10\) must be less than "max" \(10\)/,
+    );
+    assert.match(
+      validateSliderAttributes({ min: '10', max: '5', step: null }) ?? '',
+      /"min" \(10\) must be less than "max" \(5\)/,
+    );
+    assert.match(
+      validateSliderAttributes({ min: '0', max: '10', step: '0' }) ?? '',
+      /"step" must be "any" or a positive number/,
+    );
+  });
+});
+
+describe('clampSliderValue', () => {
+  it('clamps below min and above max', () => {
+    assert.equal(clampSliderValue(-5, 0, 100, 1), 0);
+    assert.equal(clampSliderValue(150, 0, 100, 1), 100);
+  });
+
+  it('snaps to integer and decimal steps without floating-point noise', () => {
+    assert.equal(clampSliderValue(23, 0, 100, 5), 25);
+    assert.equal(clampSliderValue(0.36, 0, 1, 0.1), 0.4);
+    assert.equal(clampSliderValue(0.33, 0, 1, 'any'), 0.33);
+  });
+
+  it('computes snapped midpoint values cleanly', () => {
+    assert.equal(clampSliderValue((0 + 100) / 2, 0, 100, 1), 50);
+    assert.equal(clampSliderValue((0 + 1) / 2, 0, 1, 0.2), 0.6);
   });
 });
