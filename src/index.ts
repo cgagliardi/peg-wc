@@ -4,10 +4,12 @@
  */
 import './components/button/peg-button.ts';
 import './components/input/peg-input.ts';
+import './components/textarea/peg-textarea.ts';
 
 export const PEG_WC_VERSION = '0.1.0';
 export { PegButton } from './components/button/peg-button.ts';
 export { PegInput } from './components/input/peg-input.ts';
+export { PegTextarea } from './components/textarea/peg-textarea.ts';
 export { PegElement } from './base/peg-element.ts';
 export { PegFormElement } from './base/peg-form-element.ts';
-export type { ButtonType, InputType } from './base/validators.ts';
+export type { ButtonType, InputType, TextareaWrap } from './base/validators.ts';
