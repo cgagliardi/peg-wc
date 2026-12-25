@@ -39,7 +39,7 @@ Do not deviate from these stack choices without explicit user approval:
 - **Web Platform APIs:** Prefer standard APIs (`Shadow DOM`, `ElementInternals`, `color-scheme`, `color-mix()`, `prefers-color-scheme`, `prefers-reduced-motion`, Declarative Shadow DOM). Progressively enhance with ARIA Element Reflection (`aria*Elements`) and `ShadowRoot.referenceTarget` with 2023 fallbacks. Avoid clever abstractions.
 - **Testing:** Node built-in test runner (`node --test`) for pure TS unit tests (`tests/unit/`) + Playwright (`@playwright/test`) and `@axe-core/playwright` across Chromium, Firefox, and WebKit (`tests/e2e/`).
 - **Theming Presets:** Build-time generated from `@radix-ui/colors` (strictly in `devDependencies`) into `dist/themes/*.css` with MIT attribution in headers and `THIRD_PARTY_NOTICES.md`.
-- **Package Manager & Linter/Formatter:** Confirming `npm` and `tsc`-only vs. formatter in Phase 1.
+- **Package Manager & Linter/Formatter:** `npm` (publishes to npmjs.com, automatically available on `yarn`, `pnpm`, and `bun`). Typechecking via strict `tsc --noEmit` only (no external linter/formatter for now).
 
 ---
 
@@ -58,6 +58,8 @@ Do not deviate from these stack choices without explicit user approval:
 ## 4b. Code Style, Bundle Size & Comments
 
 - **Small Output Size:** Prioritize minimal shipped byte size (minified JS/CSS, lean shadow templates, minimal runtime abstractions) without making source code messy or overly clever.
+- **Minimal Initial Styling:** Keep initial v1 component styles very basic and clean—avoid visual bloat early and iterate on design polish after all components are complete.
+- **Quotes & Formatting:** Use single quotes (`'`) instead of double quotes (`"`) everywhere in JS/TS (except where double quotes are required, e.g., JSON or HTML attributes inside templates).
 - **Clean, Modular Source:** Use descriptive variable names and extract helper functions/files when logic grows complex rather than piling up inline complexity.
 - **JSDoc (`/** */`):** Document all public functions, classes, interfaces, variables, enums, etc. with `/** */` comments. Skip JSDoc on trivial, self-explanatory items where the name already states the full meaning.
 - **Inline Comments:** Use inline comments sparingly—only when code is genuinely non-obvious, especially to explain *why* something is done a certain way or when code intentionally looks like it might be wrong at first glance. If code is hard to follow, prefer extracting a clear helper first.
@@ -68,11 +70,10 @@ Do not deviate from these stack choices without explicit user approval:
 
 Before considering any code change complete (and before committing a checkpoint):
 
-- **Typecheck:** `npx tsc --noEmit` (once `tsconfig.json` is scaffolded in Phase 1)
-- **Unit Tests:** `node --test` (pure TypeScript logic in `tests/unit/`)
-- **E2E & A11y Tests:** `npx playwright test` (Chromium, Firefox, WebKit + `@axe-core/playwright` in `tests/e2e/`)
-- **Build:** `npm run build` (`scripts/build.ts` — `esbuild` bundles, `.d.ts` declarations, and theme CSS)
-- **Lint / Format:** `TBD` — update once linter/formatter is chosen in Phase 1.
+- **Typecheck:** `npm run typecheck` (`tsc --noEmit`)
+- **Unit Tests:** `npm run test:unit` (`node --test`)
+- **Build:** `npm run build` (`node scripts/build.ts` — `esbuild` bundles, `.d.ts` declarations, and theme CSS)
+- **E2E & A11y Tests:** `npm run test:e2e` (`playwright test` across Chromium, Firefox, WebKit + `@axe-core/playwright`)
 
 See `.agents/skills/verify-and-build/SKILL.md` for the full verification pipeline.
 
