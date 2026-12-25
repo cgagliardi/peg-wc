@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>peg-button E2E Fixture</title>
+    <link rel="stylesheet" href="/dist/theme.css" />
+    <style>
+      body {
+        margin: 0;
+        padding: 1.5rem;
+        font-family: system-ui, sans-serif;
+        background: var(--peg-color-bg);
+        color: var(--peg-color-text);
+      }
+
+      section {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+        align-items: center;
+      }
+    </style>
+    <script type="module" src="/dist/button.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>peg-button fixture</h1>
+
+      <section>
+        <peg-button id="standalone">Standalone</peg-button>
+        <peg-button id="icon-btn" aria-label="Close dialog">×</peg-button>
+        <peg-button id="disabled-btn" disabled>Disabled</peg-button>
+      </section>
+
+      <section>
+        <fieldset id="fs" disabled>
+          <legend>Disabled group</legend>
+          <peg-button id="fieldset-btn">In Fieldset</peg-button>
+        </fieldset>
+      </section>
+
+      <form id="demo-form">
+        <label for="username">Username</label>
+        <input id="username" name="username" value="alice" />
+        <peg-button id="default-submit">Default Submit</peg-button>
+        <peg-button id="named-submit" name="intent" value="publish">Publish</peg-button>
+        <peg-button id="type-button" type="button">Plain Action</peg-button>
+        <peg-button id="type-reset" type="reset">Reset Form</peg-button>
+      </form>
+
+      <section>
+        <peg-button id="link-btn" href="#destination">Go to Section</peg-button>
+        <peg-button id="blank-link" href="#external" target="_blank">Open External</peg-button>
+      </section>
+
+      <section>
+        <peg-button id="dsd-btn">
+          <template shadowrootmode="open">
+            <button class="control" part="control" type="button"><slot></slot></button>
+          </template>
+          DSD Button
+        </peg-button>
+      </section>
+
+      <section id="dynamic-mount"></section>
+    </main>
+  </body>
+</html>

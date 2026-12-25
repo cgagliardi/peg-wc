@@ -6,6 +6,11 @@ export default defineConfig({
   forbidOnly: Boolean(process.env['CI']),
   retries: process.env['CI'] ? 2 : 0,
   reporter: 'list',
+  webServer: {
+    command: 'node scripts/test-server.ts',
+    url: 'http://127.0.0.1:4173/tests/e2e/fixtures/button.html',
+    reuseExistingServer: !process.env['CI'],
+  },
   use: {
     baseURL: 'http://127.0.0.1:4173',
     trace: 'on-first-retry',
