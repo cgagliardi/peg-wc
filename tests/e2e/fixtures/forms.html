@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>peg-wc Forms E2E Fixture</title>
+    <link rel="stylesheet" href="/dist/theme.css" />
+    <style>
+      body {
+        margin: 0;
+        padding: 1.5rem;
+        font-family: system-ui, sans-serif;
+        background: var(--peg-color-bg);
+        color: var(--peg-color-text);
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+        margin-bottom: 1rem;
+      }
+
+      .actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+
+      .custom-typo {
+        --peg-font-size: 18px;
+        --peg-font-weight: 700;
+      }
+    </style>
+    <script type="module" src="/dist/index.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Forms fixture</h1>
+
+      <form id="signup-form">
+        <div class="field">
+          <label for="email">Email</label>
+          <peg-input id="email" name="email" type="email" placeholder="you@example.com" required></peg-input>
+        </div>
+
+        <div class="field">
+          <label for="username">Username</label>
+          <peg-input id="username" name="username" value="alice" minlength="3" maxlength="20"></peg-input>
+        </div>
+
+        <div class="field">
+          <label for="age">Age</label>
+          <peg-input id="age" name="age" type="number" min="0" max="120" step="1"></peg-input>
+        </div>
+
+        <div class="field">
+          <label for="bio">Bio</label>
+          <peg-textarea id="bio" name="bio" minlength="3" rows="3">Hello</peg-textarea>
+        </div>
+
+        <div class="field">
+          <label for="country">Country</label>
+          <peg-select id="country" name="country" required>
+            <option value="">Choose a country</option>
+            <optgroup label="North America">
+              <option value="us">United States</option>
+              <option value="ca">Canada</option>
+            </optgroup>
+            <option value="jp">Japan</option>
+          </peg-select>
+        </div>
+
+        <div class="actions">
+          <peg-button id="submit-btn">Submit</peg-button>
+          <peg-button id="reset-btn" type="reset">Reset</peg-button>
+        </div>
+      </form>
+
+      <section aria-label="Aria label only controls">
+        <peg-input id="aria-input" aria-label="Quick search" type="search"></peg-input>
+        <peg-textarea id="aria-textarea" aria-label="Quick note"></peg-textarea>
+        <peg-select id="aria-select" aria-label="Quick sort">
+          <option value="new">Newest</option>
+          <option value="old">Oldest</option>
+        </peg-select>
+      </section>
+
+      <fieldset id="disabled-fs" disabled>
+        <legend>Disabled controls</legend>
+        <div class="field">
+          <label for="fs-input">Disabled Input</label>
+          <peg-input id="fs-input" value="locked"></peg-input>
+        </div>
+        <div class="field">
+          <label for="fs-textarea">Disabled Textarea</label>
+          <peg-textarea id="fs-textarea">locked</peg-textarea>
+        </div>
+        <div class="field">
+          <label for="fs-select">Disabled Select</label>
+          <peg-select id="fs-select">
+            <option value="a">Alpha</option>
+            <option value="b">Beta</option>
+          </peg-select>
+        </div>
+      </fieldset>
+
+      <section class="custom-typo" aria-label="Custom typography">
+        <peg-button id="typo-btn">Bold Button</peg-button>
+        <peg-input id="typo-input" aria-label="Bold Input" value="text"></peg-input>
+        <peg-textarea id="typo-textarea" aria-label="Bold Textarea">text</peg-textarea>
+        <peg-select id="typo-select" aria-label="Bold Select">
+          <option value="1">One</option>
+        </peg-select>
+      </section>
+
+      <section id="dynamic-mount"></section>
+    </main>
+  </body>
+</html>
