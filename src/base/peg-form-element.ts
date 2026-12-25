@@ -194,16 +194,13 @@ export abstract class PegFormElement extends PegElement {
       return;
     }
 
-    const labels = this.internals?.labels
-      ? Array.from(this.internals.labels).filter((node): node is Element => node instanceof Element)
-      : [];
+    const labels = this.#collectLabels();
     if ('ariaLabelledByElements' in control) {
       control.ariaLabelledByElements = labels.length > 0 ? labels : null;
-      control.removeAttribute('aria-label');
-      return;
     }
 
-    // 2023 fallback when ariaLabelledByElements is unavailable.
+    // Mirror label text as aria-label so 2023 browsers and axe-core (which does not
+    // yet inspect the JS-only ariaLabelledByElements property) see the accessible name.
     const labelText = labels
       .map((label) => label.textContent?.trim() ?? '')
       .filter(Boolean)
@@ -214,6 +211,34 @@ export abstract class PegFormElement extends PegElement {
     } else {
       el.removeAttribute('aria-label');
     }
+  }
+
+  #collectLabels(): Element[] {
+    const internalLabels = this.internals?.labels
+      ? Array.from(this.internals.labels).filter((node): node is Element => node instanceof Element)
+      : [];
+    if (internalLabels.length > 0) {
+      return internalLabels;
+    }
+
+    // When ShadowRoot.referenceTarget is set, Chromium redirects `<label for>` away from
+    // internals.labels, so fall back to querying labels in the host's own tree.
+    const labels: Element[] = [];
+    const rootNode = this.getRootNode();
+    if (
+      this.id &&
+      (rootNode instanceof Document || rootNode instanceof ShadowRoot) &&
+      typeof CSS !== 'undefined' &&
+      typeof CSS.escape === 'function'
+    ) {
+      const explicit = rootNode.querySelectorAll(`label[for="${CSS.escape(this.id)}"]`);
+      labels.push(...Array.from(explicit));
+    }
+    const implicit = this.closest('label');
+    if (implicit && !labels.includes(implicit)) {
+      labels.push(implicit);
+    }
+    return labels;
   }
 
   /** Re-dispatches a composed `change` event from the host (native `change` does not cross Shadow DOM). */
