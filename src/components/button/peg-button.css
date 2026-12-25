@@ -21,8 +21,8 @@
   background-color: var(--peg-button-bg, var(--peg-color-surface, #f4f4f5));
   color: var(--peg-button-color, var(--peg-color-text, #18181b));
   font-family: var(--peg-font-family, inherit);
-  font-size: var(--peg-font-size, 0.875rem);
-  font-weight: 500;
+  font-size: var(--peg-button-font-size, var(--peg-font-size, 0.875rem));
+  font-weight: var(--peg-button-font-weight, var(--peg-font-weight, 500));
   line-height: var(--peg-line-height, 1.4);
   text-decoration: none;
   cursor: pointer;

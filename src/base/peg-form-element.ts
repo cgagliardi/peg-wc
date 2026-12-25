@@ -1,0 +1,232 @@
+import { PegElement } from './peg-element.ts';
+
+/** Native form control elements wrapped inside `<peg-*>` shadow roots. */
+export type FormControlElement = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+type ShadowRootWithRefTarget = ShadowRoot & { referenceTarget: string | null };
+
+const VALIDITY_KEYS: readonly (keyof ValidityStateFlags)[] = [
+  'valueMissing',
+  'typeMismatch',
+  'patternMismatch',
+  'tooLong',
+  'tooShort',
+  'rangeUnderflow',
+  'rangeOverflow',
+  'stepMismatch',
+  'badInput',
+  'customError',
+];
+
+function copyValidityFlags(state: ValidityState): ValidityStateFlags {
+  const flags: ValidityStateFlags = {};
+  for (const key of VALIDITY_KEYS) {
+    if (state[key]) {
+      flags[key] = true;
+    }
+  }
+  return flags;
+}
+
+/**
+ * Shared base class for form-associated `<peg-*>` controls.
+ * Mirrors native constraint validation into `ElementInternals`, tracks
+ * `<fieldset disabled>` without mutating the host attribute, bridges external
+ * `<label for="...">` references across Shadow DOM, and re-dispatches `change`.
+ */
+export abstract class PegFormElement extends PegElement {
+  static formAssociated = true;
+
+  #fieldsetDisabled = false;
+  #customValidityMessage = '';
+  #touched = false;
+
+  constructor() {
+    super();
+    this.addEventListener('invalid', () => {
+      this.markTouched();
+      this.syncValidity();
+    });
+  }
+
+  /** Form field name used during submission. */
+  get name(): string {
+    return this.getAttribute('name') ?? '';
+  }
+
+  set name(value: string) {
+    this.setAttribute('name', value);
+  }
+
+  /** Whether the control is disabled via its own `disabled` attribute. */
+  get disabled(): boolean {
+    return this.hasAttribute('disabled');
+  }
+
+  set disabled(value: boolean) {
+    this.reflectBooleanAttr('disabled', value);
+  }
+
+  /** Whether a value is required for constraint validation. */
+  get required(): boolean {
+    return this.hasAttribute('required');
+  }
+
+  set required(value: boolean) {
+    this.reflectBooleanAttr('required', value);
+  }
+
+  /** Associated ancestor `<form>`, if any and `ElementInternals` is available. */
+  get form(): HTMLFormElement | null {
+    return this.internals?.form ?? null;
+  }
+
+  /** Current constraint validation state. */
+  get validity(): ValidityState | null {
+    return this.internals?.validity ?? this.getFormControl()?.validity ?? null;
+  }
+
+  /** Localized validation message when invalid, or an empty string when valid. */
+  get validationMessage(): string {
+    return this.internals?.validationMessage ?? this.getFormControl()?.validationMessage ?? '';
+  }
+
+  /** Whether the control participates in constraint validation. */
+  get willValidate(): boolean {
+    return this.internals?.willValidate ?? this.getFormControl()?.willValidate ?? false;
+  }
+
+  /** Checks validity without showing the browser validation popup. */
+  checkValidity(): boolean {
+    this.syncValidity();
+    return this.internals?.checkValidity() ?? this.getFormControl()?.checkValidity() ?? true;
+  }
+
+  /** Marks the control as interacted, updates invalid state, and reports validity. */
+  reportValidity(): boolean {
+    this.markTouched();
+    this.syncValidity();
+    return this.internals?.reportValidity() ?? this.getFormControl()?.reportValidity() ?? true;
+  }
+
+  /** Sets or clears a custom constraint validation message. */
+  setCustomValidity(message: string): void {
+    this.#customValidityMessage = message;
+    this.getFormControl()?.setCustomValidity(message);
+    this.syncValidity();
+  }
+
+  /** Tracks `<fieldset disabled>` without mutating the host `disabled` attribute. */
+  formDisabledCallback(disabled: boolean): void {
+    this.#fieldsetDisabled = disabled;
+    const control = this.getFormControl();
+    if (control) {
+      control.disabled = this.isEffectivelyDisabled();
+    }
+    this.syncValidity();
+  }
+
+  /** Returns the internal native control once created, or `null`. */
+  protected abstract getFormControl(): FormControlElement | null;
+
+  /** Returns true when disabled by either the host attribute or an ancestor `<fieldset>`. */
+  protected isEffectivelyDisabled(): boolean {
+    return this.disabled || this.#fieldsetDisabled;
+  }
+
+  /** Marks the control as interacted so invalid styling can appear. */
+  protected markTouched(): void {
+    this.#touched = true;
+  }
+
+  /** Resets interaction tracking (e.g. on form reset). */
+  protected resetTouched(): void {
+    this.#touched = false;
+  }
+
+  /** Copies native control validity state into `ElementInternals` and toggles invalid UI. */
+  protected syncValidity(): void {
+    const control = this.getFormControl();
+    if (!control) {
+      return;
+    }
+
+    control.setCustomValidity(this.#customValidityMessage);
+    const disabled = this.isEffectivelyDisabled();
+    const isValid = disabled || control.validity.valid;
+
+    if (this.internals) {
+      if (isValid) {
+        this.internals.setValidity({});
+      } else {
+        this.internals.setValidity(
+          copyValidityFlags(control.validity),
+          control.validationMessage,
+          control,
+        );
+      }
+    }
+
+    const showInvalid = !disabled && this.#touched && !control.validity.valid;
+    control.classList.toggle('is-invalid', showInvalid);
+    if (showInvalid) {
+      control.setAttribute('aria-invalid', 'true');
+    } else {
+      control.removeAttribute('aria-invalid');
+    }
+  }
+
+  /**
+   * Bridges host `aria-label` or external `<label for="...">` elements to the
+   * internal native control across the Shadow DOM boundary.
+   */
+  protected syncAccessibleName(root: ShadowRoot, control: FormControlElement): void {
+    if ('referenceTarget' in root) {
+      (root as ShadowRootWithRefTarget).referenceTarget = control.id || 'control';
+    }
+
+    const hostAriaLabel = this.getAttribute('aria-label');
+    if (hostAriaLabel !== null) {
+      control.setAttribute('aria-label', hostAriaLabel);
+      if ('ariaLabelledByElements' in control) {
+        control.ariaLabelledByElements = null;
+      }
+      return;
+    }
+
+    const labels = this.internals?.labels
+      ? Array.from(this.internals.labels).filter((node): node is Element => node instanceof Element)
+      : [];
+    if ('ariaLabelledByElements' in control) {
+      control.ariaLabelledByElements = labels.length > 0 ? labels : null;
+      control.removeAttribute('aria-label');
+      return;
+    }
+
+    // 2023 fallback when ariaLabelledByElements is unavailable.
+    const labelText = labels
+      .map((label) => label.textContent?.trim() ?? '')
+      .filter(Boolean)
+      .join(' ');
+    const el = control as FormControlElement;
+    if (labelText) {
+      el.setAttribute('aria-label', labelText);
+    } else {
+      el.removeAttribute('aria-label');
+    }
+  }
+
+  /** Re-dispatches a composed `change` event from the host (native `change` does not cross Shadow DOM). */
+  protected dispatchChange(): void {
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  }
+
+  /** Sets or removes an attribute based on whether `value` is `null`. */
+  protected syncOptionalAttr(el: Element, name: string, value: string | null): void {
+    if (value === null) {
+      el.removeAttribute(name);
+    } else {
+      el.setAttribute(name, value);
+    }
+  }
+}

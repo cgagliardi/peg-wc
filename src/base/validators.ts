@@ -4,6 +4,31 @@ export const BUTTON_TYPES = ['button', 'submit', 'reset'] as const;
 /** Union of valid `<peg-button>` `type` values. */
 export type ButtonType = (typeof BUTTON_TYPES)[number];
 
+/** Valid values for `<peg-input>`'s `type` attribute (text/value entry only). */
+export const INPUT_TYPES = [
+  'text',
+  'email',
+  'password',
+  'search',
+  'tel',
+  'url',
+  'number',
+  'date',
+  'time',
+  'datetime-local',
+  'month',
+  'week',
+] as const;
+
+/** Union of valid `<peg-input>` `type` values. */
+export type InputType = (typeof INPUT_TYPES)[number];
+
+/** Valid values for `<peg-textarea>`'s `wrap` attribute. */
+export const TEXTAREA_WRAPS = ['soft', 'hard'] as const;
+
+/** Union of valid `<peg-textarea>` `wrap` values. */
+export type TextareaWrap = (typeof TEXTAREA_WRAPS)[number];
+
 /** Raw attribute snapshot used to validate `<peg-button>`. */
 export interface ButtonAttributeSnapshot {
   /** Raw `href` attribute (`null` when absent). */
@@ -13,6 +38,42 @@ export interface ButtonAttributeSnapshot {
   /** Whether the `disabled` attribute is present. */
   readonly disabled: boolean;
 }
+
+/** Raw attribute snapshot used to validate `<peg-input>`. */
+export interface InputAttributeSnapshot {
+  readonly type: string | null;
+  readonly minlength: string | null;
+  readonly maxlength: string | null;
+  readonly min: string | null;
+  readonly max: string | null;
+  readonly step: string | null;
+}
+
+/** Raw attribute snapshot used to validate `<peg-textarea>`. */
+export interface TextareaAttributeSnapshot {
+  readonly wrap: string | null;
+  readonly minlength: string | null;
+  readonly maxlength: string | null;
+  readonly rows: string | null;
+  readonly cols: string | null;
+}
+
+/** Raw attribute snapshot used to validate `<peg-select>`. */
+export interface SelectAttributeSnapshot {
+  readonly multiple: boolean;
+}
+
+const INPUT_TYPE_HINTS: Record<string, string> = {
+  checkbox: 'Use <peg-checkbox> instead.',
+  radio: 'Use <peg-radio> instead.',
+  range: 'Use <peg-slider> instead.',
+  button: 'Use <peg-button> instead.',
+  submit: 'Use <peg-button type="submit"> instead.',
+  reset: 'Use <peg-button type="reset"> instead.',
+};
+
+const NON_NEGATIVE_INT_RE = /^\d+$/;
+const POSITIVE_INT_RE = /^[1-9]\d*$/;
 
 /**
  * Validates that an optional attribute value belongs to `allowed`.
@@ -41,6 +102,34 @@ export function validateRange(tag: string, min: number, max: number): string | n
   return null;
 }
 
+function validateLengthBounds(
+  tag: string,
+  minlength: string | null,
+  maxlength: string | null,
+): string | null {
+  if (minlength !== null && !NON_NEGATIVE_INT_RE.test(minlength)) {
+    return `<${tag}>: "minlength" must be a non-negative integer (got "${minlength}").`;
+  }
+  if (maxlength !== null && !NON_NEGATIVE_INT_RE.test(maxlength)) {
+    return `<${tag}>: "maxlength" must be a non-negative integer (got "${maxlength}").`;
+  }
+  if (minlength !== null && maxlength !== null) {
+    const minVal = Number(minlength);
+    const maxVal = Number(maxlength);
+    if (minVal > maxVal) {
+      return `<${tag}>: "minlength" (${minVal}) cannot be greater than "maxlength" (${maxVal}).`;
+    }
+  }
+  return null;
+}
+
+function validatePositiveInt(tag: string, attr: string, value: string | null): string | null {
+  if (value !== null && !POSITIVE_INT_RE.test(value)) {
+    return `<${tag}>: "${attr}" must be a positive integer (got "${value}").`;
+  }
+  return null;
+}
+
 /**
  * Validates attribute combinations on `<peg-button>`.
  * `attrs.type` must be the raw attribute (`null` when omitted) so `<peg-button href="/home">`
@@ -61,5 +150,68 @@ export function validateButtonAttributes(attrs: ButtonAttributeSnapshot): string
     }
   }
 
+  return null;
+}
+
+/**
+ * Validates attribute combinations on `<peg-input>`.
+ */
+export function validateInputAttributes(attrs: InputAttributeSnapshot): string | null {
+  if (attrs.type !== null && !INPUT_TYPES.includes(attrs.type as InputType)) {
+    const hint = INPUT_TYPE_HINTS[attrs.type];
+    const base = validateEnum('peg-input', 'type', attrs.type, INPUT_TYPES)!;
+    return hint ? `${base} ${hint}` : base;
+  }
+
+  const lengthError = validateLengthBounds('peg-input', attrs.minlength, attrs.maxlength);
+  if (lengthError) {
+    return lengthError;
+  }
+
+  if (attrs.type === 'number' && attrs.min !== null && attrs.max !== null) {
+    const minVal = Number(attrs.min);
+    const maxVal = Number(attrs.max);
+    if (Number.isFinite(minVal) && Number.isFinite(maxVal) && minVal > maxVal) {
+      return `<peg-input>: "min" (${minVal}) cannot be greater than "max" (${maxVal}).`;
+    }
+  }
+
+  if (attrs.step !== null && attrs.step !== 'any') {
+    const stepVal = Number(attrs.step);
+    if (!Number.isFinite(stepVal) || stepVal <= 0) {
+      return `<peg-input>: "step" must be "any" or a positive number (got "${attrs.step}").`;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Validates attribute combinations on `<peg-textarea>`.
+ */
+export function validateTextareaAttributes(attrs: TextareaAttributeSnapshot): string | null {
+  const wrapError = validateEnum('peg-textarea', 'wrap', attrs.wrap, TEXTAREA_WRAPS);
+  if (wrapError) {
+    return wrapError;
+  }
+
+  const lengthError = validateLengthBounds('peg-textarea', attrs.minlength, attrs.maxlength);
+  if (lengthError) {
+    return lengthError;
+  }
+
+  return (
+    validatePositiveInt('peg-textarea', 'rows', attrs.rows) ??
+    validatePositiveInt('peg-textarea', 'cols', attrs.cols)
+  );
+}
+
+/**
+ * Validates attribute combinations on `<peg-select>`.
+ */
+export function validateSelectAttributes(attrs: SelectAttributeSnapshot): string | null {
+  if (attrs.multiple) {
+    return '<peg-select>: "multiple" is not supported in v1.';
+  }
   return null;
 }
