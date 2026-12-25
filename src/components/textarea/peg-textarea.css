@@ -13,29 +13,29 @@
   width: 100%;
   min-height: 4.5rem;
   padding: 0.4375rem 0.625rem;
-  border: 1px solid var(--peg-textarea-border, var(--peg-color-border, #d4d4d8));
-  border-radius: var(--peg-textarea-radius, var(--peg-radius, 0.375rem));
-  background-color: var(--peg-textarea-bg, var(--peg-color-bg, #ffffff));
-  color: var(--peg-textarea-color, var(--peg-color-text, #18181b));
-  font-family: var(--peg-font-family, inherit);
-  font-size: var(--peg-textarea-font-size, var(--peg-font-size, 0.875rem));
-  font-weight: var(--peg-textarea-font-weight, var(--peg-font-weight, inherit));
-  line-height: var(--peg-line-height, 1.4);
+  border: 1px solid var(--peg-color-border);
+  border-radius: var(--peg-radius);
+  background-color: var(--peg-color-bg);
+  color: var(--peg-color-text);
+  font-family: var(--peg-font-family);
+  font-size: var(--peg-font-size);
+  font-weight: var(--peg-font-weight);
+  line-height: var(--peg-line-height);
   resize: var(--peg-textarea-resize, vertical);
   transition: border-color 120ms ease;
 }
 
 .control::placeholder {
-  color: var(--peg-color-text-muted, #52525b);
+  color: var(--peg-color-text-muted);
 }
 
 .control:focus-visible {
-  outline: 2px solid var(--peg-color-focus, #2563eb);
+  outline: 2px solid var(--peg-color-focus);
   outline-offset: 1px;
 }
 
 .control.is-invalid {
-  border-color: var(--peg-color-danger, #dc2626);
+  border-color: var(--peg-color-danger);
 }
 
 .control:disabled {

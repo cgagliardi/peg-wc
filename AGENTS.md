@@ -50,7 +50,7 @@ Do not deviate from these stack choices without explicit user approval:
 3. **Naming Conventions:** Custom element tags use the `<peg-*>` prefix (e.g., `<peg-button>`, `<peg-input>`, `<peg-toggle>`) and exported classes use matching PascalCase (`PegButton`, `PegInput`, `PegToggle`).
 4. **Single-Package Subpath Distribution:** Keep everything in one npm package with granular subpath `exports` (`./button`, `./input`, `./theme.css`, `./themes/*`, etc.) rather than splitting into a multi-package monorepo.
 5. **Graceful Degradation & Validation Lifecycle:** Guard `attachInternals()` so missing `ElementInternals` never throws. Validate attributes synchronously in `connectedCallback()` and via `queueMicrotask()` in `attributeChangedCallback()`, keeping pure validation rules in `src/base/validators.ts`.
-6. **Theming & Accessibility:** All theming uses `--peg-*` CSS custom properties, `color-scheme: light dark`, `prefers-color-scheme`, `color-mix()` with solid fallbacks, and `prefers-reduced-motion`. Prefer native elements inside Shadow DOM, support `:not(:defined)` FOUC mitigation and Declarative Shadow DOM, and ship MIT attribution for `@radix-ui/colors` in `THIRD_PARTY_NOTICES.md`.
+6. **Theming & Accessibility:** All theming uses global `--peg-*` CSS custom properties provided by `theme.css` (without hardcoded `var()` fallbacks), `color-scheme: light dark`, `prefers-color-scheme`, `color-mix()`, and `prefers-reduced-motion`. Prefer native elements inside Shadow DOM, support `:not(:defined)` FOUC mitigation and Declarative Shadow DOM, and ship MIT attribution for `@radix-ui/colors` in `THIRD_PARTY_NOTICES.md`.
 7. **Consumer Skill:** Keep root `SKILL.md` version-locked to the published component APIs, validation rules, and `--peg-*` tokens.
 
 ---

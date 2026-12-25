@@ -16,14 +16,14 @@
   width: 100%;
   min-height: 2.25rem;
   padding: 0.4375rem 0.875rem;
-  border: 1px solid var(--peg-button-border, var(--peg-color-border, #d4d4d8));
-  border-radius: var(--peg-button-radius, var(--peg-radius, 0.375rem));
-  background-color: var(--peg-button-bg, var(--peg-color-surface, #f4f4f5));
-  color: var(--peg-button-color, var(--peg-color-text, #18181b));
-  font-family: var(--peg-font-family, inherit);
-  font-size: var(--peg-button-font-size, var(--peg-font-size, 0.875rem));
-  font-weight: var(--peg-button-font-weight, var(--peg-font-weight, 500));
-  line-height: var(--peg-line-height, 1.4);
+  border: 1px solid var(--peg-color-border);
+  border-radius: var(--peg-radius);
+  background-color: var(--peg-color-surface);
+  color: var(--peg-color-text);
+  font-family: var(--peg-font-family);
+  font-size: var(--peg-font-size);
+  font-weight: var(--peg-font-weight);
+  line-height: var(--peg-line-height);
   text-decoration: none;
   cursor: pointer;
   user-select: none;
@@ -31,23 +31,15 @@
 }
 
 .control:hover:not(:disabled) {
-  background-color: var(--peg-button-hover-bg, var(--peg-color-border, #d4d4d8));
-  background-color: var(
-    --peg-button-hover-bg,
-    color-mix(in srgb, var(--peg-color-surface, #f4f4f5) 88%, var(--peg-color-text, #18181b))
-  );
+  background-color: color-mix(in srgb, var(--peg-color-surface) 88%, var(--peg-color-text));
 }
 
 .control:active:not(:disabled) {
-  background-color: var(--peg-button-active-bg, var(--peg-color-border, #d4d4d8));
-  background-color: var(
-    --peg-button-active-bg,
-    color-mix(in srgb, var(--peg-color-surface, #f4f4f5) 78%, var(--peg-color-text, #18181b))
-  );
+  background-color: color-mix(in srgb, var(--peg-color-surface) 78%, var(--peg-color-text));
 }
 
 .control:focus-visible {
-  outline: 2px solid var(--peg-color-focus, #2563eb);
+  outline: 2px solid var(--peg-color-focus);
   outline-offset: 2px;
 }
 

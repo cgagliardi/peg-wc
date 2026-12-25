@@ -153,11 +153,12 @@ Invalid attribute combinations must fail fast and loudly, without breaking seque
 
 ## 7. Theming, Colors & Motion
 
-* **CSS Custom Properties Only:** All theming is performed via `--peg-*` CSS custom properties.
-  * *Global tokens:* `--peg-color-bg`, `--peg-color-text`, `--peg-color-border`, `--peg-color-accent`, `--peg-color-accent-contrast`, `--peg-radius`, `--peg-font-family`, etc.
-  * *Component tokens (optional overrides):* e.g., `--peg-button-bg: var(--peg-color-accent)`.
+* **CSS Custom Properties Only:** All theming is performed via global `--peg-*` CSS custom properties defined in `theme.css` (`--peg-color-bg`, `--peg-color-surface`, `--peg-color-text`, `--peg-color-text-muted`, `--peg-color-border`, `--peg-color-accent`, `--peg-color-accent-contrast`, `--peg-color-focus`, `--peg-color-danger`, `--peg-radius`, `--peg-font-family`, `--peg-font-size`, `--peg-font-weight`, `--peg-line-height`).
+  * Components reference global `--peg-*` tokens directly with **no hardcoded `var()` fallbacks**, so consumers must load `theme.css` (or define the full token set themselves).
+  * To override a single element type or instance, set global `--peg-*` tokens directly on the host selector (e.g., `peg-button.primary { --peg-color-surface: var(--peg-color-accent); }`) rather than relying on per-component wrapper tokens.
+  * Rare component-specific non-color properties with no global equivalent (such as `--peg-textarea-resize`) may define a component token with its default value.
 * **Light/Dark Theme Support:** Rely on the native CSS `color-scheme: light dark` property and `@media (prefers-color-scheme: dark)` media queries (strict March 2023 compatibility). Users can force a theme via CSS `color-scheme: light` or `color-scheme: dark`.
-* **Derived States with `color-mix()`:** To keep the token surface minimal, derive hover, active, subtle border, and disabled states using `color-mix(in srgb, ...)`. Layer solid base fallbacks before `color-mix()` rules where practical so older browsers remain readable and functional.
+* **Derived States with `color-mix()`:** To keep the token surface minimal, derive hover, active, subtle border, and disabled states directly with `color-mix(in srgb, ...)` without duplicate solid fallback declarations, since all March 2023+ baseline browsers support `color-mix()`.
 * **Reduced Motion:** Any transitions or animations must respect `@media (prefers-reduced-motion: reduce)` by disabling motion (`transition: none; animation: none;`).
 * **Preset Color Themes (Radix Colors):**
   * Provide optional CSS preset files (e.g., `dist/themes/slate.css`, `dist/themes/blue.css`) generated from `@radix-ui/colors` scales.
