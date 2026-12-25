@@ -65,26 +65,45 @@ function buildPresetCss(preset: ThemePreset): string {
   const n = preset.neutral;
   const a = preset.accent;
 
-  return `:root {
-  --peg-color-bg: ${step(lightNeutral, n, 1)};
+  const lightDecls = `  --peg-color-bg: ${step(lightNeutral, n, 1)};
   --peg-color-surface: ${step(lightNeutral, n, 2)};
   --peg-color-text: ${step(lightNeutral, n, 12)};
   --peg-color-text-muted: ${step(lightNeutral, n, 11)};
   --peg-color-border: ${step(lightNeutral, n, 7)};
   --peg-color-accent: ${step(lightAccent, a, 9)};
   --peg-color-accent-contrast: ${preset.accentContrastLight};
-  --peg-color-focus: ${step(lightAccent, a, 8)};
+  --peg-color-focus: ${step(lightAccent, a, 8)};`;
+
+  const darkDecls = `  --peg-color-bg: ${step(darkNeutral, n, 1)};
+  --peg-color-surface: ${step(darkNeutral, n, 2)};
+  --peg-color-text: ${step(darkNeutral, n, 12)};
+  --peg-color-text-muted: ${step(darkNeutral, n, 11)};
+  --peg-color-border: ${step(darkNeutral, n, 7)};
+  --peg-color-accent: ${step(darkAccent, a, 9)};
+  --peg-color-accent-contrast: ${preset.accentContrastDark};
+  --peg-color-focus: ${step(darkAccent, a, 8)};`;
+
+  return `:root {
+  --peg-color-bg: light-dark(${step(lightNeutral, n, 1)}, ${step(darkNeutral, n, 1)});
+  --peg-color-surface: light-dark(${step(lightNeutral, n, 2)}, ${step(darkNeutral, n, 2)});
+  --peg-color-text: light-dark(${step(lightNeutral, n, 12)}, ${step(darkNeutral, n, 12)});
+  --peg-color-text-muted: light-dark(${step(lightNeutral, n, 11)}, ${step(darkNeutral, n, 11)});
+  --peg-color-border: light-dark(${step(lightNeutral, n, 7)}, ${step(darkNeutral, n, 7)});
+  --peg-color-accent: light-dark(${step(lightAccent, a, 9)}, ${step(darkAccent, a, 9)});
+  --peg-color-accent-contrast: light-dark(${preset.accentContrastLight}, ${preset.accentContrastDark});
+  --peg-color-focus: light-dark(${step(lightAccent, a, 8)}, ${step(darkAccent, a, 8)});
 }
-@media (prefers-color-scheme: dark) {
+@supports not (color: light-dark(white, black)) {
   :root {
-    --peg-color-bg: ${step(darkNeutral, n, 1)};
-    --peg-color-surface: ${step(darkNeutral, n, 2)};
-    --peg-color-text: ${step(darkNeutral, n, 12)};
-    --peg-color-text-muted: ${step(darkNeutral, n, 11)};
-    --peg-color-border: ${step(darkNeutral, n, 7)};
-    --peg-color-accent: ${step(darkAccent, a, 9)};
-    --peg-color-accent-contrast: ${preset.accentContrastDark};
-    --peg-color-focus: ${step(darkAccent, a, 8)};
+${lightDecls}
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-peg-theme='light']) {
+${darkDecls}
+    }
+  }
+  :root[data-peg-theme='dark'] {
+${darkDecls}
   }
 }`;
 }

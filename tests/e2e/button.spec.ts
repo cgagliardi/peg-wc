@@ -185,7 +185,7 @@ test.describe('<peg-button>', () => {
       const control = document.getElementById('standalone')?.shadowRoot?.querySelector('.control');
       return control ? getComputedStyle(control).transitionDuration : null;
     });
-    expect(transitionDuration).toBe('0s');
+    expect(transitionDuration?.split(',').every((part) => part.trim() === '0s')).toBe(true);
   });
 
   test('has no axe accessibility violations in light and dark modes', async ({ page }) => {

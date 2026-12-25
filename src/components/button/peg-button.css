@@ -27,7 +27,7 @@
   text-decoration: none;
   cursor: pointer;
   user-select: none;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition: background-color var(--peg-transition-duration) ease, border-color var(--peg-transition-duration) ease;
 }
 
 .control:hover:not(:disabled) {
@@ -46,10 +46,4 @@
 .control:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .control {
-    transition: none;
-  }
 }

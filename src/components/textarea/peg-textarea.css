@@ -22,7 +22,7 @@
   font-weight: var(--peg-font-weight);
   line-height: var(--peg-line-height);
   resize: var(--peg-textarea-resize, vertical);
-  transition: border-color 120ms ease;
+  transition: border-color var(--peg-transition-duration) ease;
 }
 
 .control::placeholder {
@@ -41,10 +41,4 @@
 .control:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .control {
-    transition: none;
-  }
 }

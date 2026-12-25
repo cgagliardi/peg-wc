@@ -233,7 +233,11 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
         return control ? getComputedStyle(control).transitionDuration : null;
       }),
     );
-    expect(durations).toEqual(['0s', '0s', '0s']);
+    expect(
+      durations.every(
+        (value) => value !== null && value.split(',').every((part) => part.trim() === '0s'),
+      ),
+    ).toBe(true);
   });
 
   test('has no axe accessibility violations in light and dark modes', async ({ page }) => {

@@ -37,7 +37,7 @@
   border-radius: 50%;
   background-color: var(--peg-color-bg);
   cursor: inherit;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition: background-color var(--peg-transition-duration) ease, border-color var(--peg-transition-duration) ease;
 }
 
 .control:hover:not(:disabled) {
@@ -72,10 +72,4 @@
 
 .label[hidden] {
   display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .control {
-    transition: none;
-  }
 }

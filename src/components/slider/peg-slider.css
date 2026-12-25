@@ -76,9 +76,3 @@
 .control:disabled::-moz-range-thumb {
   cursor: not-allowed;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .control {
-    transition: none;
-  }
-}

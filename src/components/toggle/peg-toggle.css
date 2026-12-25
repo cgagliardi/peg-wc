@@ -37,7 +37,7 @@
   border-radius: 9999px;
   background-color: var(--peg-color-surface);
   cursor: inherit;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color var(--peg-transition-duration) ease, border-color var(--peg-transition-duration) ease;
 }
 
 .control::after {
@@ -50,7 +50,7 @@
   border-radius: 50%;
   background-color: var(--peg-color-text-muted);
   transform: translateY(-50%);
-  transition: transform 140ms ease, background-color 140ms ease;
+  transition: transform var(--peg-transition-duration) ease, background-color var(--peg-transition-duration) ease;
 }
 
 .control:checked {
@@ -74,11 +74,4 @@
 
 .label[hidden] {
   display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .control,
-  .control::after {
-    transition: none;
-  }
 }
