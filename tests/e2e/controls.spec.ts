@@ -1,0 +1,247 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+const FIXTURE_URL = '/tests/e2e/fixtures/controls.html';
+
+test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () => {
+  test('exposes native roles and names for both slotted and external labels', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    await expect(page.getByRole('checkbox', { name: 'I agree to terms' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'External checkbox' })).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Enable notifications' })).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'External toggle' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Free' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Team' })).toBeVisible();
+    await expect(page.getByRole('slider', { name: 'Volume' })).toHaveValue('25');
+    await expect(page.getByRole('slider', { name: 'Brightness' })).toHaveValue('5');
+  });
+
+  test('toggles checkbox/toggle and checks radio via external <label for> without double firing', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+    await page.evaluate(() => {
+      const win = window as unknown as { __changes: string[] };
+      win.__changes = [];
+      for (const id of ['ext-checkbox', 'ext-toggle', 'plan-team']) {
+        document.getElementById(id)?.addEventListener('change', () => win.__changes.push(id));
+      }
+    });
+
+    const extCb = page.getByRole('checkbox', { name: 'External checkbox' });
+    await page.locator('label[for="ext-checkbox"]').click();
+    await expect(extCb).toBeChecked();
+
+    const extTg = page.getByRole('switch', { name: 'External toggle' });
+    await page.locator('label[for="ext-toggle"]').click();
+    await expect(extTg).not.toBeChecked();
+
+    const teamRadio = page.getByRole('radio', { name: 'Team' });
+    await page.locator('label[for="plan-team"]').click();
+    await expect(teamRadio).toBeChecked();
+    // Clicking an already-checked radio label must not uncheck it.
+    await page.locator('label[for="plan-team"]').click();
+    await expect(teamRadio).toBeChecked();
+
+    const changes = await page.evaluate(
+      () => (window as unknown as { __changes: string[] }).__changes,
+    );
+    expect(changes).toEqual(['ext-checkbox', 'ext-toggle', 'plan-team']);
+  });
+
+  test('clears checkbox indeterminate state on user click', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+    await page.evaluate(() => {
+      const el = document.getElementById('indet-checkbox') as unknown as { indeterminate: boolean };
+      el.indeterminate = true;
+    });
+
+    expect(
+      await page.evaluate(
+        () => (document.getElementById('indet-checkbox') as unknown as { indeterminate: boolean }).indeterminate,
+      ),
+    ).toBe(true);
+
+    const cb = page.getByRole('checkbox', { name: 'Select all' });
+    await cb.click();
+    await expect(cb).toBeChecked();
+    expect(
+      await page.evaluate(
+        () => (document.getElementById('indet-checkbox') as unknown as { indeterminate: boolean }).indeterminate,
+      ),
+    ).toBe(false);
+  });
+
+  test('coordinates radio mutual exclusion, roving tabindex, and arrow-key wrapping', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    const free = page.getByRole('radio', { name: 'Free' });
+    const pro = page.getByRole('radio', { name: 'Pro (unavailable)' });
+    const team = page.getByRole('radio', { name: 'Team' });
+
+    await expect(pro).toBeDisabled();
+    await expect(free).toHaveAttribute('tabindex', '0');
+    await expect(team).toHaveAttribute('tabindex', '-1');
+
+    await free.focus();
+    await page.keyboard.press('ArrowDown');
+    // Skips disabled "Pro" and checks "Team".
+    await expect(team).toBeChecked();
+    await expect(free).not.toBeChecked();
+    await expect(team).toHaveAttribute('tabindex', '0');
+    await expect(free).toHaveAttribute('tabindex', '-1');
+
+    await page.keyboard.press('ArrowRight');
+    // Wraps back to "Free".
+    await expect(free).toBeChecked();
+    await expect(team).not.toBeChecked();
+
+    await page.keyboard.press('ArrowUp');
+    await expect(team).toBeChecked();
+  });
+
+  test('participates in FormData submission, required validation, and reset', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+    await page.evaluate(() => {
+      const form = document.getElementById('controls-form') as HTMLFormElement;
+      const win = window as unknown as { __submissions: Array<Record<string, string>> };
+      win.__submissions = [];
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        win.__submissions.push(Object.fromEntries(new FormData(form).entries()) as Record<string, string>);
+      });
+    });
+
+    // Unchecked required checkbox and radio group block submission.
+    await page.getByRole('button', { name: 'Submit' }).click();
+    let submissions = await page.evaluate(
+      () => (window as unknown as { __submissions: Array<Record<string, string>> }).__submissions,
+    );
+    expect(submissions).toHaveLength(0);
+
+    await page.getByRole('checkbox', { name: 'I agree to terms' }).click();
+    // Still blocked until a radio in the required group is checked.
+    await page.getByRole('button', { name: 'Submit' }).click();
+    submissions = await page.evaluate(
+      () => (window as unknown as { __submissions: Array<Record<string, string>> }).__submissions,
+    );
+    expect(submissions).toHaveLength(0);
+
+    await page.getByRole('radio', { name: 'Team' }).click();
+    await page.getByRole('switch', { name: 'Enable notifications' }).click();
+    const volume = page.getByRole('slider', { name: 'Volume' });
+    await volume.focus();
+    await page.keyboard.press('ArrowRight');
+
+    await page.getByRole('button', { name: 'Submit' }).click();
+    submissions = await page.evaluate(
+      () => (window as unknown as { __submissions: Array<Record<string, string>> }).__submissions,
+    );
+    expect(submissions).toEqual([
+      {
+        terms: 'yes',
+        notify: 'on',
+        beta: '1',
+        plan: 'team',
+        volume: '30',
+      },
+    ]);
+
+    // Reset restores initial defaults.
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(page.getByRole('checkbox', { name: 'I agree to terms' })).not.toBeChecked();
+    await expect(page.getByRole('switch', { name: 'Enable notifications' })).not.toBeChecked();
+    await expect(page.getByRole('switch', { name: 'External toggle' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Team' })).not.toBeChecked();
+    await expect(volume).toHaveValue('25');
+  });
+
+  test('respects <fieldset disabled> without mutating host disabled attributes', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    await expect(page.getByRole('checkbox', { name: 'Locked checkbox' })).toBeDisabled();
+    await expect(page.getByRole('switch', { name: 'Locked toggle' })).toBeDisabled();
+    await expect(page.getByRole('radio', { name: 'Locked radio' })).toBeDisabled();
+    await expect(page.getByRole('slider', { name: 'Locked slider' })).toBeDisabled();
+
+    await page.evaluate(() => {
+      (document.getElementById('disabled-controls-fs') as HTMLFieldSetElement).disabled = false;
+    });
+
+    await expect(page.getByRole('checkbox', { name: 'Locked checkbox' })).toBeEnabled();
+    await expect(page.getByRole('switch', { name: 'Locked toggle' })).toBeEnabled();
+    await expect(page.getByRole('radio', { name: 'Locked radio' })).toBeEnabled();
+    await expect(page.getByRole('slider', { name: 'Locked slider' })).toBeEnabled();
+
+    const hostDisabled = await page.evaluate(() =>
+      ['fs-cb', 'fs-tg', 'fs-rb', 'fs-sl'].map(
+        (id) => document.getElementById(id)?.hasAttribute('disabled') ?? true,
+      ),
+    );
+    expect(hostDisabled).toEqual([false, false, false, false]);
+  });
+
+  test('validates <peg-slider> bounds on connect and via microtask on mutations', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(FIXTURE_URL);
+    await page.evaluate(() => {
+      const mount = document.getElementById('dynamic-mount')!;
+
+      const gt = document.createElement('peg-slider');
+      gt.setAttribute('min', '10');
+      gt.setAttribute('max', '5');
+      mount.appendChild(gt);
+
+      const eq = document.createElement('peg-slider');
+      eq.setAttribute('min', '5');
+      eq.setAttribute('max', '5');
+      mount.appendChild(eq);
+
+      const badStep = document.createElement('peg-slider');
+      badStep.setAttribute('step', '0');
+      mount.appendChild(badStep);
+    });
+
+    await expect.poll(() => errors.length).toBe(3);
+    expect(errors.some((m) => m.includes('"min" (10) must be less than "max" (5)'))).toBe(true);
+    expect(errors.some((m) => m.includes('"min" (5) must be less than "max" (5)'))).toBe(true);
+    expect(errors.some((m) => m.includes('"step" must be "any" or a positive number'))).toBe(true);
+
+    errors.length = 0;
+    await page.evaluate(async () => {
+      const slider = document.createElement('peg-slider');
+      slider.setAttribute('min', '0');
+      slider.setAttribute('max', '10');
+      document.getElementById('dynamic-mount')!.appendChild(slider);
+
+      slider.setAttribute('min', '20');
+      slider.setAttribute('max', '50');
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(errors).toEqual([]);
+  });
+
+  test('respects prefers-reduced-motion: reduce', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(FIXTURE_URL);
+
+    const durations = await page.evaluate(() =>
+      ['terms', 'notify', 'plan-free'].map((id) => {
+        const control = document.getElementById(id)?.shadowRoot?.querySelector('.control');
+        return control ? getComputedStyle(control).transitionDuration : null;
+      }),
+    );
+    expect(durations).toEqual(['0s', '0s', '0s']);
+  });
+
+  test('has no axe accessibility violations in light and dark modes', async ({ page }) => {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(FIXTURE_URL);
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations, `axe violations in ${colorScheme} mode`).toEqual([]);
+    }
+  });
+});
