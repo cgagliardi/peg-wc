@@ -73,6 +73,15 @@ test.describe('Docs & Interactive Playground', () => {
     await page.goto(DOCS_URL);
 
     const btnCard = page.locator('#demo-button');
+    await btnCard.getByRole('combobox', { name: 'variant' }).selectOption('outline');
+    await expect(page.locator('#preview-button')).toHaveAttribute('variant', 'outline');
+    await expect(page.locator('#code-button')).toContainText('variant="outline"');
+
+    await btnCard.getByRole('combobox', { name: 'icon' }).selectOption('only');
+    await expect(page.locator('#preview-button')).toHaveAttribute('aria-label', 'Dark mode');
+    await expect(page.locator('#code-button')).toContainText('slot="icon"');
+    await expect(page.locator('#code-button')).toContainText('aria-label="Dark mode"');
+
     await btnCard.getByRole('checkbox', { name: 'disabled' }).click();
     await expect(page.locator('#preview-button').getByRole('button')).toBeDisabled();
     await expect(page.locator('#code-button')).toContainText('disabled');

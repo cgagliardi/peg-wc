@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   BUTTON_TYPES,
+  BUTTON_VARIANTS,
   INPUT_TYPES,
   TEXTAREA_WRAPS,
   clampSliderValue,
@@ -55,53 +56,65 @@ describe('validateRange', () => {
 describe('validateButtonAttributes', () => {
   it('accepts valid button states', () => {
     assert.equal(
-      validateButtonAttributes({ href: null, type: null, disabled: false }),
+      validateButtonAttributes({ href: null, type: null, variant: null, disabled: false }),
       null,
     );
     assert.equal(
-      validateButtonAttributes({ href: null, type: 'submit', disabled: false }),
+      validateButtonAttributes({ href: null, type: 'submit', variant: null, disabled: false }),
       null,
     );
     assert.equal(
-      validateButtonAttributes({ href: null, type: 'reset', disabled: true }),
+      validateButtonAttributes({ href: null, type: 'reset', variant: null, disabled: true }),
       null,
     );
     assert.equal(
-      validateButtonAttributes({ href: null, type: 'button', disabled: true }),
+      validateButtonAttributes({ href: null, type: 'button', variant: null, disabled: true }),
       null,
     );
+    for (const variant of BUTTON_VARIANTS) {
+      assert.equal(
+        validateButtonAttributes({ href: null, type: null, variant, disabled: false }),
+        null,
+      );
+    }
   });
 
   it('accepts valid link states (including omitted type)', () => {
     assert.equal(
-      validateButtonAttributes({ href: '/home', type: null, disabled: false }),
+      validateButtonAttributes({ href: '/home', type: null, variant: null, disabled: false }),
       null,
     );
     assert.equal(
-      validateButtonAttributes({ href: '/home', type: 'button', disabled: false }),
+      validateButtonAttributes({ href: '/home', type: 'button', variant: null, disabled: false }),
       null,
     );
   });
 
   it('rejects unknown type values', () => {
-    const error = validateButtonAttributes({ href: null, type: 'link', disabled: false });
+    const error = validateButtonAttributes({ href: null, type: 'link', variant: null, disabled: false });
     assert.match(error ?? '', /invalid "type" value "link"/);
+  });
+
+  it('rejects unknown variant values', () => {
+    const error = validateButtonAttributes({ href: null, type: null, variant: 'blank', disabled: false });
+    assert.match(error ?? '', /invalid "variant" value "blank"/);
+    assert.match(error ?? '', /primary, secondary, outline, ghost/);
   });
 
   it('rejects href combined with type="submit" or type="reset"', () => {
     assert.match(
-      validateButtonAttributes({ href: '/home', type: 'submit', disabled: false }) ?? '',
+      validateButtonAttributes({ href: '/home', type: 'submit', variant: null, disabled: false }) ?? '',
       /cannot combine "href" with type="submit"/,
     );
     assert.match(
-      validateButtonAttributes({ href: '/home', type: 'reset', disabled: false }) ?? '',
+      validateButtonAttributes({ href: '/home', type: 'reset', variant: null, disabled: false }) ?? '',
       /cannot combine "href" with type="reset"/,
     );
   });
 
   it('rejects href combined with disabled', () => {
     assert.match(
-      validateButtonAttributes({ href: '/home', type: null, disabled: true }) ?? '',
+      validateButtonAttributes({ href: '/home', type: null, variant: null, disabled: true }) ?? '',
       /cannot combine "href" with "disabled"/,
     );
   });

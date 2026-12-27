@@ -35,6 +35,24 @@
       </section>
 
       <section>
+        <peg-button id="variant-primary" variant="primary">Primary</peg-button>
+        <peg-button id="variant-secondary" variant="secondary">Secondary</peg-button>
+        <peg-button id="variant-outline" variant="outline">Outline</peg-button>
+        <peg-button id="variant-ghost" variant="ghost">Ghost</peg-button>
+        <peg-button id="leading-icon-btn">
+          <svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <use href="/docs/moon.svg#moon"></use>
+          </svg>
+          Dark mode
+        </peg-button>
+        <peg-button id="icon-only-btn" aria-label="Toggle dark mode">
+          <svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <use href="/docs/moon.svg#moon"></use>
+          </svg>
+        </peg-button>
+      </section>
+
+      <section>
         <fieldset id="fs" disabled>
           <legend>Disabled group</legend>
           <peg-button id="fieldset-btn">In Fieldset</peg-button>

@@ -23,4 +23,4 @@ export { PegSlider } from './components/slider/peg-slider.ts';
 export { PegElement } from './base/peg-element.ts';
 export { PegFormElement } from './base/peg-form-element.ts';
 export { PegCheckableElement } from './base/peg-checkable-element.ts';
-export type { ButtonType, InputType, TextareaWrap } from './base/validators.ts';
+export type { ButtonType, ButtonVariant, InputType, TextareaWrap } from './base/validators.ts';

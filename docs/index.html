@@ -68,7 +68,7 @@
 import 'peg-wc/theme.css';
 import 'peg-wc/themes/blue.css';
 import 'peg-wc/button';</code></pre>
-            <peg-button class="copy-btn" type="button" data-copy-target="quickstart-code">Copy</peg-button>
+            <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="quickstart-code">Copy</peg-button>
           </div>
         </div>
 
@@ -86,13 +86,30 @@ import 'peg-wc/button';</code></pre>
               <peg-button id="preview-button">Save changes</peg-button>
             </div>
             <div class="controls-bar">
+              <div class="inline-field">
+                <label for="btn-opt-variant">variant</label>
+                <peg-select id="btn-opt-variant" value="primary">
+                  <option value="primary">primary</option>
+                  <option value="secondary">secondary</option>
+                  <option value="outline">outline</option>
+                  <option value="ghost">ghost</option>
+                </peg-select>
+              </div>
+              <div class="inline-field">
+                <label for="btn-opt-icon">icon</label>
+                <peg-select id="btn-opt-icon" value="none">
+                  <option value="none">none</option>
+                  <option value="leading">leading</option>
+                  <option value="only">icon-only</option>
+                </peg-select>
+              </div>
               <peg-checkbox id="btn-opt-disabled">disabled</peg-checkbox>
               <peg-checkbox id="btn-opt-href">href</peg-checkbox>
               <peg-checkbox id="btn-opt-blank">target="_blank"</peg-checkbox>
             </div>
             <div class="code-block">
               <pre><code id="code-button"></code></pre>
-              <peg-button class="copy-btn" type="button" data-copy-target="code-button">Copy</peg-button>
+              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-button">Copy</peg-button>
             </div>
           </article>
 
@@ -130,7 +147,7 @@ import 'peg-wc/button';</code></pre>
             </div>
             <div class="code-block">
               <pre><code id="code-input"></code></pre>
-              <peg-button class="copy-btn" type="button" data-copy-target="code-input">Copy</peg-button>
+              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-input">Copy</peg-button>
             </div>
           </article>
 
@@ -160,7 +177,7 @@ import 'peg-wc/button';</code></pre>
             </div>
             <div class="code-block">
               <pre><code id="code-textarea"></code></pre>
-              <peg-button class="copy-btn" type="button" data-copy-target="code-textarea">Copy</peg-button>
+              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-textarea">Copy</peg-button>
             </div>
           </article>
 
@@ -192,7 +209,7 @@ import 'peg-wc/button';</code></pre>
             </div>
             <div class="code-block">
               <pre><code id="code-select"></code></pre>
-              <peg-button class="copy-btn" type="button" data-copy-target="code-select">Copy</peg-button>
+              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-select">Copy</peg-button>
             </div>
           </article>
 
@@ -216,7 +233,7 @@ import 'peg-wc/button';</code></pre>
             </div>
             <div class="code-block">
               <pre><code id="code-checkbox"></code></pre>
-              <peg-button class="copy-btn" type="button" data-copy-target="code-checkbox">Copy</peg-button>
+              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-checkbox">Copy</peg-button>
             </div>
           </article>
 
@@ -243,7 +260,7 @@ import 'peg-wc/button';</code></pre>
             </div>
             <div class="code-block">
               <pre><code id="code-radio"></code></pre>
-              <peg-button class="copy-btn" type="button" data-copy-target="code-radio">Copy</peg-button>
+              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-radio">Copy</peg-button>
             </div>
           </article>
 
@@ -265,7 +282,7 @@ import 'peg-wc/button';</code></pre>
             </div>
             <div class="code-block">
               <pre><code id="code-toggle"></code></pre>
-              <peg-button class="copy-btn" type="button" data-copy-target="code-toggle">Copy</peg-button>
+              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-toggle">Copy</peg-button>
             </div>
           </article>
 
@@ -297,7 +314,7 @@ import 'peg-wc/button';</code></pre>
             </div>
             <div class="code-block">
               <pre><code id="code-slider"></code></pre>
-              <peg-button class="copy-btn" type="button" data-copy-target="code-slider">Copy</peg-button>
+              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-slider">Copy</peg-button>
             </div>
           </article>
 
@@ -339,7 +356,7 @@ import 'peg-wc/button';</code></pre>
               </div>
               <div class="form-actions">
                 <peg-button type="submit">Submit form</peg-button>
-                <peg-button type="reset">Reset</peg-button>
+                <peg-button type="reset" variant="secondary">Reset</peg-button>
               </div>
               <pre id="form-output" class="form-output">Submit the form to inspect FormData JSON.</pre>
             </form>
@@ -372,11 +389,12 @@ import 'peg-wc/button';</code></pre>
             <h2><code>&lt;peg-button&gt;</code> · <code>PegButton</code></h2>
             <a class="api-link" href="#demo-button">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/button';</code> · Part: <code>control</code> · Default slot: button/link label.</p>
+          <p class="muted">Import: <code>import 'peg-wc/button';</code> · Part: <code>control</code> · Slots: default (label), <code>icon</code> (leading HTML/SVG icon; auto-circular when default slot is empty).</p>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
               <tbody>
+                <tr><td><code>variant</code></td><td><code>'primary' | 'secondary' | 'outline' | 'ghost'</code></td><td><code>'primary'</code></td><td>Pill-shaped; derives colors from <code>--peg-color-accent</code>.</td></tr>
                 <tr><td><code>type</code></td><td><code>'submit' | 'button' | 'reset'</code></td><td><code>'submit'</code></td><td>No-op outside a <code>&lt;form&gt;</code>.</td></tr>
                 <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Also respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
                 <tr><td><code>href</code></td><td><code>string | null</code></td><td><code>null</code></td><td>Switches inner element to <code>&lt;a&gt;</code>.</td></tr>
@@ -386,7 +404,7 @@ import 'peg-wc/button';</code></pre>
             </table>
           </div>
           <h3>Validation Rules</h3>
-          <p class="muted">Throws on invalid <code>type</code>, <code>href</code> + <code>type="submit" | "reset"</code>, or <code>href</code> + <code>disabled</code>.</p>
+          <p class="muted">Throws on invalid <code>type</code>, invalid <code>variant</code>, <code>href</code> + <code>type="submit" | "reset"</code>, or <code>href</code> + <code>disabled</code>.</p>
         </article>
 
         <article id="api-input" class="api-section">
@@ -535,7 +553,7 @@ import 'peg-wc/button';</code></pre>
   --peg-color-text: light-dark(#18181b, #f4f4f5);
   --peg-color-text-muted: light-dark(#52525b, #a1a1aa);
   --peg-color-border: light-dark(#d4d4d8, #3f3f46);
-  --peg-color-accent: light-dark(#2563eb, #3b82f6);
+  --peg-color-accent: light-dark(#2563eb, #2563eb);
   --peg-color-accent-contrast: light-dark(#ffffff, #ffffff);
   --peg-color-focus: light-dark(#2563eb, #60a5fa);
   --peg-color-danger: light-dark(#dc2626, #ef4444);

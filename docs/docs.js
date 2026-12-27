@@ -100,11 +100,18 @@ function formatAttrs(pairs) {
 
 // <peg-button> demo.
 const previewBtn = document.getElementById('preview-button');
+const btnVariant = document.getElementById('btn-opt-variant');
+const btnIcon = document.getElementById('btn-opt-icon');
 const btnDisabled = document.getElementById('btn-opt-disabled');
 const btnHref = document.getElementById('btn-opt-href');
 const btnBlank = document.getElementById('btn-opt-blank');
 
+const MOON_ICON_MARKUP =
+  '<svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/docs/moon.svg#moon"></use></svg>';
+
 function syncButtonDemo() {
+  const variant = btnVariant.value;
+  const iconMode = btnIcon.value;
   const asLink = btnHref.checked;
   btnDisabled.disabled = asLink;
   if (asLink && btnDisabled.checked) {
@@ -118,6 +125,11 @@ function syncButtonDemo() {
   const disabled = !asLink && btnDisabled.checked;
   const blank = asLink && btnBlank.checked;
 
+  if (variant === 'primary') {
+    previewBtn.removeAttribute('variant');
+  } else {
+    previewBtn.setAttribute('variant', variant);
+  }
   previewBtn.toggleAttribute('disabled', disabled);
   if (asLink) {
     previewBtn.setAttribute('href', 'https://example.com');
@@ -130,15 +142,35 @@ function syncButtonDemo() {
     previewBtn.removeAttribute('target');
   }
 
+  if (iconMode === 'only') {
+    previewBtn.setAttribute('aria-label', 'Dark mode');
+    previewBtn.innerHTML = MOON_ICON_MARKUP;
+  } else if (iconMode === 'leading') {
+    previewBtn.removeAttribute('aria-label');
+    previewBtn.innerHTML = `${MOON_ICON_MARKUP}Dark mode`;
+  } else {
+    previewBtn.removeAttribute('aria-label');
+    previewBtn.textContent = 'Save changes';
+  }
+
   const attrs = formatAttrs([
+    ['variant', variant === 'primary' ? '' : variant],
     ['href', asLink ? 'https://example.com' : ''],
     ['target', blank ? '_blank' : ''],
     ['disabled', disabled],
+    ['aria-label', iconMode === 'only' ? 'Dark mode' : ''],
   ]);
-  setCode('code-button', `<peg-button${attrs}>Save changes</peg-button>`);
+
+  if (iconMode === 'only') {
+    setCode('code-button', `<peg-button${attrs}>\n  ${MOON_ICON_MARKUP}\n</peg-button>`);
+  } else if (iconMode === 'leading') {
+    setCode('code-button', `<peg-button${attrs}>\n  ${MOON_ICON_MARKUP}\n  Dark mode\n</peg-button>`);
+  } else {
+    setCode('code-button', `<peg-button${attrs}>Save changes</peg-button>`);
+  }
 }
 
-for (const el of [btnDisabled, btnHref, btnBlank]) {
+for (const el of [btnVariant, btnIcon, btnDisabled, btnHref, btnBlank]) {
   el.addEventListener('change', syncButtonDemo);
 }
 syncButtonDemo();

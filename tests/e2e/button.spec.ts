@@ -188,6 +188,133 @@ test.describe('<peg-button>', () => {
     expect(transitionDuration?.split(',').every((part) => part.trim() === '0s')).toBe(true);
   });
 
+  test('renders pill shape and distinct styles across primary, secondary, outline, and ghost variants', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    const styles = await page.evaluate(() => {
+      const read = (id: string) => {
+        const control = document.getElementById(id)?.shadowRoot?.querySelector('.control');
+        if (!control) return null;
+        const cs = getComputedStyle(control);
+        return {
+          backgroundColor: cs.backgroundColor,
+          borderTopColor: cs.borderTopColor,
+          borderTopWidth: cs.borderTopWidth,
+          borderRadius: cs.borderRadius,
+          color: cs.color,
+        };
+      };
+      return {
+        defaultBtn: read('standalone'),
+        primary: read('variant-primary'),
+        secondary: read('variant-secondary'),
+        outline: read('variant-outline'),
+        ghost: read('variant-ghost'),
+      };
+    });
+
+    expect(styles.defaultBtn).toEqual(styles.primary);
+    expect(styles.primary?.borderRadius).toBe('9999px');
+    expect(styles.secondary?.borderRadius).toBe('9999px');
+    expect(styles.outline?.borderRadius).toBe('9999px');
+    expect(styles.ghost?.borderRadius).toBe('9999px');
+
+    expect(styles.secondary?.backgroundColor).not.toBe(styles.primary?.backgroundColor);
+    expect(styles.outline?.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(styles.outline?.borderTopColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(styles.ghost?.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(styles.ghost?.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+    expect(styles.secondary?.color).toBe(styles.outline?.color);
+    expect(styles.ghost?.color).toBe(styles.outline?.color);
+  });
+
+  test('validates variant on connect and microtask mutation', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(FIXTURE_URL);
+
+    await page.evaluate(() => {
+      const mount = document.getElementById('dynamic-mount')!;
+      const invalid = document.createElement('peg-button');
+      invalid.setAttribute('variant', 'blank');
+      invalid.textContent = 'Invalid';
+      mount.appendChild(invalid);
+    });
+
+    await expect.poll(() => errors.length).toBe(1);
+    expect(errors[0]).toContain('invalid "variant" value "blank"');
+
+    errors.length = 0;
+    await page.evaluate(() => {
+      document.getElementById('standalone')?.setAttribute('variant', 'neon');
+    });
+
+    await expect.poll(() => errors.length).toBe(1);
+    expect(errors[0]).toContain('invalid "variant" value "neon"');
+  });
+
+  test('sizes leading icon buttons as pills and icon-only buttons as circles dynamically', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    const metrics = await page.evaluate(() => {
+      const measure = (id: string) => {
+        const control = document.getElementById(id)?.shadowRoot?.querySelector('.control') as HTMLElement | null;
+        if (!control) return null;
+        const rect = control.getBoundingClientRect();
+        return {
+          width: rect.width,
+          height: rect.height,
+          borderRadius: getComputedStyle(control).borderRadius,
+          isIconOnly: control.classList.contains('icon-only'),
+        };
+      };
+      return {
+        leading: measure('leading-icon-btn'),
+        iconOnly: measure('icon-only-btn'),
+      };
+    });
+
+    expect(metrics.leading?.isIconOnly).toBe(false);
+    expect((metrics.leading?.width ?? 0) > (metrics.leading?.height ?? 0)).toBe(true);
+
+    expect(metrics.iconOnly?.isIconOnly).toBe(true);
+    expect(metrics.iconOnly?.borderRadius).toBe('9999px');
+    expect(Math.abs((metrics.iconOnly?.width ?? 0) - (metrics.iconOnly?.height ?? 0))).toBeLessThanOrEqual(1);
+
+    // Dynamically adding text removes icon-only circular mode.
+    await page.evaluate(() => {
+      const btn = document.getElementById('icon-only-btn')!;
+      btn.append(document.createTextNode('Night'));
+    });
+
+    await expect
+      .poll(async () =>
+        page.evaluate(() =>
+          document.getElementById('icon-only-btn')?.shadowRoot?.querySelector('.control')?.classList.contains('icon-only'),
+        ),
+      )
+      .toBe(false);
+
+    // Removing text restores icon-only circular mode.
+    await page.evaluate(() => {
+      const btn = document.getElementById('icon-only-btn')!;
+      for (const node of [...btn.childNodes]) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          node.remove();
+        }
+      }
+    });
+
+    await expect
+      .poll(async () =>
+        page.evaluate(() =>
+          document.getElementById('icon-only-btn')?.shadowRoot?.querySelector('.control')?.classList.contains('icon-only'),
+        ),
+      )
+      .toBe(true);
+  });
+
   test('has no axe accessibility violations in light and dark modes', async ({ page }) => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });

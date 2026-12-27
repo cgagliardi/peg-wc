@@ -4,6 +4,12 @@ export const BUTTON_TYPES = ['button', 'submit', 'reset'] as const;
 /** Union of valid `<peg-button>` `type` values. */
 export type ButtonType = (typeof BUTTON_TYPES)[number];
 
+/** Valid values for `<peg-button>`'s `variant` attribute. */
+export const BUTTON_VARIANTS = ['primary', 'secondary', 'outline', 'ghost'] as const;
+
+/** Union of valid `<peg-button>` `variant` values. */
+export type ButtonVariant = (typeof BUTTON_VARIANTS)[number];
+
 /** Valid values for `<peg-input>`'s `type` attribute (text/value entry only). */
 export const INPUT_TYPES = [
   'text',
@@ -35,6 +41,8 @@ export interface ButtonAttributeSnapshot {
   readonly href: string | null;
   /** Raw `type` attribute (`null` when absent; must not be pre-defaulted). */
   readonly type: string | null;
+  /** Raw `variant` attribute (`null` when absent). */
+  readonly variant: string | null;
   /** Whether the `disabled` attribute is present. */
   readonly disabled: boolean;
 }
@@ -146,6 +154,11 @@ export function validateButtonAttributes(attrs: ButtonAttributeSnapshot): string
   const typeError = validateEnum('peg-button', 'type', attrs.type, BUTTON_TYPES);
   if (typeError) {
     return typeError;
+  }
+
+  const variantError = validateEnum('peg-button', 'variant', attrs.variant, BUTTON_VARIANTS);
+  if (variantError) {
+    return variantError;
   }
 
   if (attrs.href !== null) {

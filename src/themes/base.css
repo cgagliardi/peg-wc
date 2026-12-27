@@ -13,7 +13,7 @@
   --peg-color-text: light-dark(#18181b, #f4f4f5);
   --peg-color-text-muted: light-dark(#52525b, #a1a1aa);
   --peg-color-border: light-dark(#d4d4d8, #3f3f46);
-  --peg-color-accent: light-dark(#2563eb, #3b82f6);
+  --peg-color-accent: light-dark(#2563eb, #2563eb);
   --peg-color-accent-contrast: light-dark(#ffffff, #ffffff);
   --peg-color-focus: light-dark(#2563eb, #60a5fa);
   --peg-color-danger: light-dark(#dc2626, #ef4444);
@@ -58,7 +58,7 @@
       --peg-color-text: #f4f4f5;
       --peg-color-text-muted: #a1a1aa;
       --peg-color-border: #3f3f46;
-      --peg-color-accent: #3b82f6;
+      --peg-color-accent: #2563eb;
       --peg-color-accent-contrast: #ffffff;
       --peg-color-focus: #60a5fa;
       --peg-color-danger: #ef4444;
@@ -71,7 +71,7 @@
     --peg-color-text: #f4f4f5;
     --peg-color-text-muted: #a1a1aa;
     --peg-color-border: #3f3f46;
-    --peg-color-accent: #3b82f6;
+    --peg-color-accent: #2563eb;
     --peg-color-accent-contrast: #ffffff;
     --peg-color-focus: #60a5fa;
     --peg-color-danger: #ef4444;

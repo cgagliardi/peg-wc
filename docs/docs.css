@@ -14,7 +14,7 @@ body {
 }
 
 a {
-  color: var(--peg-color-accent);
+  color: color-mix(in srgb, var(--peg-color-accent) 72%, var(--peg-color-text));
   text-decoration: none;
 }
 

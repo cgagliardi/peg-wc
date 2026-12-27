@@ -7,6 +7,15 @@ export function createStyleSheet(cssText: string): CSSStyleSheet {
   return sheet;
 }
 
+let noTransitionSheet: CSSStyleSheet | null = null;
+
+function getNoTransitionSheet(): CSSStyleSheet {
+  if (!noTransitionSheet) {
+    noTransitionSheet = createStyleSheet('*, *::before, *::after { transition: none !important; }');
+  }
+  return noTransitionSheet;
+}
+
 /**
  * Safely defines a custom element once in browser environments.
  */
@@ -36,9 +45,18 @@ export abstract class PegElement extends HTMLElement {
     sheet: CSSStyleSheet,
     options: ShadowRootInit = { mode: 'open', delegatesFocus: true },
   ): ShadowRoot {
+    const isDeclarative = this.shadowRoot !== null;
     const root = this.shadowRoot ?? this.attachShadow(options);
     if (!root.adoptedStyleSheets.includes(sheet)) {
-      root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+      if (isDeclarative) {
+        // Flush styles with transitions suppressed so DSD upgrades do not animate from UA defaults.
+        const noTransition = getNoTransitionSheet();
+        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet, noTransition];
+        void this.offsetWidth;
+        root.adoptedStyleSheets = root.adoptedStyleSheets.filter((s) => s !== noTransition);
+      } else {
+        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+      }
     }
     return root;
   }

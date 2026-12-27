@@ -1,6 +1,7 @@
 import { createStyleSheet, defineElement, PegElement } from '../../base/peg-element.ts';
 import {
   type ButtonType,
+  type ButtonVariant,
   validateButtonAttributes,
 } from '../../base/validators.ts';
 import buttonCss from './peg-button.css';
@@ -17,6 +18,7 @@ export class PegButton extends PegElement {
 
   static observedAttributes = [
     'type',
+    'variant',
     'disabled',
     'href',
     'target',
@@ -28,6 +30,8 @@ export class PegButton extends PegElement {
 
   readonly #root: ShadowRoot;
   #control: HTMLButtonElement | HTMLAnchorElement | null = null;
+  #iconSlot: HTMLSlotElement | null = null;
+  #defaultSlot: HTMLSlotElement | null = null;
   #fieldsetDisabled = false;
 
   constructor() {
@@ -47,6 +51,19 @@ export class PegButton extends PegElement {
 
   set type(value: ButtonType) {
     this.setAttribute('type', value);
+  }
+
+  /** Visual style variant. Defaults to `'primary'`. */
+  get variant(): ButtonVariant {
+    const raw = this.getAttribute('variant');
+    if (raw === 'secondary' || raw === 'outline' || raw === 'ghost') {
+      return raw;
+    }
+    return 'primary';
+  }
+
+  set variant(value: ButtonVariant) {
+    this.setAttribute('variant', value);
   }
 
   /** Whether the button is disabled via its own `disabled` attribute. */
@@ -136,6 +153,7 @@ export class PegButton extends PegElement {
     return validateButtonAttributes({
       href: this.getAttribute('href'),
       type: this.getAttribute('type'),
+      variant: this.getAttribute('variant'),
       disabled: this.hasAttribute('disabled'),
     });
   }
@@ -144,12 +162,30 @@ export class PegButton extends PegElement {
     return this.disabled || this.#fieldsetDisabled;
   }
 
+  #bindSlots(control: HTMLButtonElement | HTMLAnchorElement): void {
+    const iconSlot = control.querySelector<HTMLSlotElement>('slot[name="icon"]');
+    const defaultSlot = control.querySelector<HTMLSlotElement>('slot:not([name])');
+
+    if (this.#iconSlot !== iconSlot) {
+      this.#iconSlot?.removeEventListener('slotchange', this.#handleSlotChange);
+      this.#iconSlot = iconSlot;
+      this.#iconSlot?.addEventListener('slotchange', this.#handleSlotChange);
+    }
+
+    if (this.#defaultSlot !== defaultSlot) {
+      this.#defaultSlot?.removeEventListener('slotchange', this.#handleSlotChange);
+      this.#defaultSlot = defaultSlot;
+      this.#defaultSlot?.addEventListener('slotchange', this.#handleSlotChange);
+    }
+  }
+
   #ensureControl(isLink: boolean): HTMLButtonElement | HTMLAnchorElement {
     const expectedTag = isLink ? 'A' : 'BUTTON';
     const existing = this.#control ?? this.#root.querySelector<HTMLButtonElement | HTMLAnchorElement>('[part="control"]');
 
     if (existing && existing.tagName === expectedTag) {
       this.#control = existing;
+      this.#bindSlots(existing);
       return existing;
     }
 
@@ -160,7 +196,9 @@ export class PegButton extends PegElement {
       // Prevent native shadow-root submission; #handleClick submits the outer form.
       control.type = 'button';
     }
-    control.append(document.createElement('slot'));
+    const iconSlot = document.createElement('slot');
+    iconSlot.name = 'icon';
+    control.append(iconSlot, document.createElement('slot'));
 
     if (existing) {
       existing.replaceWith(control);
@@ -168,7 +206,30 @@ export class PegButton extends PegElement {
       this.#root.replaceChildren(control);
     }
     this.#control = control;
+    this.#bindSlots(control);
     return control;
+  }
+
+  #syncIconOnly(): void {
+    if (!this.#control) {
+      return;
+    }
+    const hasIcon = (this.#iconSlot?.assignedElements({ flatten: true }).length ?? 0) > 0;
+    const hasLabel = (this.#defaultSlot?.assignedNodes({ flatten: true }) ?? []).some(
+      (node) =>
+        node.nodeType === Node.ELEMENT_NODE ||
+        (node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim().length > 0),
+    );
+    const iconOnly = hasIcon && !hasLabel;
+    this.#control.classList.toggle('icon-only', iconOnly);
+
+    if (this.internals && 'states' in this.internals && this.internals.states) {
+      if (iconOnly) {
+        this.internals.states.add('icon-only');
+      } else {
+        this.internals.states.delete('icon-only');
+      }
+    }
   }
 
   #syncControl(): void {
@@ -201,7 +262,13 @@ export class PegButton extends PegElement {
     } else {
       control.removeAttribute('aria-label');
     }
+
+    this.#syncIconOnly();
   }
+
+  #handleSlotChange = (): void => {
+    this.#syncIconOnly();
+  };
 
   #handleClick = (event: MouseEvent): void => {
     if (this.#isEffectivelyDisabled()) {
