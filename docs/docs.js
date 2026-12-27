@@ -41,10 +41,8 @@ globalTheme.addEventListener('change', () => {
   const mode = globalTheme.value;
   if (mode === 'light' || mode === 'dark') {
     document.documentElement.setAttribute('data-peg-theme', mode);
-    document.documentElement.style.colorScheme = mode;
   } else {
     document.documentElement.removeAttribute('data-peg-theme');
-    document.documentElement.style.colorScheme = '';
   }
 });
 

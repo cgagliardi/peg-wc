@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { buildPresetCss } from '../../scripts/generate-themes.ts';
 import { DEFAULT_THEME, THEME_PRESETS } from '../../src/themes/presets.ts';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BASE_CSS_PATH = path.resolve(__dirname, '..', '..', 'src', 'themes', 'base.css');
 
 const PRESET_COLOR_TOKENS = [
   '--peg-color-bg',
@@ -52,6 +58,10 @@ describe('buildPresetCss', () => {
     const css = buildPresetCss(DEFAULT_THEME);
     assert.ok(!css.includes('undefined'), 'generated CSS must not contain undefined values');
     assert.ok(css.includes('@supports not (color: light-dark(white, black))'));
+    assert.ok(css.includes(":where(:root, [data-peg-theme='light'], [data-peg-theme='system'])"));
+    assert.ok(css.includes(":where(:root:not([data-peg-theme='light']), [data-peg-theme='system'])"));
+    assert.ok(css.includes(":where([data-peg-theme='dark'])"));
+    assert.ok(!css.includes(":root[data-peg-theme='dark']"));
 
     const tokens = parseLightDarkTokens(css);
     for (const token of DEFAULT_COLOR_TOKENS) {
@@ -72,6 +82,10 @@ describe('buildPresetCss', () => {
       assert.ok(!css.includes('undefined'), `preset "${preset.name}" contains undefined`);
       assert.ok(!css.includes('--peg-color-danger'), `preset "${preset.name}" should omit --peg-color-danger`);
       assert.ok(css.includes('@supports not (color: light-dark(white, black))'));
+      assert.ok(css.includes(":where(:root, [data-peg-theme='light'], [data-peg-theme='system'])"));
+      assert.ok(css.includes(":where(:root:not([data-peg-theme='light']), [data-peg-theme='system'])"));
+      assert.ok(css.includes(":where([data-peg-theme='dark'])"));
+      assert.ok(!css.includes(":root[data-peg-theme='dark']"));
 
       const tokens = parseLightDarkTokens(css);
       for (const token of PRESET_COLOR_TOKENS) {
@@ -109,5 +123,15 @@ describe('buildPresetCss', () => {
         );
       }
     }
+  });
+
+  it('defines element-agnostic data-peg-theme selectors in base.css', async () => {
+    const baseCss = await readFile(BASE_CSS_PATH, 'utf8');
+    assert.ok(baseCss.includes("[data-peg-theme='light']"));
+    assert.ok(baseCss.includes("[data-peg-theme='dark']"));
+    assert.ok(baseCss.includes("[data-peg-theme='system']"));
+    assert.ok(!baseCss.includes(":root[data-peg-theme='light']"));
+    assert.ok(!baseCss.includes(":root[data-peg-theme='dark']"));
+    assert.ok(!baseCss.includes(":root[data-peg-theme='system']"));
   });
 });

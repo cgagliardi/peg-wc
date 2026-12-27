@@ -572,8 +572,27 @@ import 'peg-wc/button';</code></pre>
           </p>
           <p class="muted">
             Light/dark switching works via pure CSS <code>color-scheme: light | dark</code> on May 2024+ browsers (<code>light-dark()</code>),
-            with a March 2023 fallback via <code>@supports not (color: light-dark(white, black))</code> and optional <code>data-peg-theme="light" | "dark"</code> on <code>&lt;html&gt;</code>.
+            with a March 2023 fallback via <code>@supports not (color: light-dark(white, black))</code> and
+            <code>data-peg-theme="light" | "dark" | "system"</code>.
           </p>
+          <h3>Color Scheme Overrides</h3>
+          <p class="muted">
+            Put site-wide overrides on <code>&lt;html&gt;</code> so viewport scrollbars and canvas match.
+            Setting <code>data-peg-theme</code> on elements below <code>&lt;html&gt;</code> (subtrees or individual components)
+            is only fully supported on May 2024+ browsers (<code>light-dark()</code>) and may have quirks on older browsers.
+            On May 2024+ browsers, standard CSS <code>color-scheme: light | dark</code> also works directly on any element.
+          </p>
+          <div class="code-block standalone">
+            <pre><code>&lt;!-- Site-wide override (recommended on &lt;html&gt;) --&gt;
+&lt;html data-peg-theme="dark"&gt;
+
+&lt;!-- Subtree, single component, and nested reset --&gt;
+&lt;section data-peg-theme="light"&gt;
+  &lt;peg-input aria-label="Email"&gt;&lt;/peg-input&gt;
+  &lt;peg-button data-peg-theme="dark"&gt;Save&lt;/peg-button&gt;
+  &lt;peg-button data-peg-theme="system"&gt;Follow OS&lt;/peg-button&gt;
+&lt;/section&gt;</code></pre>
+          </div>
           <div class="code-block standalone">
             <pre><code>:root {
   --peg-font-family: inherit;
