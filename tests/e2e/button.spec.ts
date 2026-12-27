@@ -181,11 +181,32 @@ test.describe('<peg-button>', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(FIXTURE_URL);
 
-    const transitionDuration = await page.evaluate(() => {
-      const control = document.getElementById('standalone')?.shadowRoot?.querySelector('.control');
-      return control ? getComputedStyle(control).transitionDuration : null;
+    const durations = await page.evaluate(() => {
+      const root = document.getElementById('standalone')?.shadowRoot;
+      const read = (sel: string) => {
+        const el = root?.querySelector(sel);
+        return el ? getComputedStyle(el).transitionDuration : null;
+      };
+      return {
+        control: read('.control'),
+        surface: read('.surface'),
+        content: read('.content'),
+      };
     });
-    expect(transitionDuration?.split(',').every((part) => part.trim() === '0s')).toBe(true);
+
+    for (const value of Object.values(durations)) {
+      expect(value?.split(',').every((part) => part.trim() === '0s')).toBe(true);
+    }
+
+    const box = await page.getByRole('button', { name: 'Standalone' }).boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.move(box!.x + box!.width - 4, box!.y + 4);
+    await page.mouse.down();
+    const isPressed = await page.evaluate(
+      () => document.getElementById('standalone')?.shadowRoot?.querySelector('.control')?.classList.contains('is-pressed') ?? false,
+    );
+    await page.mouse.up();
+    expect(isPressed).toBe(false);
   });
 
   test('renders pill shape and distinct styles across primary, secondary, outline, and ghost variants', async ({ page }) => {
@@ -193,15 +214,19 @@ test.describe('<peg-button>', () => {
 
     const styles = await page.evaluate(() => {
       const read = (id: string) => {
-        const control = document.getElementById(id)?.shadowRoot?.querySelector('.control');
-        if (!control) return null;
-        const cs = getComputedStyle(control);
+        const root = document.getElementById(id)?.shadowRoot;
+        const control = root?.querySelector('.control');
+        const surface = root?.querySelector('.surface');
+        if (!control || !surface) return null;
+        const controlCs = getComputedStyle(control);
+        const surfaceCs = getComputedStyle(surface);
         return {
-          backgroundColor: cs.backgroundColor,
-          borderTopColor: cs.borderTopColor,
-          borderTopWidth: cs.borderTopWidth,
-          borderRadius: cs.borderRadius,
-          color: cs.color,
+          backgroundColor: surfaceCs.backgroundColor,
+          borderTopColor: surfaceCs.borderTopColor,
+          borderTopWidth: surfaceCs.borderTopWidth,
+          surfaceBorderRadius: surfaceCs.borderRadius,
+          borderRadius: controlCs.borderRadius,
+          color: controlCs.color,
         };
       };
       return {
@@ -215,6 +240,7 @@ test.describe('<peg-button>', () => {
 
     expect(styles.defaultBtn).toEqual(styles.primary);
     expect(styles.primary?.borderRadius).toBe('9999px');
+    expect(styles.primary?.surfaceBorderRadius).toBe('9999px');
     expect(styles.secondary?.borderRadius).toBe('9999px');
     expect(styles.outline?.borderRadius).toBe('9999px');
     expect(styles.ghost?.borderRadius).toBe('9999px');
@@ -226,6 +252,105 @@ test.describe('<peg-button>', () => {
     expect(styles.ghost?.borderTopColor).toBe('rgba(0, 0, 0, 0)');
     expect(styles.secondary?.color).toBe(styles.outline?.color);
     expect(styles.ghost?.color).toBe(styles.outline?.color);
+  });
+
+  test('applies layered pin-pivot 3D tilt on pointer press and center shrink on keyboard', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+    const btn = page.getByRole('button', { name: 'Standalone' });
+    const box = await btn.boundingBox();
+    expect(box).not.toBeNull();
+
+    // Pointer-down near top-right corner tilts both axes positively with distinct shell/content transforms.
+    await page.mouse.move(box!.x + box!.width - 4, box!.y + 4);
+    await page.mouse.down();
+
+    const pressed = await page.evaluate(() => {
+      const root = document.getElementById('standalone')?.shadowRoot;
+      const control = root?.querySelector('.control') as HTMLElement | null;
+      return {
+        isPressed: control?.classList.contains('is-pressed') ?? false,
+        rx: parseFloat(control?.style.getPropertyValue('--_rx') ?? '0'),
+        ry: parseFloat(control?.style.getPropertyValue('--_ry') ?? '0'),
+      };
+    });
+    expect(pressed.isPressed).toBe(true);
+    expect(pressed.rx).toBeGreaterThan(0);
+    expect(pressed.ry).toBeGreaterThan(0);
+
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const root = document.getElementById('standalone')?.shadowRoot;
+          const surface = root?.querySelector('.surface');
+          const content = root?.querySelector('.content');
+          const surfaceTransform = surface ? getComputedStyle(surface).transform : 'none';
+          const contentTransform = content ? getComputedStyle(content).transform : 'none';
+          return (
+            surfaceTransform !== 'none' &&
+            contentTransform !== 'none' &&
+            surfaceTransform !== contentTransform
+          );
+        }),
+      )
+      .toBe(true);
+
+    await page.mouse.up();
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const root = document.getElementById('standalone')?.shadowRoot;
+          const control = root?.querySelector('.control');
+          const surface = root?.querySelector('.surface');
+          const content = root?.querySelector('.content');
+          return {
+            isPressed: control?.classList.contains('is-pressed') ?? false,
+            surface: surface ? getComputedStyle(surface).transform : 'none',
+            content: content ? getComputedStyle(content).transform : 'none',
+          };
+        }),
+      )
+      .toEqual({ isPressed: false, surface: 'none', content: 'none' });
+
+    // Keyboard Space press triggers straight center compression without tilt.
+    await btn.focus();
+    await page.keyboard.down('Space');
+    const kbPressed = await page.evaluate(() => {
+      const control = document.getElementById('standalone')?.shadowRoot?.querySelector('.control') as HTMLElement | null;
+      return {
+        isPressed: control?.classList.contains('is-pressed') ?? false,
+        rx: parseFloat(control?.style.getPropertyValue('--_rx') ?? 'NaN'),
+        ry: parseFloat(control?.style.getPropertyValue('--_ry') ?? 'NaN'),
+        scale: control?.style.getPropertyValue('--_scale'),
+        contentScale: control?.style.getPropertyValue('--_content-scale'),
+      };
+    });
+    expect(kbPressed).toEqual({
+      isPressed: true,
+      rx: 0,
+      ry: 0,
+      scale: '0.958',
+      contentScale: '0.982',
+    });
+
+    await page.keyboard.up('Space');
+    await expect
+      .poll(async () =>
+        page.evaluate(
+          () => document.getElementById('standalone')?.shadowRoot?.querySelector('.control')?.classList.contains('is-pressed') ?? false,
+        ),
+      )
+      .toBe(false);
+
+    // Disabled button ignores pointer press effect.
+    const disabledBox = await page.getByRole('button', { name: 'Disabled' }).boundingBox();
+    expect(disabledBox).not.toBeNull();
+    await page.mouse.move(disabledBox!.x + disabledBox!.width / 2, disabledBox!.y + disabledBox!.height / 2);
+    await page.mouse.down();
+    const disabledPressed = await page.evaluate(
+      () => document.getElementById('disabled-btn')?.shadowRoot?.querySelector('.control')?.classList.contains('is-pressed') ?? false,
+    );
+    await page.mouse.up();
+    expect(disabledPressed).toBe(false);
   });
 
   test('validates variant on connect and microtask mutation', async ({ page }) => {
