@@ -88,6 +88,85 @@ test.describe('Docs & Interactive Playground', () => {
     expect(response.headers()['content-type']).toContain('image/svg+xml');
   });
 
+  test('randomizes 1-3 pegboard logo objects on icon click without navigating', async ({ page }) => {
+    await page.goto(`${DOCS_URL}#api`);
+    await expect(page.locator('#view-api')).toBeVisible();
+
+    const shuffleBtn = page.getByRole('button', { name: 'Randomize pegboard logo' });
+    const readLayout = async () =>
+      page.evaluate(() => {
+        const nodes = [...document.querySelectorAll('#logo-pegs .logo-peg')];
+        return nodes.map((el) => ({
+          tag: el.tagName.toLowerCase(),
+          peg: el.getAttribute('data-peg') ?? '',
+          leaving: el.classList.contains('is-leaving'),
+          isDot: el.classList.contains('logo-dot'),
+          isPill: el.classList.contains('logo-pill'),
+        }));
+      });
+
+    let previousKey = (await readLayout())
+      .map((item) => item.peg)
+      .sort()
+      .join('|');
+
+    for (let click = 0; click < 5; click += 1) {
+      await shuffleBtn.click();
+      await expect(page).toHaveURL(/#api$/);
+      await expect(page.locator('#view-api')).toBeVisible();
+
+      await expect
+        .poll(async () => {
+          const items = await readLayout();
+          if (items.length === 0 || items.some((item) => item.leaving)) {
+            return '';
+          }
+          return items
+            .map((item) => item.peg)
+            .sort()
+            .join('|');
+        })
+        .not.toMatch(new RegExp(`^(?:${previousKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|)$`));
+
+      const items = await readLayout();
+      expect(items.length).toBeGreaterThanOrEqual(1);
+      expect(items.length).toBeLessThanOrEqual(3);
+
+      const usedCells = new Set<string>();
+      for (const item of items) {
+        const match = /^(dot|pill):([0-2]),([0-2])$/.exec(item.peg);
+        expect(match).not.toBeNull();
+        const type = match![1];
+        const col = Number(match![2]);
+        const row = Number(match![3]);
+
+        if (type === 'dot') {
+          expect(item.tag).toBe('circle');
+          expect(item.isDot).toBe(true);
+          expect(usedCells.has(`${col},${row}`)).toBe(false);
+          usedCells.add(`${col},${row}`);
+        } else {
+          expect(item.tag).toBe('rect');
+          expect(item.isPill).toBe(true);
+          expect(col).toBeLessThan(2);
+          expect(usedCells.has(`${col},${row}`)).toBe(false);
+          expect(usedCells.has(`${col + 1},${row}`)).toBe(false);
+          usedCells.add(`${col},${row}`);
+          usedCells.add(`${col + 1},${row}`);
+        }
+      }
+
+      previousKey = items
+        .map((item) => item.peg)
+        .sort()
+        .join('|');
+    }
+
+    await page.locator('.brand-name').click();
+    await expect(page).toHaveURL(/#demo$/);
+    await expect(page.locator('#view-demo')).toBeVisible();
+  });
+
   test('updates live preview and HTML snippet when demo controls change', async ({ page }) => {
     await page.goto(DOCS_URL);
 
