@@ -468,44 +468,94 @@ test.describe('<peg-button>', () => {
       const during = await page.evaluate((elId) => {
         const root = document.getElementById(elId)?.shadowRoot;
         const control = root?.querySelector('.control') as HTMLElement;
-        const content = root?.querySelector('.content') as HTMLElement;
         const rect = control.getBoundingClientRect();
         return {
           width: rect.width,
           height: rect.height,
           ariaBusy: control.getAttribute('aria-busy'),
-          dotCount: control.querySelectorAll('.loader .loader-grid > span').length,
-          contentOpacity: getComputedStyle(content).opacity,
+          dotCount: control.querySelectorAll('.loader .loader-dots > span').length,
+          loaderVisible: control.querySelector('.loader')?.classList.contains('is-visible') ?? false,
         };
       }, id);
       expect(Math.abs(during.width - before.width)).toBeLessThanOrEqual(0.5);
       expect(Math.abs(during.height - before.height)).toBeLessThanOrEqual(0.5);
       expect(during.ariaBusy).toBe('true');
       expect(during.dotCount).toBe(3);
+      expect(during.loaderVisible).toBe(true);
 
       await expect
         .poll(() =>
           page.evaluate((elId) => {
-            const content = document.getElementById(elId)?.shadowRoot?.querySelector('.content');
-            return content ? getComputedStyle(content).opacity : '';
+            const root = document.getElementById(elId)?.shadowRoot;
+            const content = root?.querySelector('.content');
+            const loader = root?.querySelector('.loader');
+            return {
+              content: content ? getComputedStyle(content).opacity : '',
+              loader: loader ? getComputedStyle(loader).opacity : '',
+            };
           }, id),
         )
-        .toBe('0');
+        .toEqual({ content: '0', loader: '1' });
 
       await page.evaluate((elId) => {
         document.getElementById(elId)?.removeAttribute('loading');
       }, id);
 
-      const after = await page.evaluate((elId) => {
+      const exiting = await page.evaluate((elId) => {
         const control = document.getElementById(elId)?.shadowRoot?.querySelector('.control') as HTMLElement;
         return {
-          hasLoader: Boolean(control.querySelector('.loader')),
           ariaBusy: control.getAttribute('aria-busy'),
+          loaderVisible: control.querySelector('.loader')?.classList.contains('is-visible') ?? false,
         };
       }, id);
-      expect(after.hasLoader).toBe(false);
-      expect(after.ariaBusy).toBeNull();
+      expect(exiting.ariaBusy).toBeNull();
+      expect(exiting.loaderVisible).toBe(false);
+
+      await expect
+        .poll(() =>
+          page.evaluate((elId) => {
+            const root = document.getElementById(elId)?.shadowRoot;
+            const control = root?.querySelector('.control') as HTMLElement;
+            const content = root?.querySelector('.content');
+            return {
+              hasLoader: Boolean(control.querySelector('.loader')),
+              contentOpacity: content ? getComputedStyle(content).opacity : '',
+            };
+          }, id),
+        )
+        .toEqual({ hasLoader: false, contentOpacity: '1' });
     }
+
+    // Toggling loading off and immediately back on mid-exit cancels removal.
+    await page.evaluate(() => {
+      const btn = document.getElementById('standalone')!;
+      btn.setAttribute('loading', '');
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.getElementById('standalone')?.shadowRoot?.querySelector('.loader')?.classList.contains('is-visible') ?? false,
+        ),
+      )
+      .toBe(true);
+    await page.evaluate(() => {
+      const btn = document.getElementById('standalone')!;
+      btn.removeAttribute('loading');
+      btn.setAttribute('loading', '');
+    });
+    await page.waitForTimeout(380);
+    const survived = await page.evaluate(() => {
+      const control = document.getElementById('standalone')?.shadowRoot?.querySelector('.control');
+      const loader = control?.querySelector('.loader');
+      return {
+        ariaBusy: control?.getAttribute('aria-busy') ?? null,
+        loaderVisible: loader?.classList.contains('is-visible') ?? false,
+      };
+    });
+    expect(survived).toEqual({ ariaBusy: 'true', loaderVisible: true });
+    await page.evaluate(() => {
+      document.getElementById('standalone')?.removeAttribute('loading');
+    });
 
     // Loading button retains its accessible name, stays enabled, fires clicks, and tilts .loader.
     const loadingBtn = page.getByRole('button', { name: 'Saving' });
@@ -551,7 +601,7 @@ test.describe('<peg-button>', () => {
     const loadingLink = page.getByRole('link', { name: 'Navigating' });
     await expect(loadingLink).toHaveAttribute('aria-busy', 'true');
     const linkLoaderDots = await page.evaluate(
-      () => document.getElementById('loading-link-btn')?.shadowRoot?.querySelectorAll('.loader .loader-grid > span').length ?? 0,
+      () => document.getElementById('loading-link-btn')?.shadowRoot?.querySelectorAll('.loader .loader-dots > span').length ?? 0,
     );
     expect(linkLoaderDots).toBe(3);
     expect(errors).toEqual([]);
@@ -562,10 +612,10 @@ test.describe('<peg-button>', () => {
     await page.goto(FIXTURE_URL);
 
     const mediaAnimName = await page.evaluate(() => {
-      const dot = document.getElementById('loading-btn')?.shadowRoot?.querySelector('.loader-grid > span');
+      const dot = document.getElementById('loading-btn')?.shadowRoot?.querySelector('.loader-dots > span');
       return dot ? getComputedStyle(dot).animationName : null;
     });
-    expect(mediaAnimName).toBe('pegboard-pulse');
+    expect(mediaAnimName).toBe('loader-pulse');
 
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.evaluate(() => {
@@ -573,7 +623,7 @@ test.describe('<peg-button>', () => {
     });
 
     const attrAnimDuration = await page.evaluate(() => {
-      const dot = document.getElementById('loading-btn')?.shadowRoot?.querySelector('.loader-grid > span');
+      const dot = document.getElementById('loading-btn')?.shadowRoot?.querySelector('.loader-dots > span');
       return dot ? getComputedStyle(dot).animationDuration : null;
     });
     expect(attrAnimDuration).toBe('0s');

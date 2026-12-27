@@ -60,14 +60,22 @@
   justify-content: center;
   gap: 0.4375rem;
   pointer-events: none;
+  opacity: 1;
+  translate: none;
   transform: none;
   transition:
-    opacity var(--peg-transition-duration) ease,
+    opacity calc(var(--peg-transition-duration) * 1.85) ease calc(var(--peg-transition-duration) * 0.35),
+    translate calc(var(--peg-transition-duration) * 1.85) cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--peg-transition-duration) * 0.35),
     transform calc(var(--peg-transition-duration) * 1.35) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 :host([loading]) .content {
   opacity: 0;
+  translate: 0 0.45em;
+  transition:
+    opacity calc(var(--peg-transition-duration) * 1.5) ease,
+    translate calc(var(--peg-transition-duration) * 1.5) ease,
+    transform calc(var(--peg-transition-duration) * 1.35) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .loader {
@@ -78,67 +86,85 @@
   align-items: center;
   justify-content: center;
   pointer-events: none;
+  opacity: 0;
+  translate: 0 -0.45em;
   transform: none;
-  transition: transform calc(var(--peg-transition-duration) * 1.35) cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    opacity calc(var(--peg-transition-duration) * 1.35) ease,
+    translate calc(var(--peg-transition-duration) * 1.35) ease,
+    transform calc(var(--peg-transition-duration) * 1.35) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.loader-grid {
+.loader.is-visible {
+  opacity: 1;
+  translate: none;
+  transition:
+    opacity calc(var(--peg-transition-duration) * 2) ease calc(var(--peg-transition-duration) * 0.35),
+    translate calc(var(--peg-transition-duration) * 2) cubic-bezier(0.34, 1.45, 0.64, 1) calc(var(--peg-transition-duration) * 0.35),
+    transform calc(var(--peg-transition-duration) * 1.35) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.loader-dots {
   position: relative;
   display: inline-block;
-  width: 1em;
-  height: 1em;
+  width: 1.5em;
+  height: 0.34em;
   flex-shrink: 0;
 }
 
-.loader-grid > span {
+.loader-dots > span {
   position: absolute;
   top: 0;
   left: 0;
-  width: 0.38em;
-  height: 0.38em;
+  width: 0.34em;
+  height: 0.34em;
   border-radius: 50%;
   background-color: currentColor;
-  animation: pegboard-shuffle calc(var(--peg-transition-duration) * 18) cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+  animation: juggle-dots calc(var(--peg-transition-duration) * 9) linear infinite;
 }
 
-.loader-grid > span:nth-child(1) {
+.loader-dots > span:nth-child(1) {
   transform: translate(0, 0);
 }
 
-.loader-grid > span:nth-child(2) {
-  transform: translate(0.62em, 0);
+.loader-dots > span:nth-child(2) {
+  transform: translate(0.58em, 0);
+  animation-delay: calc(var(--peg-transition-duration) * -3);
+}
+
+.loader-dots > span:nth-child(3) {
+  transform: translate(1.16em, 0);
   animation-delay: calc(var(--peg-transition-duration) * -6);
 }
 
-.loader-grid > span:nth-child(3) {
-  transform: translate(0.62em, 0.62em);
-  animation-delay: calc(var(--peg-transition-duration) * -12);
-}
-
-@keyframes pegboard-shuffle {
-  0%,
+@keyframes juggle-dots {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  5% {
+    transform: translate(0.1em, -0.18em) scale(0.9, 1.12);
+  }
   16.67% {
-    transform: translate(0, 0);
+    transform: translate(0.58em, -0.52em) scale(1.06, 0.94);
   }
-  22.5%,
-  41.67% {
-    transform: translate(0.62em, 0);
+  28.5% {
+    transform: translate(1.06em, -0.16em) scale(0.9, 1.12);
   }
-  47.5%,
+  33.33% {
+    transform: translate(1.16em, 0.03em) scale(1.14, 0.86);
+  }
+  39% {
+    transform: translate(1.06em, 0) scale(1);
+  }
   66.67% {
-    transform: translate(0.62em, 0.62em);
+    transform: translate(0.58em, 0) scale(1);
   }
-  72.5%,
-  91.67% {
-    transform: translate(0, 0.62em);
-  }
-  97.5%,
   100% {
-    transform: translate(0, 0);
+    transform: translate(0, 0) scale(1);
   }
 }
 
-@keyframes pegboard-pulse {
+@keyframes loader-pulse {
   0%,
   100% {
     opacity: 0.35;
@@ -149,15 +175,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loader-grid > span {
-    animation: pegboard-pulse 1.8s ease-in-out infinite;
+  :host([loading]) .content,
+  .loader {
+    translate: none;
   }
 
-  .loader-grid > span:nth-child(2) {
+  .loader-dots > span {
+    animation: loader-pulse 1.8s ease-in-out infinite;
+  }
+
+  .loader-dots > span:nth-child(2) {
     animation-delay: 0.6s;
   }
 
-  .loader-grid > span:nth-child(3) {
+  .loader-dots > span:nth-child(3) {
     animation-delay: 1.2s;
   }
 }
@@ -250,12 +281,18 @@
     rotateX(calc(var(--_rx) * 0.5))
     rotateY(calc(var(--_ry) * 0.5))
     scale(var(--_content-scale));
-  transition: transform calc(var(--peg-transition-duration) * 0.45) cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    opacity calc(var(--peg-transition-duration) * 1.5) ease,
+    translate calc(var(--peg-transition-duration) * 1.5) ease,
+    transform calc(var(--peg-transition-duration) * 0.45) cubic-bezier(0.2, 0, 0, 1);
 }
 
 .control.is-pressed.is-dragging:not(:disabled) .content,
 .control.is-pressed.is-dragging:not(:disabled) .loader {
-  transition: transform calc(var(--peg-transition-duration) * 0.25) linear;
+  transition:
+    opacity calc(var(--peg-transition-duration) * 1.5) ease,
+    translate calc(var(--peg-transition-duration) * 1.5) ease,
+    transform calc(var(--peg-transition-duration) * 0.25) linear;
 }
 
 ::slotted([slot='icon']) {

@@ -77,6 +77,8 @@ export class PegButton extends PegElement {
   #pressActive = false;
   #pressedAt = 0;
   #releaseTimer: number | null = null;
+  #loaderExitTimer: number | null = null;
+  #loaderCleanup: (() => void) | null = null;
 
   constructor() {
     super();
@@ -188,11 +190,12 @@ export class PegButton extends PegElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.#syncControl();
+    this.#syncControl(true);
   }
 
   disconnectedCallback(): void {
     this.#clearPress();
+    this.#clearLoaderExit();
   }
 
   override attributeChangedCallback(
@@ -277,6 +280,7 @@ export class PegButton extends PegElement {
 
     if (existing) {
       this.#clearPress();
+      this.#clearLoaderExit();
       existing.replaceWith(control);
     } else {
       this.#root.replaceChildren(control);
@@ -308,27 +312,87 @@ export class PegButton extends PegElement {
     }
   }
 
-  #syncLoading(control: HTMLButtonElement | HTMLAnchorElement): void {
+  #getTransitionDurationMs(): number {
+    if (this.#isReducedMotion()) {
+      return 0;
+    }
+    const raw = getComputedStyle(this).getPropertyValue('--peg-transition-duration').trim();
+    const num = parseFloat(raw);
+    if (!Number.isFinite(num) || num <= 0) {
+      return 0;
+    }
+    return raw.endsWith('ms') ? num : num * 1000;
+  }
+
+  #clearLoaderExit(): void {
+    if (this.#loaderExitTimer !== null) {
+      window.clearTimeout(this.#loaderExitTimer);
+      this.#loaderExitTimer = null;
+    }
+    if (this.#loaderCleanup) {
+      const cleanup = this.#loaderCleanup;
+      this.#loaderCleanup = null;
+      cleanup();
+    }
+  }
+
+  #syncLoading(control: HTMLButtonElement | HTMLAnchorElement, immediate: boolean): void {
     const loading = this.loading;
     if (loading) {
       control.setAttribute('aria-busy', 'true');
-      if (!control.querySelector('.loader')) {
+      this.#clearLoaderExit();
+      const existing = control.querySelector<HTMLElement>('.loader');
+      if (existing) {
+        existing.classList.add('is-visible');
+      } else {
         const loader = document.createElement('span');
         loader.className = 'loader';
         loader.setAttribute('aria-hidden', 'true');
-        const grid = document.createElement('span');
-        grid.className = 'loader-grid';
-        grid.append(
+        const dots = document.createElement('span');
+        dots.className = 'loader-dots';
+        dots.append(
           document.createElement('span'),
           document.createElement('span'),
           document.createElement('span'),
         );
-        loader.append(grid);
+        loader.append(dots);
         control.append(loader);
+        if (immediate || this.#isReducedMotion()) {
+          loader.classList.add('is-visible');
+        } else {
+          // Commit the off-position starting state so the enter transition plays cleanly.
+          void loader.offsetWidth;
+          loader.classList.add('is-visible');
+        }
       }
     } else {
       control.removeAttribute('aria-busy');
-      control.querySelector('.loader')?.remove();
+      const existing = control.querySelector<HTMLElement>('.loader');
+      if (existing) {
+        this.#clearLoaderExit();
+        if (immediate || this.#isReducedMotion()) {
+          existing.remove();
+        } else {
+          const finishExit = () => {
+            this.#clearLoaderExit();
+            existing.remove();
+          };
+          const onEnd = (event: TransitionEvent) => {
+            if (event.target === existing && event.propertyName === 'opacity') {
+              finishExit();
+            }
+          };
+          existing.addEventListener('transitionend', onEnd);
+          this.#loaderCleanup = () => {
+            existing.removeEventListener('transitionend', onEnd);
+          };
+          this.#loaderExitTimer = window.setTimeout(
+            finishExit,
+            Math.ceil(this.#getTransitionDurationMs() * 2) + 60,
+          );
+          existing.classList.remove('is-visible');
+        }
+      }
     }
 
     if (this.internals && 'states' in this.internals && this.internals.states) {
@@ -340,7 +404,7 @@ export class PegButton extends PegElement {
     }
   }
 
-  #syncControl(): void {
+  #syncControl(immediate = false): void {
     const href = this.getAttribute('href');
     const isLink = href !== null;
     const control = this.#ensureControl(isLink);
@@ -372,7 +436,7 @@ export class PegButton extends PegElement {
     }
 
     this.#syncIconOnly();
-    this.#syncLoading(control);
+    this.#syncLoading(control, immediate);
     if (this.#isEffectivelyDisabled()) {
       this.#clearPress();
     }
