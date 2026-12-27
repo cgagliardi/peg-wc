@@ -8,17 +8,23 @@
 }
 
 .control {
+  --_rx: 0deg;
+  --_ry: 0deg;
+  --_scale: 0.958;
+  --_content-scale: 0.982;
+  --_tx: 0px;
+  --_ty: 0px;
+  position: relative;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4375rem;
   width: 100%;
   min-height: 2.25rem;
   padding: 0.4375rem 1rem;
   border: 1px solid transparent;
   border-radius: 9999px;
-  background-color: var(--peg-color-accent);
+  background-color: transparent;
   color: var(--peg-color-accent-contrast);
   font-family: var(--peg-font-family);
   font-size: var(--peg-font-size);
@@ -27,55 +33,129 @@
   text-decoration: none;
   cursor: pointer;
   user-select: none;
-  transition: background-color var(--peg-transition-duration) ease, border-color var(--peg-transition-duration) ease, color var(--peg-transition-duration) ease;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--peg-transition-duration) ease;
 }
 
-.control:hover:not(:disabled) {
+.surface {
+  position: absolute;
+  inset: -1px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  background-color: var(--peg-color-accent);
+  pointer-events: none;
+  transform: none;
+  transition:
+    background-color var(--peg-transition-duration) ease,
+    border-color var(--peg-transition-duration) ease,
+    transform calc(var(--peg-transition-duration) * 1.35) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4375rem;
+  pointer-events: none;
+  transform: none;
+  transition: transform calc(var(--peg-transition-duration) * 1.35) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.control:hover:not(:disabled) .surface {
   background-color: color-mix(in srgb, var(--peg-color-accent) 88%, var(--peg-color-text));
 }
 
-.control:active:not(:disabled) {
+.control:active:not(:disabled) .surface,
+.control.is-pressed:not(:disabled) .surface {
   background-color: color-mix(in srgb, var(--peg-color-accent) 78%, var(--peg-color-text));
 }
 
 :host([variant='secondary']) .control {
-  background-color: color-mix(in srgb, var(--peg-color-accent-text) 14%, transparent);
   color: var(--peg-color-accent-text);
 }
 
-:host([variant='secondary']) .control:hover:not(:disabled) {
+:host([variant='secondary']) .surface {
+  background-color: color-mix(in srgb, var(--peg-color-accent-text) 14%, transparent);
+}
+
+:host([variant='secondary']) .control:hover:not(:disabled) .surface {
   background-color: color-mix(in srgb, var(--peg-color-accent-text) 22%, transparent);
 }
 
-:host([variant='secondary']) .control:active:not(:disabled) {
+:host([variant='secondary']) .control:active:not(:disabled) .surface,
+:host([variant='secondary']) .control.is-pressed:not(:disabled) .surface {
   background-color: color-mix(in srgb, var(--peg-color-accent-text) 30%, transparent);
 }
 
 :host([variant='outline']) .control {
-  background-color: transparent;
-  border-color: currentColor;
   color: var(--peg-color-accent-text);
 }
 
-:host([variant='outline']) .control:hover:not(:disabled) {
+:host([variant='outline']) .surface {
+  background-color: transparent;
+  border-color: currentColor;
+}
+
+:host([variant='outline']) .control:hover:not(:disabled) .surface {
   background-color: color-mix(in srgb, var(--peg-color-accent-text) 12%, transparent);
 }
 
-:host([variant='outline']) .control:active:not(:disabled) {
+:host([variant='outline']) .control:active:not(:disabled) .surface,
+:host([variant='outline']) .control.is-pressed:not(:disabled) .surface {
   background-color: color-mix(in srgb, var(--peg-color-accent-text) 20%, transparent);
 }
 
 :host([variant='ghost']) .control {
-  background-color: transparent;
   color: var(--peg-color-accent-text);
 }
 
-:host([variant='ghost']) .control:hover:not(:disabled) {
+:host([variant='ghost']) .surface {
+  background-color: transparent;
+}
+
+:host([variant='ghost']) .control:hover:not(:disabled) .surface {
   background-color: color-mix(in srgb, var(--peg-color-accent-text) 14%, transparent);
 }
 
-:host([variant='ghost']) .control:active:not(:disabled) {
+:host([variant='ghost']) .control:active:not(:disabled) .surface,
+:host([variant='ghost']) .control.is-pressed:not(:disabled) .surface {
   background-color: color-mix(in srgb, var(--peg-color-accent-text) 22%, transparent);
+}
+
+.control.is-pressed:not(:disabled) .surface {
+  transform:
+    perspective(280px)
+    rotateX(var(--_rx))
+    rotateY(var(--_ry))
+    scale(var(--_scale));
+  transition:
+    background-color var(--peg-transition-duration) ease,
+    border-color var(--peg-transition-duration) ease,
+    transform calc(var(--peg-transition-duration) * 0.45) cubic-bezier(0.2, 0, 0, 1);
+}
+
+.control.is-pressed.is-dragging:not(:disabled) .surface {
+  transition:
+    background-color var(--peg-transition-duration) ease,
+    border-color var(--peg-transition-duration) ease,
+    transform calc(var(--peg-transition-duration) * 0.25) linear;
+}
+
+.control.is-pressed:not(:disabled) .content {
+  transform:
+    perspective(280px)
+    translate3d(var(--_tx), var(--_ty), 0)
+    rotateX(calc(var(--_rx) * 0.5))
+    rotateY(calc(var(--_ry) * 0.5))
+    scale(var(--_content-scale));
+  transition: transform calc(var(--peg-transition-duration) * 0.45) cubic-bezier(0.2, 0, 0, 1);
+}
+
+.control.is-pressed.is-dragging:not(:disabled) .content {
+  transition: transform calc(var(--peg-transition-duration) * 0.25) linear;
 }
 
 ::slotted([slot='icon']) {
