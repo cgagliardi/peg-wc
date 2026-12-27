@@ -187,6 +187,19 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#preview-button').getByRole('button')).toBeDisabled();
     await expect(page.locator('#code-button')).toContainText('disabled');
 
+    await btnCard.getByRole('checkbox', { name: 'loading' }).click();
+    await expect(page.locator('#preview-button')).toHaveAttribute('loading', '');
+    await expect(page.locator('#preview-button').getByRole('button')).toBeDisabled();
+    await expect(btnCard.getByRole('checkbox', { name: 'disabled' })).toBeChecked();
+    await expect(btnCard.getByRole('checkbox', { name: 'disabled' })).toBeDisabled();
+    await expect(page.locator('#code-button')).toContainText('loading');
+    await expect(page.locator('#code-button')).toContainText('disabled');
+
+    await btnCard.getByRole('checkbox', { name: 'loading' }).click();
+    await expect(page.locator('#preview-button')).not.toHaveAttribute('loading');
+    await expect(btnCard.getByRole('checkbox', { name: 'disabled' })).toBeEnabled();
+    await expect(btnCard.getByRole('checkbox', { name: 'disabled' })).toBeChecked();
+
     await btnCard.getByRole('checkbox', { name: 'href' }).click();
     await expect(page.locator('#preview-button').getByRole('link')).toHaveAttribute(
       'href',
@@ -194,6 +207,10 @@ test.describe('Docs & Interactive Playground', () => {
     );
     await expect(page.locator('#code-button')).toContainText('href="https://example.com"');
     await expect(page.locator('#code-button')).not.toContainText('disabled');
+
+    await page.locator('#nav-api').click();
+    await expect(page.locator('#api-button')).toContainText('loading');
+    await expect(page.locator('#api-button').getByRole('heading', { name: 'Accessibility' })).toBeVisible();
   });
 
   test('submits and resets combined FormData JSON demo', async ({ page }) => {

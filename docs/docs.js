@@ -101,32 +101,47 @@ function formatAttrs(pairs) {
 // <peg-button> demo.
 const previewButtons = [...document.querySelectorAll('#demo-button [data-preview-button]')];
 const btnIcon = document.getElementById('btn-opt-icon');
+const btnLoading = document.getElementById('btn-opt-loading');
 const btnDisabled = document.getElementById('btn-opt-disabled');
 const btnHref = document.getElementById('btn-opt-href');
 const btnBlank = document.getElementById('btn-opt-blank');
 
+let disabledBeforeLoading = false;
+
 const MOON_ICON_MARKUP =
   '<svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/docs/moon.svg#moon"></use></svg>';
 
+btnLoading.addEventListener('change', () => {
+  if (btnLoading.checked) {
+    disabledBeforeLoading = !btnHref.checked && btnDisabled.checked;
+  } else if (!btnHref.checked) {
+    btnDisabled.checked = disabledBeforeLoading;
+  }
+});
+
 function syncButtonDemo() {
   const iconMode = btnIcon.value;
+  const loading = btnLoading.checked;
   const asLink = btnHref.checked;
-  btnDisabled.disabled = asLink;
-  if (asLink && btnDisabled.checked) {
+  btnDisabled.disabled = asLink || loading;
+  if (asLink) {
     btnDisabled.checked = false;
+  } else if (loading) {
+    btnDisabled.checked = true;
   }
   btnBlank.disabled = !asLink;
   if (!asLink && btnBlank.checked) {
     btnBlank.checked = false;
   }
 
-  const disabled = !asLink && btnDisabled.checked;
+  const disabled = !asLink && (loading || btnDisabled.checked);
   const blank = asLink && btnBlank.checked;
 
   const lines = previewButtons.map((btn) => {
     const label = btn.getAttribute('data-label') ?? '';
     const variant = btn.getAttribute('variant') ?? '';
 
+    btn.toggleAttribute('loading', loading);
     btn.toggleAttribute('disabled', disabled);
     if (asLink) {
       btn.setAttribute('href', 'https://example.com');
@@ -154,6 +169,7 @@ function syncButtonDemo() {
       ['variant', variant],
       ['href', asLink ? 'https://example.com' : ''],
       ['target', blank ? '_blank' : ''],
+      ['loading', loading],
       ['disabled', disabled],
       ['aria-label', iconMode === 'only' ? label : ''],
     ]);
@@ -170,7 +186,7 @@ function syncButtonDemo() {
   setCode('code-button', lines.join('\n'));
 }
 
-for (const el of [btnIcon, btnDisabled, btnHref, btnBlank]) {
+for (const el of [btnIcon, btnLoading, btnDisabled, btnHref, btnBlank]) {
   el.addEventListener('change', syncButtonDemo);
 }
 syncButtonDemo();

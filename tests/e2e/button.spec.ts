@@ -440,6 +440,145 @@ test.describe('<peg-button>', () => {
       .toBe(true);
   });
 
+  test('supports pegboard shuffle loading state without resizing or forcing disabled', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(FIXTURE_URL);
+
+    // Toggling loading on #standalone and #icon-only-btn preserves dimensions and lazily renders .loader.
+    for (const id of ['standalone', 'icon-only-btn']) {
+      const before = await page.evaluate((elId) => {
+        const control = document.getElementById(elId)?.shadowRoot?.querySelector('.control') as HTMLElement;
+        const rect = control.getBoundingClientRect();
+        return {
+          width: rect.width,
+          height: rect.height,
+          hasLoader: Boolean(control.querySelector('.loader')),
+          ariaBusy: control.getAttribute('aria-busy'),
+        };
+      }, id);
+      expect(before.hasLoader).toBe(false);
+      expect(before.ariaBusy).toBeNull();
+
+      await page.evaluate((elId) => {
+        document.getElementById(elId)?.setAttribute('loading', '');
+      }, id);
+
+      const during = await page.evaluate((elId) => {
+        const root = document.getElementById(elId)?.shadowRoot;
+        const control = root?.querySelector('.control') as HTMLElement;
+        const content = root?.querySelector('.content') as HTMLElement;
+        const rect = control.getBoundingClientRect();
+        return {
+          width: rect.width,
+          height: rect.height,
+          ariaBusy: control.getAttribute('aria-busy'),
+          dotCount: control.querySelectorAll('.loader .loader-grid > span').length,
+          contentOpacity: getComputedStyle(content).opacity,
+        };
+      }, id);
+      expect(Math.abs(during.width - before.width)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(during.height - before.height)).toBeLessThanOrEqual(0.5);
+      expect(during.ariaBusy).toBe('true');
+      expect(during.dotCount).toBe(3);
+
+      await expect
+        .poll(() =>
+          page.evaluate((elId) => {
+            const content = document.getElementById(elId)?.shadowRoot?.querySelector('.content');
+            return content ? getComputedStyle(content).opacity : '';
+          }, id),
+        )
+        .toBe('0');
+
+      await page.evaluate((elId) => {
+        document.getElementById(elId)?.removeAttribute('loading');
+      }, id);
+
+      const after = await page.evaluate((elId) => {
+        const control = document.getElementById(elId)?.shadowRoot?.querySelector('.control') as HTMLElement;
+        return {
+          hasLoader: Boolean(control.querySelector('.loader')),
+          ariaBusy: control.getAttribute('aria-busy'),
+        };
+      }, id);
+      expect(after.hasLoader).toBe(false);
+      expect(after.ariaBusy).toBeNull();
+    }
+
+    // Loading button retains its accessible name, stays enabled, fires clicks, and tilts .loader.
+    const loadingBtn = page.getByRole('button', { name: 'Saving' });
+    await expect(loadingBtn).toBeEnabled();
+    await page.evaluate(() => {
+      (window as unknown as { __loadingClicks: number }).__loadingClicks = 0;
+      document.getElementById('loading-btn')?.addEventListener('click', () => {
+        (window as unknown as { __loadingClicks: number }).__loadingClicks += 1;
+      });
+    });
+    const loadingBox = await loadingBtn.boundingBox();
+    expect(loadingBox).not.toBeNull();
+    await page.mouse.move(loadingBox!.x + loadingBox!.width - 4, loadingBox!.y + 4);
+    await page.mouse.down();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const loader = document.getElementById('loading-btn')?.shadowRoot?.querySelector('.loader');
+          return loader ? getComputedStyle(loader).transform : 'none';
+        }),
+      )
+      .not.toBe('none');
+    await page.mouse.up();
+    const loadingClicks = await page.evaluate(
+      () => (window as unknown as { __loadingClicks: number }).__loadingClicks,
+    );
+    expect(loadingClicks).toBe(1);
+
+    // Loading + disabled button stays disabled and ignores press tilt.
+    const loadingDisabledBtn = page.getByRole('button', { name: 'Submitting' });
+    await expect(loadingDisabledBtn).toBeDisabled();
+    const disabledBox = await loadingDisabledBtn.boundingBox();
+    expect(disabledBox).not.toBeNull();
+    await page.mouse.move(disabledBox!.x + disabledBox!.width / 2, disabledBox!.y + disabledBox!.height / 2);
+    await page.mouse.down();
+    const disabledPressed = await page.evaluate(
+      () => document.getElementById('loading-disabled-btn')?.shadowRoot?.querySelector('.control')?.classList.contains('is-pressed') ?? false,
+    );
+    await page.mouse.up();
+    expect(disabledPressed).toBe(false);
+
+    // Loading works cleanly on href link buttons without throwing.
+    const loadingLink = page.getByRole('link', { name: 'Navigating' });
+    await expect(loadingLink).toHaveAttribute('aria-busy', 'true');
+    const linkLoaderDots = await page.evaluate(
+      () => document.getElementById('loading-link-btn')?.shadowRoot?.querySelectorAll('.loader .loader-grid > span').length ?? 0,
+    );
+    expect(linkLoaderDots).toBe(3);
+    expect(errors).toEqual([]);
+  });
+
+  test('switches loading indicator to pulse under prefers-reduced-motion and stops under data-peg-reduced-motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(FIXTURE_URL);
+
+    const mediaAnimName = await page.evaluate(() => {
+      const dot = document.getElementById('loading-btn')?.shadowRoot?.querySelector('.loader-grid > span');
+      return dot ? getComputedStyle(dot).animationName : null;
+    });
+    expect(mediaAnimName).toBe('pegboard-pulse');
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-peg-reduced-motion', '');
+    });
+
+    const attrAnimDuration = await page.evaluate(() => {
+      const dot = document.getElementById('loading-btn')?.shadowRoot?.querySelector('.loader-grid > span');
+      return dot ? getComputedStyle(dot).animationDuration : null;
+    });
+    expect(attrAnimDuration).toBe('0s');
+  });
+
   test('has no axe accessibility violations in light and dark modes', async ({ page }) => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });

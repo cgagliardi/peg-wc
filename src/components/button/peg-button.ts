@@ -36,7 +36,10 @@ function ensureControlLayers(control: HTMLButtonElement | HTMLAnchorElement): vo
     const content = document.createElement('span');
     content.className = 'content';
     for (const child of [...control.childNodes]) {
-      if (child instanceof HTMLElement && child.classList.contains('surface')) {
+      if (
+        child instanceof HTMLElement &&
+        (child.classList.contains('surface') || child.classList.contains('loader'))
+      ) {
         continue;
       }
       content.append(child);
@@ -57,6 +60,7 @@ export class PegButton extends PegElement {
     'type',
     'variant',
     'disabled',
+    'loading',
     'href',
     'target',
     'rel',
@@ -121,6 +125,15 @@ export class PegButton extends PegElement {
 
   set disabled(value: boolean) {
     this.reflectBooleanAttr('disabled', value);
+  }
+
+  /** Whether the button is in its visual loading state (`aria-busy="true"`). Does not force `disabled`. */
+  get loading(): boolean {
+    return this.hasAttribute('loading');
+  }
+
+  set loading(value: boolean) {
+    this.reflectBooleanAttr('loading', value);
   }
 
   /** Destination URL. When set, renders an internal `<a>` instead of `<button>`. */
@@ -295,6 +308,38 @@ export class PegButton extends PegElement {
     }
   }
 
+  #syncLoading(control: HTMLButtonElement | HTMLAnchorElement): void {
+    const loading = this.loading;
+    if (loading) {
+      control.setAttribute('aria-busy', 'true');
+      if (!control.querySelector('.loader')) {
+        const loader = document.createElement('span');
+        loader.className = 'loader';
+        loader.setAttribute('aria-hidden', 'true');
+        const grid = document.createElement('span');
+        grid.className = 'loader-grid';
+        grid.append(
+          document.createElement('span'),
+          document.createElement('span'),
+          document.createElement('span'),
+        );
+        loader.append(grid);
+        control.append(loader);
+      }
+    } else {
+      control.removeAttribute('aria-busy');
+      control.querySelector('.loader')?.remove();
+    }
+
+    if (this.internals && 'states' in this.internals && this.internals.states) {
+      if (loading) {
+        this.internals.states.add('loading');
+      } else {
+        this.internals.states.delete('loading');
+      }
+    }
+  }
+
   #syncControl(): void {
     const href = this.getAttribute('href');
     const isLink = href !== null;
@@ -327,6 +372,7 @@ export class PegButton extends PegElement {
     }
 
     this.#syncIconOnly();
+    this.#syncLoading(control);
     if (this.#isEffectivelyDisabled()) {
       this.#clearPress();
     }
