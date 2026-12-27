@@ -59,9 +59,33 @@ pre {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-weight: 700;
   font-size: 1rem;
   color: var(--peg-color-text);
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.brand-logo {
+  flex-shrink: 0;
+}
+
+.logo-board {
+  fill: var(--peg-color-surface);
+  stroke: var(--peg-color-border);
+}
+
+.logo-holes {
+  fill: color-mix(in srgb, var(--peg-color-text-muted) 55%, var(--peg-color-surface));
+}
+
+.logo-pill {
+  fill: var(--peg-color-accent);
 }
 
 .view-nav {

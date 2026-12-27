@@ -1,4 +1,4 @@
-# peg-wc
+# <img src="docs/logo.svg" alt="" width="28" height="28" align="absmiddle" /> peg-wc
 
 A lightweight, zero-dependency Web Components library providing native-feeling form elements and basic UI primitives (`<peg-button>`, `<peg-input>`, `<peg-textarea>`, `<peg-select>`, `<peg-checkbox>`, `<peg-radio>`, `<peg-toggle>`, `<peg-slider>`). Built for longevity, small bundle sizes, clean standard APIs, and effortless theming with built-in browser features.
 

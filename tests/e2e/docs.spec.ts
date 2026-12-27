@@ -50,6 +50,11 @@ test.describe('Docs & Interactive Playground', () => {
       getComputedStyle(document.documentElement).getPropertyValue('--peg-color-accent').trim(),
     );
 
+    const logo = page.locator('.brand-logo');
+    await expect(logo).toBeVisible();
+    const logoPill = logo.locator('.logo-pill');
+    const defaultLogoFill = await logoPill.evaluate((el) => getComputedStyle(el).fill);
+
     const presetSelect = page.getByRole('combobox', { name: 'Color' });
     await presetSelect.selectOption('green');
     await expect(page.locator('#peg-preset-link')).toHaveAttribute('href', '/dist/themes/green.css');
@@ -60,6 +65,9 @@ test.describe('Docs & Interactive Playground', () => {
         ),
       )
       .not.toBe(defaultAccent);
+    await expect
+      .poll(async () => logoPill.evaluate((el) => getComputedStyle(el).fill))
+      .not.toBe(defaultLogoFill);
 
     await page.getByRole('switch', { name: 'Reduced motion' }).click();
     const duration = await page.evaluate(() => {
@@ -67,6 +75,17 @@ test.describe('Docs & Interactive Playground', () => {
       return btn ? getComputedStyle(btn).transitionDuration : null;
     });
     expect(duration?.split(',').every((part) => part.trim() === '0s')).toBe(true);
+  });
+
+  test('serves SVG favicon matching the mounted-pill logo', async ({ page, request }) => {
+    await page.goto(DOCS_URL);
+
+    const favicon = page.locator('link[rel="icon"][type="image/svg+xml"]');
+    await expect(favicon).toHaveAttribute('href', '/docs/logo.svg');
+
+    const response = await request.get('/docs/logo.svg');
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('image/svg+xml');
   });
 
   test('updates live preview and HTML snippet when demo controls change', async ({ page }) => {
