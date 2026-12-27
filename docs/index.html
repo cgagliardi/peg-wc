@@ -388,7 +388,7 @@ import 'peg-wc/button';</code></pre>
             <table>
               <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
               <tbody>
-                <tr><td><code>variant</code></td><td><code>'primary' | 'secondary' | 'outline' | 'ghost'</code></td><td><code>'primary'</code></td><td>Pill-shaped; derives colors from <code>--peg-color-accent</code>.</td></tr>
+                <tr><td><code>variant</code></td><td><code>'primary' | 'secondary' | 'outline' | 'ghost'</code></td><td><code>'primary'</code></td><td>Pill-shaped; derives colors from <code>--peg-color-accent</code> and <code>--peg-color-accent-text</code>.</td></tr>
                 <tr><td><code>type</code></td><td><code>'submit' | 'button' | 'reset'</code></td><td><code>'submit'</code></td><td>No-op outside a <code>&lt;form&gt;</code>.</td></tr>
                 <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Also respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
                 <tr><td><code>href</code></td><td><code>string | null</code></td><td><code>null</code></td><td>Switches inner element to <code>&lt;a&gt;</code>.</td></tr>
@@ -549,6 +549,7 @@ import 'peg-wc/button';</code></pre>
   --peg-color-border: light-dark(#d4d4d8, #3f3f46);
   --peg-color-accent: light-dark(#2563eb, #2563eb);
   --peg-color-accent-contrast: light-dark(#ffffff, #ffffff);
+  --peg-color-accent-text: light-dark(#1d4ed8, #93c5fd);
   --peg-color-focus: light-dark(#2563eb, #60a5fa);
   --peg-color-danger: light-dark(#dc2626, #ef4444);
 }</code></pre>

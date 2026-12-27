@@ -15,6 +15,7 @@
   --peg-color-border: light-dark(#d4d4d8, #3f3f46);
   --peg-color-accent: light-dark(#2563eb, #2563eb);
   --peg-color-accent-contrast: light-dark(#ffffff, #ffffff);
+  --peg-color-accent-text: light-dark(#1d4ed8, #93c5fd);
   --peg-color-focus: light-dark(#2563eb, #60a5fa);
   --peg-color-danger: light-dark(#dc2626, #ef4444);
 }
@@ -47,6 +48,7 @@
     --peg-color-border: #d4d4d8;
     --peg-color-accent: #2563eb;
     --peg-color-accent-contrast: #ffffff;
+    --peg-color-accent-text: #1d4ed8;
     --peg-color-focus: #2563eb;
     --peg-color-danger: #dc2626;
   }
@@ -60,6 +62,7 @@
       --peg-color-border: #3f3f46;
       --peg-color-accent: #2563eb;
       --peg-color-accent-contrast: #ffffff;
+      --peg-color-accent-text: #93c5fd;
       --peg-color-focus: #60a5fa;
       --peg-color-danger: #ef4444;
     }
@@ -73,6 +76,7 @@
     --peg-color-border: #3f3f46;
     --peg-color-accent: #2563eb;
     --peg-color-accent-contrast: #ffffff;
+    --peg-color-accent-text: #93c5fd;
     --peg-color-focus: #60a5fa;
     --peg-color-danger: #ef4444;
   }

@@ -1,7 +1,6 @@
 :host {
   display: inline-flex;
   vertical-align: middle;
-  --_accent-fg: color-mix(in srgb, var(--peg-color-accent) 72%, var(--peg-color-text));
 }
 
 :host([hidden]) {
@@ -40,43 +39,43 @@
 }
 
 :host([variant='secondary']) .control {
-  background-color: color-mix(in srgb, var(--peg-color-accent) 14%, transparent);
-  color: var(--_accent-fg);
+  background-color: color-mix(in srgb, var(--peg-color-accent-text) 14%, transparent);
+  color: var(--peg-color-accent-text);
 }
 
 :host([variant='secondary']) .control:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--peg-color-accent) 22%, transparent);
+  background-color: color-mix(in srgb, var(--peg-color-accent-text) 22%, transparent);
 }
 
 :host([variant='secondary']) .control:active:not(:disabled) {
-  background-color: color-mix(in srgb, var(--peg-color-accent) 30%, transparent);
+  background-color: color-mix(in srgb, var(--peg-color-accent-text) 30%, transparent);
 }
 
 :host([variant='outline']) .control {
   background-color: transparent;
-  border-color: var(--peg-color-accent);
-  color: var(--_accent-fg);
+  border-color: currentColor;
+  color: var(--peg-color-accent-text);
 }
 
 :host([variant='outline']) .control:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--peg-color-accent) 10%, transparent);
+  background-color: color-mix(in srgb, var(--peg-color-accent-text) 12%, transparent);
 }
 
 :host([variant='outline']) .control:active:not(:disabled) {
-  background-color: color-mix(in srgb, var(--peg-color-accent) 18%, transparent);
+  background-color: color-mix(in srgb, var(--peg-color-accent-text) 20%, transparent);
 }
 
 :host([variant='ghost']) .control {
   background-color: transparent;
-  color: var(--_accent-fg);
+  color: var(--peg-color-accent-text);
 }
 
 :host([variant='ghost']) .control:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--peg-color-accent) 12%, transparent);
+  background-color: color-mix(in srgb, var(--peg-color-accent-text) 14%, transparent);
 }
 
 :host([variant='ghost']) .control:active:not(:disabled) {
-  background-color: color-mix(in srgb, var(--peg-color-accent) 20%, transparent);
+  background-color: color-mix(in srgb, var(--peg-color-accent-text) 22%, transparent);
 }
 
 ::slotted([slot='icon']) {
