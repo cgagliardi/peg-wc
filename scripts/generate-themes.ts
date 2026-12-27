@@ -43,6 +43,115 @@ function step(scale: RadixScale, scaleKey: string, num: number): string {
   return value;
 }
 
+function hexToRgb(hex: string): readonly [number, number, number] {
+  return [
+    Number.parseInt(hex.slice(1, 3), 16),
+    Number.parseInt(hex.slice(3, 5), 16),
+    Number.parseInt(hex.slice(5, 7), 16),
+  ];
+}
+
+function rgbToHex(rgb: readonly [number, number, number]): string {
+  return `#${rgb.map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function mixHex(foreground: string, background: string, weight: number): string {
+  const fg = hexToRgb(foreground);
+  const bg = hexToRgb(background);
+  return rgbToHex([
+    fg[0] * weight + bg[0] * (1 - weight),
+    fg[1] * weight + bg[1] * (1 - weight),
+    fg[2] * weight + bg[2] * (1 - weight),
+  ]);
+}
+
+function relativeLuminance(hex: string): number {
+  const channels = hexToRgb(hex).map((channel) => {
+    const value = channel / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * (channels[0] ?? 0) + 0.7152 * (channels[1] ?? 0) + 0.0722 * (channels[2] ?? 0);
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const lumA = relativeLuminance(foreground);
+  const lumB = relativeLuminance(background);
+  const lighter = Math.max(lumA, lumB);
+  const darker = Math.min(lumA, lumB);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function meetsAccentTextContrast(candidate: string, bg: string, surface: string): boolean {
+  const minRatio = 4.6;
+  return (
+    contrastRatio(candidate, bg) >= minRatio &&
+    contrastRatio(candidate, surface) >= minRatio &&
+    contrastRatio(candidate, mixHex(candidate, bg, 0.14)) >= minRatio &&
+    contrastRatio(candidate, mixHex(candidate, surface, 0.14)) >= minRatio
+  );
+}
+
+function resolveAccentText(step11: string, step12: string, bg: string, surface: string): string {
+  if (meetsAccentTextContrast(step11, bg, surface)) {
+    return step11;
+  }
+  // Radix light step 11 can dip under 4.5:1 on tinted surface (step 2) and on
+  // <peg-button variant="secondary">'s 14% tint; nudge toward step 12 to preserve hue.
+  for (let t = 1; t <= 100; t += 1) {
+    const candidate = mixHex(step12, step11, t / 100);
+    if (meetsAccentTextContrast(candidate, bg, surface)) {
+      return candidate;
+    }
+  }
+  throw new Error(`Unable to resolve WCAG AA accent-text between ${step11} and ${step12}`);
+}
+
+function resolveAccentTokens(
+  preset: ThemePreset,
+  lightNeutral: RadixScale,
+  lightAccent: RadixScale,
+  darkAccent: RadixScale,
+): {
+  accentLight: string;
+  accentDark: string;
+  accentContrastLight: string;
+  accentContrastDark: string;
+} {
+  const s = RADIX_TOKEN_STEPS;
+  if (preset.bright) {
+    const darkFg = step(lightNeutral, preset.neutral, s.text);
+    return {
+      accentLight: step(lightAccent, preset.accent, s.accent),
+      accentDark: step(darkAccent, preset.accent, s.accent),
+      accentContrastLight: darkFg,
+      accentContrastDark: darkFg,
+    };
+  }
+
+  let accentLight: string | null = null;
+  for (const candidateStep of [9, 10, 11]) {
+    const candidate = step(lightAccent, preset.accent, candidateStep);
+    if (contrastRatio('#ffffff', candidate) >= 4.5) {
+      accentLight = candidate;
+      break;
+    }
+  }
+  if (!accentLight) {
+    throw new Error(`No WCAG AA accent step (9-11) found for white text on ${preset.accent}`);
+  }
+
+  const darkStep9 = step(darkAccent, preset.accent, s.accent);
+  // Radix dark steps 10-11 lighten instead of darken, so reuse the accessible light step when dark9 is below 4.5:1.
+  const accentDark = contrastRatio('#ffffff', darkStep9) >= 4.5 ? darkStep9 : accentLight;
+
+  return {
+    accentLight,
+    accentDark,
+    accentContrastLight: '#ffffff',
+    accentContrastDark: '#ffffff',
+  };
+}
+
 /**
  * Builds `:root` `light-dark()` declarations and March 2023 fallback rules for a theme preset.
  */
@@ -58,16 +167,33 @@ export function buildPresetCss(preset: ThemePreset): string {
   const a = preset.accent;
   const d = preset.danger;
   const s = RADIX_TOKEN_STEPS;
+  const bgLight = step(lightNeutral, n, s.bg);
+  const bgDark = step(darkNeutral, n, s.bg);
+  const surfaceLight = step(lightNeutral, n, s.surface);
+  const surfaceDark = step(darkNeutral, n, s.surface);
+  const accent = resolveAccentTokens(preset, lightNeutral, lightAccent, darkAccent);
+  const accentTextLight = resolveAccentText(
+    step(lightAccent, a, s.accentText),
+    step(lightAccent, a, s.text),
+    bgLight,
+    surfaceLight,
+  );
+  const accentTextDark = resolveAccentText(
+    step(darkAccent, a, s.accentText),
+    step(darkAccent, a, s.text),
+    bgDark,
+    surfaceDark,
+  );
 
   const pairs: (readonly [string, string, string])[] = [
-    ['--peg-color-bg', step(lightNeutral, n, s.bg), step(darkNeutral, n, s.bg)],
-    ['--peg-color-surface', step(lightNeutral, n, s.surface), step(darkNeutral, n, s.surface)],
+    ['--peg-color-bg', bgLight, bgDark],
+    ['--peg-color-surface', surfaceLight, surfaceDark],
     ['--peg-color-text', step(lightNeutral, n, s.text), step(darkNeutral, n, s.text)],
     ['--peg-color-text-muted', step(lightNeutral, n, s.textMuted), step(darkNeutral, n, s.textMuted)],
     ['--peg-color-border', step(lightNeutral, n, s.border), step(darkNeutral, n, s.border)],
-    ['--peg-color-accent', step(lightAccent, a, s.accent), step(darkAccent, a, s.accent)],
-    ['--peg-color-accent-contrast', preset.accentContrastLight, preset.accentContrastDark],
-    ['--peg-color-accent-text', step(lightAccent, a, s.accentText), step(darkAccent, a, s.accentText)],
+    ['--peg-color-accent', accent.accentLight, accent.accentDark],
+    ['--peg-color-accent-contrast', accent.accentContrastLight, accent.accentContrastDark],
+    ['--peg-color-accent-text', accentTextLight, accentTextDark],
     ['--peg-color-focus', step(lightAccent, a, s.focus), step(darkAccent, a, s.focus)],
   ];
   if (d && lightDanger && darkDanger) {

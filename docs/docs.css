@@ -22,6 +22,11 @@ a:hover {
   text-decoration: underline;
 }
 
+.api-section p a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 a:focus-visible {
   outline: 2px solid var(--peg-color-focus);
   outline-offset: 2px;
