@@ -12,6 +12,8 @@ Keep persistent agent memory accurate and concise across sessions.
 
 ## Procedure
 
+> **Parallel Worktrees:** On non-`main` parallel topic-branch worktrees, skip editing `.agents/memory/STATE.md` and `.agents/memory/DECISIONS.md` to avoid merge conflicts. Summarize proposed memory updates in your final handoff response and apply them on `main` after merging.
+
 1. **Update `.agents/memory/STATE.md`:**
    - Update `Last updated` date and `Current phase`.
    - Check off completed items in the Milestone Roadmap and add newly discovered subtasks where they belong.

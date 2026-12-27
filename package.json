@@ -59,6 +59,7 @@
     "./SKILL.md": "./SKILL.md"
   },
   "scripts": {
+    "setup": "npm ci --prefer-offline && npm run build",
     "dev": "node scripts/test-server.ts",
     "build": "node scripts/build.ts",
     "generate:themes": "node scripts/generate-themes.ts",

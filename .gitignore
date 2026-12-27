@@ -29,3 +29,6 @@ playwright-report/
 npm-debug.log*
 pnpm-debug.log*
 yarn-debug.log*
+
+# Git worktrees
+.worktrees/
