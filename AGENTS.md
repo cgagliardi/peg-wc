@@ -84,5 +84,6 @@ See `.agents/skills/verify-and-build/SKILL.md` for the full verification pipelin
 
 Specialized multi-step runbooks live in `.agents/skills/` and are loaded on demand:
 
+- `brainstorm` — Divergent text ideation followed by a temporary interactive `docs/` comparison page for evaluating visual/motion options live before committing to a production implementation.
 - `session-handoff` — Updating `.agents/memory/` docs cleanly and checkpointing git at milestone boundaries.
 - `verify-and-build` — Typecheck, `node --test` unit tests, Playwright + axe E2E/a11y tests, and `esbuild` build verification pipeline.
