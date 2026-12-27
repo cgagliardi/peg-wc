@@ -115,6 +115,12 @@
         </peg-select>
       </section>
 
+      <section aria-label="Declarative Shadow DOM input">
+        <peg-input id="dsd-input" aria-label="DSD Input" value="dsd">
+          <template shadowrootmode="open"><input id="control" class="control" part="control" /></template>
+        </peg-input>
+      </section>
+
       <section id="dynamic-mount"></section>
     </main>
   </body>

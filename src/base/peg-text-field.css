@@ -1,0 +1,208 @@
+.field {
+  --_fx: 50%;
+  --_fy: 50%;
+  --_fr: 200px;
+  --_bg: var(--peg-color-surface);
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 1px solid var(--peg-color-border);
+  border-radius: 0.625rem;
+  background-color: var(--_bg);
+  transition:
+    background-color var(--peg-transition-duration) ease,
+    border-color var(--peg-transition-duration) ease;
+}
+
+.inner {
+  position: absolute;
+  inset: 1px;
+  z-index: 1;
+  border-radius: calc(0.625rem - 2px);
+  background-color: var(--_bg);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--peg-color-text) 6%, transparent);
+  pointer-events: none;
+  transition:
+    background-color var(--peg-transition-duration) ease,
+    box-shadow var(--peg-transition-duration) ease;
+}
+
+.control {
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding-block: 0.4375rem;
+  padding-inline: 0.75rem;
+  border: 0;
+  border-radius: inherit;
+  background-color: transparent;
+  color: var(--peg-color-text);
+  caret-color: var(--peg-color-accent-text);
+  font-family: var(--peg-font-family);
+  font-size: var(--peg-font-size);
+  font-weight: var(--peg-font-weight);
+  line-height: var(--peg-line-height);
+  outline: none;
+}
+
+.control::placeholder {
+  color: var(--peg-color-text-muted);
+  opacity: 1;
+  transition: opacity var(--peg-transition-duration) ease;
+}
+
+.control:focus::placeholder {
+  opacity: 0.6;
+}
+
+.field:hover:not(:focus-within):not(.is-disabled):not(.is-readonly) {
+  --_bg: color-mix(in srgb, var(--peg-color-surface) 60%, var(--peg-color-bg));
+  border-color: color-mix(in srgb, var(--peg-color-border) 68%, var(--peg-color-text));
+}
+
+.field:focus-within:not(.is-disabled):not(.is-readonly) {
+  --_bg: var(--peg-color-bg);
+}
+
+.field:focus-within:not(.is-disabled) .inner {
+  box-shadow: none;
+}
+
+.field.is-readonly {
+  --_bg: var(--peg-color-surface);
+  border-style: dashed;
+}
+
+.field.is-readonly .inner {
+  box-shadow: none;
+}
+
+.field.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.field.is-disabled .inner {
+  box-shadow: none;
+}
+
+.field.is-disabled .control {
+  cursor: not-allowed;
+}
+
+/* Click-origin focus ring sweep and reverse retract using GPU scale transform. */
+.ring {
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  border-radius: inherit;
+  background-color: var(--peg-color-focus);
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  opacity: 0;
+  transition: none;
+}
+
+.field.is-invalid .ring {
+  background-color: var(--peg-color-danger);
+}
+
+.field.is-sweeping .ring {
+  background-color: transparent;
+}
+
+.field:focus-within:not(.is-disabled) .ring {
+  opacity: 1;
+  transition: opacity calc(var(--peg-transition-duration) * 0.25) ease;
+}
+
+.field.is-retracting:not(:focus-within):not(.is-disabled) .ring {
+  opacity: 1;
+  background-color: transparent;
+  transition: none;
+}
+
+.ring-fill {
+  display: none;
+  position: absolute;
+  left: var(--_fx);
+  top: var(--_fy);
+  width: calc(var(--_fr) * 2);
+  height: calc(var(--_fr) * 2);
+  border-radius: 50%;
+  background-color: var(--peg-color-focus);
+  transform: translate(-50%, -50%) scale(1);
+  will-change: transform;
+}
+
+.field.is-invalid .ring-fill {
+  background-color: var(--peg-color-danger);
+}
+
+.field:focus-within:not(.is-disabled).is-sweeping .ring-fill {
+  display: block;
+  animation: fill-expand calc(var(--peg-transition-duration) * 1.9) cubic-bezier(0.35, 0.1, 0.35, 1) forwards;
+}
+
+.field.is-retracting:not(:focus-within):not(.is-disabled) .ring-fill {
+  display: block;
+  animation: fill-retract calc(var(--peg-transition-duration) * 1.45) cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+
+@keyframes fill-expand {
+  from {
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes fill-retract {
+  from {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(0);
+  }
+}
+
+/* Invalid styling and tactile micro-bump. */
+.field.is-invalid:not(.is-disabled) {
+  border-color: var(--peg-color-danger);
+  --_bg: color-mix(in srgb, var(--peg-color-danger) 5%, var(--peg-color-bg));
+}
+
+@keyframes peg-bump {
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  55% {
+    transform: translateX(2.5px);
+  }
+  80% {
+    transform: translateX(-1px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.field.is-bumping {
+  animation: peg-bump calc(var(--peg-transition-duration) * 2.2) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (forced-colors: active) {
+  .field:focus-within:not(.is-disabled) {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+}
