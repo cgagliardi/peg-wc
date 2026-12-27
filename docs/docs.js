@@ -49,12 +49,7 @@ globalTheme.addEventListener('change', () => {
 });
 
 globalPreset.addEventListener('change', () => {
-  const preset = globalPreset.value;
-  if (preset === 'default') {
-    presetLink.removeAttribute('href');
-  } else {
-    presetLink.href = `/dist/themes/${preset}.css`;
-  }
+  presetLink.href = `/dist/themes/${globalPreset.value}.css`;
 });
 
 globalReducedMotion.addEventListener('change', () => {

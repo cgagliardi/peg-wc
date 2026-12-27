@@ -54,10 +54,28 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(logo).toBeVisible();
     const logoPill = logo.locator('.logo-pill');
     const defaultLogoFill = await logoPill.evaluate((el) => getComputedStyle(el).fill);
+    expect(defaultLogoFill).toBe('rgb(33, 131, 88)');
 
     const presetSelect = page.getByRole('combobox', { name: 'Color' });
-    await presetSelect.selectOption('green');
-    await expect(page.locator('#peg-preset-link')).toHaveAttribute('href', '/dist/themes/green.css');
+    await expect(presetSelect).toHaveValue('green');
+    const presetMeta = await presetSelect.evaluate((el) => {
+      const select = el as HTMLSelectElement;
+      const groups = [...select.querySelectorAll('optgroup')].map((g) => ({
+        label: g.label,
+        count: g.querySelectorAll('option').length,
+      }));
+      const values = [...select.options].map((o) => o.value);
+      return { groups, total: select.options.length, hasDefault: values.includes('default') };
+    });
+    expect(presetMeta.hasDefault).toBe(false);
+    expect(presetMeta.total).toBe(31);
+    expect(presetMeta.groups).toEqual([
+      { label: 'Colors', count: 25 },
+      { label: 'Neutrals', count: 6 },
+    ]);
+
+    await presetSelect.selectOption('blue');
+    await expect(page.locator('#peg-preset-link')).toHaveAttribute('href', '/dist/themes/blue.css');
     await expect
       .poll(async () =>
         page.evaluate(() =>
@@ -75,6 +93,11 @@ test.describe('Docs & Interactive Playground', () => {
       return btn ? getComputedStyle(btn).transitionDuration : null;
     });
     expect(duration?.split(',').every((part) => part.trim() === '0s')).toBe(true);
+
+    await page.locator('#nav-api').click();
+    await expect(
+      page.locator('#api-theming').getByRole('link', { name: 'Radix Colors' }),
+    ).toHaveAttribute('href', 'https://www.radix-ui.com/colors');
   });
 
   test('serves SVG favicon matching the mounted-pill logo', async ({ page, request }) => {
