@@ -74,6 +74,17 @@
       </section>
 
       <section>
+        <peg-button id="loading-btn" loading>Saving</peg-button>
+        <peg-button id="loading-disabled-btn" loading disabled>Submitting</peg-button>
+        <peg-button id="loading-icon-btn" loading aria-label="Refreshing">
+          <svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <use href="/docs/moon.svg#moon"></use>
+          </svg>
+        </peg-button>
+        <peg-button id="loading-link-btn" href="#loading" loading>Navigating</peg-button>
+      </section>
+
+      <section>
         <peg-button id="dsd-btn">
           <template shadowrootmode="open">
             <button class="control" part="control" type="button"><slot></slot></button>

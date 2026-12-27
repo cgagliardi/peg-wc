@@ -133,6 +133,7 @@ import 'peg-wc/button';</code></pre>
                   <option value="only">icon-only</option>
                 </peg-select>
               </div>
+              <peg-checkbox id="btn-opt-loading">loading</peg-checkbox>
               <peg-checkbox id="btn-opt-disabled">disabled</peg-checkbox>
               <peg-checkbox id="btn-opt-href">href</peg-checkbox>
               <peg-checkbox id="btn-opt-blank">target="_blank"</peg-checkbox>
@@ -427,6 +428,7 @@ import 'peg-wc/button';</code></pre>
                 <tr><td><code>variant</code></td><td><code>'primary' | 'secondary' | 'outline' | 'ghost'</code></td><td><code>'primary'</code></td><td>Pill-shaped; derives colors from <code>--peg-color-accent</code> and <code>--peg-color-accent-text</code>.</td></tr>
                 <tr><td><code>type</code></td><td><code>'submit' | 'button' | 'reset'</code></td><td><code>'submit'</code></td><td>No-op outside a <code>&lt;form&gt;</code>.</td></tr>
                 <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Also respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>loading</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Visually hides slot content while preserving button size, shows the pegboard shuffle indicator, sets <code>aria-busy="true"</code>, and does not automatically disable the button.</td></tr>
                 <tr><td><code>href</code></td><td><code>string | null</code></td><td><code>null</code></td><td>Switches inner element to <code>&lt;a&gt;</code>.</td></tr>
                 <tr><td><code>target</code> / <code>rel</code></td><td><code>string | null</code></td><td><code>null</code></td><td>Auto-sets <code>rel="noopener noreferrer"</code> for <code>target="_blank"</code>.</td></tr>
                 <tr><td><code>name</code> / <code>value</code></td><td><code>string</code></td><td><code>''</code></td><td>Temporarily included in <code>FormData</code> on submit when <code>name</code> is set.</td></tr>
@@ -435,6 +437,8 @@ import 'peg-wc/button';</code></pre>
           </div>
           <h3>Validation Rules</h3>
           <p class="muted">Throws on invalid <code>type</code>, invalid <code>variant</code>, <code>href</code> + <code>type="submit" | "reset"</code>, or <code>href</code> + <code>disabled</code>.</p>
+          <h3>Accessibility</h3>
+          <p class="muted">Setting <code>loading</code> applies <code>aria-busy="true"</code> on the inner control and keeps slotted text in the accessibility tree rather than injecting English text like <code>"Loading"</code>, preserving internationalization. Pair <code>loading</code> with <code>disabled</code> when clicks or duplicate form submissions should be prevented while work is in progress. When screen-reader announcements are needed, update an external <code>aria-live="polite"</code> status region (or a localized <code>aria-label</code>) in your app's language.</p>
         </article>
 
         <article id="api-input" class="api-section">
