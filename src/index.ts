@@ -4,7 +4,6 @@
  */
 import './components/button/peg-button.ts';
 import './components/input/peg-input.ts';
-import './components/textarea/peg-textarea.ts';
 import './components/select/peg-select.ts';
 import './components/checkbox/peg-checkbox.ts';
 import './components/toggle/peg-toggle.ts';
@@ -13,8 +12,7 @@ import './components/slider/peg-slider.ts';
 
 export const PEG_WC_VERSION = '0.1.0';
 export { PegButton } from './components/button/peg-button.ts';
-export { PegInput } from './components/input/peg-input.ts';
-export { PegTextarea } from './components/textarea/peg-textarea.ts';
+export { PegInput, PegTextarea } from './components/input/peg-input.ts';
 export { PegSelect } from './components/select/peg-select.ts';
 export { PegCheckbox } from './components/checkbox/peg-checkbox.ts';
 export { PegToggle } from './components/toggle/peg-toggle.ts';

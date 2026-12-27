@@ -30,10 +30,6 @@
       "types": "./dist/input.d.ts",
       "import": "./dist/input.js"
     },
-    "./textarea": {
-      "types": "./dist/textarea.d.ts",
-      "import": "./dist/textarea.js"
-    },
     "./select": {
       "types": "./dist/select.d.ts",
       "import": "./dist/select.js"

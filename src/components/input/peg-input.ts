@@ -7,6 +7,9 @@ import {
   validateInputAttributes,
 } from '../../base/validators.ts';
 import inputCss from './peg-input.css';
+import './peg-textarea.ts';
+
+export { PegTextarea } from './peg-textarea.ts';
 
 const styles = createStyleSheet(inputCss);
 

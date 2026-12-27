@@ -66,6 +66,8 @@ export abstract class PegTextFieldElement<
   #textControl: T | null = null;
   #pointerFocusPending = false;
   #wasInvalid = false;
+  #originX: number | null = null;
+  #originY: number | null = null;
 
   constructor() {
     super();
@@ -125,6 +127,12 @@ export abstract class PegTextFieldElement<
     }
     this.#field.classList.remove('is-sweeping');
     if (!this.isEffectivelyDisabled() && !this.#isReducedMotion()) {
+      const rect = this.#field.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const x = this.#originX !== null ? Math.min(this.#originX, rect.width) : rect.width / 2;
+        const y = this.#originY !== null ? Math.min(this.#originY, rect.height) : rect.height / 2;
+        this.#setOrigin(x, y, rect);
+      }
       this.#field.classList.remove('is-retracting');
       this.#field.classList.add('is-retracting');
     }
@@ -145,6 +153,8 @@ export abstract class PegTextFieldElement<
     if (!this.#field) {
       return;
     }
+    this.#originX = x;
+    this.#originY = y;
     const radius = Math.hypot(Math.max(x, rect.width - x), Math.max(y, rect.height - y)) + 4;
     this.#field.style.setProperty('--_fx', `${x.toFixed(1)}px`);
     this.#field.style.setProperty('--_fy', `${y.toFixed(1)}px`);
@@ -188,6 +198,8 @@ export abstract class PegTextFieldElement<
       if (rect.width > 0 && rect.height > 0) {
         this.#setOrigin(rect.width / 2, rect.height / 2, rect);
       } else {
+        this.#originX = null;
+        this.#originY = null;
         this.#field.style.setProperty('--_fx', '50%');
         this.#field.style.setProperty('--_fy', '50%');
         this.#field.style.setProperty('--_fr', '200px');

@@ -278,9 +278,30 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
         )
         .toBe(false);
 
+      let radiusBeforeResize = 0;
+      if (id === 'bio') {
+        radiusBeforeResize = await page.evaluate(() => {
+          const field = document.getElementById('bio')?.shadowRoot?.querySelector<HTMLElement>('.field');
+          const ta = document.getElementById('bio')?.shadowRoot?.querySelector<HTMLTextAreaElement>('textarea');
+          const prev = Number.parseFloat(field?.style.getPropertyValue('--_fr') ?? '0');
+          if (ta) {
+            ta.style.height = '260px';
+          }
+          return prev;
+        });
+      }
+
       await page.evaluate((elId) => {
         document.getElementById(elId)?.shadowRoot?.querySelector<HTMLElement>('[part="control"]')?.blur();
       }, id);
+
+      if (id === 'bio') {
+        const radiusAfterResizeBlur = await page.evaluate(() => {
+          const field = document.getElementById('bio')?.shadowRoot?.querySelector<HTMLElement>('.field');
+          return Number.parseFloat(field?.style.getPropertyValue('--_fr') ?? '0');
+        });
+        expect(radiusAfterResizeBlur).toBeGreaterThan(radiusBeforeResize);
+      }
 
       await expect
         .poll(async () =>
@@ -293,6 +314,15 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
         )
         .toBe(false);
     }
+
+    const inputBundleExports = await page.evaluate(async (moduleUrl: string) => {
+      const mod = (await import(moduleUrl)) as { PegInput?: unknown; PegTextarea?: unknown };
+      return {
+        hasInput: typeof mod.PegInput === 'function',
+        hasTextarea: typeof mod.PegTextarea === 'function',
+      };
+    }, '/dist/input.js');
+    expect(inputBundleExports).toEqual({ hasInput: true, hasTextarea: true });
 
     await page.evaluate(() => {
       const input = document.getElementById('username') as HTMLElement & {
