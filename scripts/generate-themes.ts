@@ -3,6 +3,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import radixColors from '@radix-ui/colors';
 import { transform } from 'esbuild';
+import {
+  DEFAULT_THEME,
+  RADIX_TOKEN_STEPS,
+  THEME_PRESETS,
+  type ThemePreset,
+} from '../src/themes/presets.ts';
+
+export { DEFAULT_THEME, THEME_PRESETS };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -11,32 +19,11 @@ const DIST_THEMES_DIR = path.join(ROOT_DIR, 'dist', 'themes');
 /**
  * MIT attribution header preserved as a legal comment (`/*!`) through CSS minification.
  */
-const RADIX_HEADER = `/*!
+export const RADIX_HEADER = `/*!
  * Color scales derived from Radix Colors (https://www.radix-ui.com/colors)
  * Copyright (c) 2022-present WorkOS. Licensed under the MIT License.
  */
 `;
-
-interface ThemePreset {
-  readonly name: string;
-  readonly neutral: 'slate' | 'gray' | 'mauve' | 'sage' | 'olive' | 'sand';
-  readonly accent: 'slate' | 'blue' | 'indigo' | 'green' | 'red' | 'amber' | 'violet';
-  readonly accentContrastLight: string;
-  readonly accentContrastDark: string;
-}
-
-/**
- * Built-in Radix Colors theme presets emitted to `dist/themes/*.css`.
- */
-export const THEME_PRESETS: readonly ThemePreset[] = [
-  { name: 'slate', neutral: 'slate', accent: 'slate', accentContrastLight: '#ffffff', accentContrastDark: '#111113' },
-  { name: 'blue', neutral: 'slate', accent: 'blue', accentContrastLight: '#ffffff', accentContrastDark: '#ffffff' },
-  { name: 'indigo', neutral: 'slate', accent: 'indigo', accentContrastLight: '#ffffff', accentContrastDark: '#ffffff' },
-  { name: 'green', neutral: 'sage', accent: 'green', accentContrastLight: '#ffffff', accentContrastDark: '#ffffff' },
-  { name: 'red', neutral: 'mauve', accent: 'red', accentContrastLight: '#ffffff', accentContrastDark: '#ffffff' },
-  { name: 'amber', neutral: 'sand', accent: 'amber', accentContrastLight: '#21201c', accentContrastDark: '#21201c' },
-  { name: 'violet', neutral: 'mauve', accent: 'violet', accentContrastLight: '#ffffff', accentContrastDark: '#ffffff' },
-];
 
 type RadixScale = Record<string, string>;
 
@@ -56,45 +43,50 @@ function step(scale: RadixScale, scaleKey: string, num: number): string {
   return value;
 }
 
-function buildPresetCss(preset: ThemePreset): string {
+/**
+ * Builds `:root` `light-dark()` declarations and March 2023 fallback rules for a theme preset.
+ */
+export function buildPresetCss(preset: ThemePreset): string {
   const lightNeutral = getScale(preset.neutral);
   const darkNeutral = getScale(`${preset.neutral}Dark`);
   const lightAccent = getScale(preset.accent);
   const darkAccent = getScale(`${preset.accent}Dark`);
+  const lightDanger = preset.danger ? getScale(preset.danger) : null;
+  const darkDanger = preset.danger ? getScale(`${preset.danger}Dark`) : null;
 
   const n = preset.neutral;
   const a = preset.accent;
+  const d = preset.danger;
+  const s = RADIX_TOKEN_STEPS;
 
-  const lightDecls = `  --peg-color-bg: ${step(lightNeutral, n, 1)};
-  --peg-color-surface: ${step(lightNeutral, n, 2)};
-  --peg-color-text: ${step(lightNeutral, n, 12)};
-  --peg-color-text-muted: ${step(lightNeutral, n, 11)};
-  --peg-color-border: ${step(lightNeutral, n, 7)};
-  --peg-color-accent: ${step(lightAccent, a, 9)};
-  --peg-color-accent-contrast: ${preset.accentContrastLight};
-  --peg-color-accent-text: ${step(lightAccent, a, 11)};
-  --peg-color-focus: ${step(lightAccent, a, 8)};`;
+  const pairs: (readonly [string, string, string])[] = [
+    ['--peg-color-bg', step(lightNeutral, n, s.bg), step(darkNeutral, n, s.bg)],
+    ['--peg-color-surface', step(lightNeutral, n, s.surface), step(darkNeutral, n, s.surface)],
+    ['--peg-color-text', step(lightNeutral, n, s.text), step(darkNeutral, n, s.text)],
+    ['--peg-color-text-muted', step(lightNeutral, n, s.textMuted), step(darkNeutral, n, s.textMuted)],
+    ['--peg-color-border', step(lightNeutral, n, s.border), step(darkNeutral, n, s.border)],
+    ['--peg-color-accent', step(lightAccent, a, s.accent), step(darkAccent, a, s.accent)],
+    ['--peg-color-accent-contrast', preset.accentContrastLight, preset.accentContrastDark],
+    ['--peg-color-accent-text', step(lightAccent, a, s.accentText), step(darkAccent, a, s.accentText)],
+    ['--peg-color-focus', step(lightAccent, a, s.focus), step(darkAccent, a, s.focus)],
+  ];
+  if (d && lightDanger && darkDanger) {
+    pairs.push([
+      '--peg-color-danger',
+      step(lightDanger, d, s.dangerLight),
+      step(darkDanger, d, s.dangerDark),
+    ]);
+  }
 
-  const darkDecls = `  --peg-color-bg: ${step(darkNeutral, n, 1)};
-  --peg-color-surface: ${step(darkNeutral, n, 2)};
-  --peg-color-text: ${step(darkNeutral, n, 12)};
-  --peg-color-text-muted: ${step(darkNeutral, n, 11)};
-  --peg-color-border: ${step(darkNeutral, n, 7)};
-  --peg-color-accent: ${step(darkAccent, a, 9)};
-  --peg-color-accent-contrast: ${preset.accentContrastDark};
-  --peg-color-accent-text: ${step(darkAccent, a, 11)};
-  --peg-color-focus: ${step(darkAccent, a, 8)};`;
+  const lightDarkDecls = pairs
+    .map(([token, light, dark]) => `  ${token}: light-dark(${light}, ${dark});`)
+    .join('\n');
+  const lightDecls = pairs.map(([token, light]) => `    ${token}: ${light};`).join('\n');
+  const darkDecls = pairs.map(([token, , dark]) => `    ${token}: ${dark};`).join('\n');
+  const mediaDarkDecls = pairs.map(([token, , dark]) => `      ${token}: ${dark};`).join('\n');
 
   return `:root {
-  --peg-color-bg: light-dark(${step(lightNeutral, n, 1)}, ${step(darkNeutral, n, 1)});
-  --peg-color-surface: light-dark(${step(lightNeutral, n, 2)}, ${step(darkNeutral, n, 2)});
-  --peg-color-text: light-dark(${step(lightNeutral, n, 12)}, ${step(darkNeutral, n, 12)});
-  --peg-color-text-muted: light-dark(${step(lightNeutral, n, 11)}, ${step(darkNeutral, n, 11)});
-  --peg-color-border: light-dark(${step(lightNeutral, n, 7)}, ${step(darkNeutral, n, 7)});
-  --peg-color-accent: light-dark(${step(lightAccent, a, 9)}, ${step(darkAccent, a, 9)});
-  --peg-color-accent-contrast: light-dark(${preset.accentContrastLight}, ${preset.accentContrastDark});
-  --peg-color-accent-text: light-dark(${step(lightAccent, a, 11)}, ${step(darkAccent, a, 11)});
-  --peg-color-focus: light-dark(${step(lightAccent, a, 8)}, ${step(darkAccent, a, 8)});
+${lightDarkDecls}
 }
 @supports not (color: light-dark(white, black)) {
   :root {
@@ -102,7 +94,7 @@ ${lightDecls}
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-peg-theme='light']) {
-${darkDecls}
+${mediaDarkDecls}
     }
   }
   :root[data-peg-theme='dark'] {

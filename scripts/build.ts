@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build, transform, type Plugin } from 'esbuild';
-import { generateThemes } from './generate-themes.ts';
+import { DEFAULT_THEME } from '../src/themes/presets.ts';
+import { RADIX_HEADER, buildPresetCss, generateThemes } from './generate-themes.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -61,8 +62,9 @@ async function discoverComponentEntries(): Promise<Record<string, string>> {
 async function buildBaseThemeCss(): Promise<void> {
   const baseCssPath = path.join(SRC_DIR, 'themes', 'base.css');
   const source = await readFile(baseCssPath, 'utf8');
-  const { code } = await transform(source, { loader: 'css', minify: true });
-  await writeFile(path.join(DIST_DIR, 'theme.css'), code, 'utf8');
+  const combined = `${source}\n${buildPresetCss(DEFAULT_THEME)}`;
+  const { code } = await transform(combined, { loader: 'css', minify: true });
+  await writeFile(path.join(DIST_DIR, 'theme.css'), `${RADIX_HEADER}${code}`, 'utf8');
 }
 
 function emitDeclarations(): void {

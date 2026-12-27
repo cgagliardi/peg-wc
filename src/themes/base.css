@@ -7,17 +7,6 @@
   --peg-line-height: 1.4;
   --peg-radius: 0.375rem;
   --peg-transition-duration: 120ms;
-
-  --peg-color-bg: light-dark(#ffffff, #111113);
-  --peg-color-surface: light-dark(#f4f4f5, #1c1c1f);
-  --peg-color-text: light-dark(#18181b, #f4f4f5);
-  --peg-color-text-muted: light-dark(#52525b, #a1a1aa);
-  --peg-color-border: light-dark(#d4d4d8, #3f3f46);
-  --peg-color-accent: light-dark(#2563eb, #2563eb);
-  --peg-color-accent-contrast: light-dark(#ffffff, #ffffff);
-  --peg-color-accent-text: light-dark(#1d4ed8, #93c5fd);
-  --peg-color-focus: light-dark(#2563eb, #60a5fa);
-  --peg-color-danger: light-dark(#dc2626, #ef4444);
 }
 
 :root[data-peg-theme='light'] {
@@ -36,50 +25,6 @@
 
 :root[data-peg-reduced-motion] {
   --peg-transition-duration: 0s;
-}
-
-/* March 2023 fallback for browsers without light-dark(). */
-@supports not (color: light-dark(white, black)) {
-  :root {
-    --peg-color-bg: #ffffff;
-    --peg-color-surface: #f4f4f5;
-    --peg-color-text: #18181b;
-    --peg-color-text-muted: #52525b;
-    --peg-color-border: #d4d4d8;
-    --peg-color-accent: #2563eb;
-    --peg-color-accent-contrast: #ffffff;
-    --peg-color-accent-text: #1d4ed8;
-    --peg-color-focus: #2563eb;
-    --peg-color-danger: #dc2626;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-peg-theme='light']) {
-      --peg-color-bg: #111113;
-      --peg-color-surface: #1c1c1f;
-      --peg-color-text: #f4f4f5;
-      --peg-color-text-muted: #a1a1aa;
-      --peg-color-border: #3f3f46;
-      --peg-color-accent: #2563eb;
-      --peg-color-accent-contrast: #ffffff;
-      --peg-color-accent-text: #93c5fd;
-      --peg-color-focus: #60a5fa;
-      --peg-color-danger: #ef4444;
-    }
-  }
-
-  :root[data-peg-theme='dark'] {
-    --peg-color-bg: #111113;
-    --peg-color-surface: #1c1c1f;
-    --peg-color-text: #f4f4f5;
-    --peg-color-text-muted: #a1a1aa;
-    --peg-color-border: #3f3f46;
-    --peg-color-accent: #2563eb;
-    --peg-color-accent-contrast: #ffffff;
-    --peg-color-accent-text: #93c5fd;
-    --peg-color-focus: #60a5fa;
-    --peg-color-danger: #ef4444;
-  }
 }
 
 /* Baseline sizing before custom elements upgrade (FOUC mitigation). */
