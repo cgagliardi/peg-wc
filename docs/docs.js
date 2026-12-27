@@ -393,3 +393,146 @@ combinedForm.addEventListener('submit', (event) => {
 combinedForm.addEventListener('reset', () => {
   formOutput.textContent = 'Form reset.';
 });
+
+// Interactive pegboard logo shuffle.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const PEG_COORDS = [10, 16, 22];
+const logoShuffleBtn = document.getElementById('logo-shuffle');
+const logoSvg = logoShuffleBtn?.querySelector('.brand-logo');
+const logoPegsGroup = document.getElementById('logo-pegs');
+
+let currentLogoKey = 'pill:1,0';
+let shuffleTimerId = null;
+
+function serializePegLayout(items) {
+  return items
+    .map((item) => `${item.type}:${item.col},${item.row}`)
+    .sort()
+    .join('|');
+}
+
+function generatePegLayout(previousKey) {
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const targetCount = 1 + Math.floor(Math.random() * 3);
+    const occupied = Array.from({ length: 3 }, () => [false, false, false]);
+    const items = [];
+
+    for (let i = 0; i < targetCount; i += 1) {
+      const dotSlots = [];
+      const pillSlots = [];
+
+      for (let row = 0; row < 3; row += 1) {
+        for (let col = 0; col < 3; col += 1) {
+          if (!occupied[row][col]) {
+            dotSlots.push({ col, row });
+            if (col < 2 && !occupied[row][col + 1]) {
+              pillSlots.push({ col, row });
+            }
+          }
+        }
+      }
+
+      if (dotSlots.length === 0 && pillSlots.length === 0) {
+        break;
+      }
+
+      let pickType;
+      if (pillSlots.length > 0 && dotSlots.length > 0) {
+        pickType = Math.random() < 0.5 ? 'pill' : 'dot';
+      } else {
+        pickType = pillSlots.length > 0 ? 'pill' : 'dot';
+      }
+
+      const pool = pickType === 'pill' ? pillSlots : dotSlots;
+      const slot = pool[Math.floor(Math.random() * pool.length)];
+      occupied[slot.row][slot.col] = true;
+      if (pickType === 'pill') {
+        occupied[slot.row][slot.col + 1] = true;
+      }
+
+      items.push({ type: pickType, col: slot.col, row: slot.row });
+    }
+
+    if (serializePegLayout(items) !== previousKey) {
+      return items;
+    }
+  }
+
+  return previousKey === 'dot:1,1'
+    ? [{ type: 'pill', col: 1, row: 0 }]
+    : [{ type: 'dot', col: 1, row: 1 }];
+}
+
+function createPegElement(item, index, animate) {
+  const key = `${item.type}:${item.col},${item.row}`;
+  let el;
+
+  if (item.type === 'pill') {
+    el = document.createElementNS(SVG_NS, 'rect');
+    el.setAttribute('class', 'logo-peg logo-pill');
+    el.setAttribute('x', String(PEG_COORDS[item.col] - 2.15));
+    el.setAttribute('y', String(PEG_COORDS[item.row] - 2.15));
+    el.setAttribute('width', '10.3');
+    el.setAttribute('height', '4.3');
+    el.setAttribute('rx', '2.15');
+  } else {
+    el = document.createElementNS(SVG_NS, 'circle');
+    el.setAttribute('class', 'logo-peg logo-dot');
+    el.setAttribute('cx', String(PEG_COORDS[item.col]));
+    el.setAttribute('cy', String(PEG_COORDS[item.row]));
+    el.setAttribute('r', '2.35');
+  }
+
+  el.setAttribute('data-peg', key);
+  if (animate) {
+    el.classList.add('is-entering');
+    el.style.setProperty('--peg-delay', `${index * 55}ms`);
+  }
+
+  return el;
+}
+
+function isReducedMotion() {
+  return (
+    document.documentElement.hasAttribute('data-peg-reduced-motion') ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+if (logoShuffleBtn && logoPegsGroup) {
+  logoSvg?.addEventListener('animationend', () => {
+    logoShuffleBtn.classList.remove('is-shaking');
+  });
+
+  logoShuffleBtn.addEventListener('click', () => {
+    if (shuffleTimerId !== null) {
+      window.clearTimeout(shuffleTimerId);
+      shuffleTimerId = null;
+    }
+
+    const nextItems = generatePegLayout(currentLogoKey);
+    currentLogoKey = serializePegLayout(nextItems);
+
+    if (isReducedMotion()) {
+      logoPegsGroup.replaceChildren(...nextItems.map((item, i) => createPegElement(item, i, false)));
+      return;
+    }
+
+    // Force reflow so rapid clicks retrigger the shake animation cleanly.
+    logoShuffleBtn.classList.remove('is-shaking');
+    void logoShuffleBtn.offsetWidth;
+    logoShuffleBtn.classList.add('is-shaking');
+
+    const leaving = [...logoPegsGroup.children];
+    leaving.forEach((el, i) => {
+      el.classList.remove('is-entering');
+      el.style.setProperty('--peg-delay', `${i * 25}ms`);
+      el.classList.add('is-leaving');
+    });
+
+    shuffleTimerId = window.setTimeout(() => {
+      shuffleTimerId = null;
+      logoPegsGroup.replaceChildren(...nextItems.map((item, i) => createPegElement(item, i, true)));
+    }, 135);
+  });
+}

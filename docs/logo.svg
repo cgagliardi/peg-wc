@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .board { fill: #171918; stroke: #444947; }
+      .hole { fill: #6a6f6d; }
+    }
+  </style>
+  <rect class="board" x="3" y="3" width="26" height="26" rx="6" fill="#f7f9f8" stroke="#cbcfcd" stroke-width="2" />
+  <g class="hole" fill="#a3a8a6">
+    <circle cx="10" cy="10" r="1.5" />
+    <circle cx="10" cy="16" r="1.5" />
+    <circle cx="16" cy="16" r="1.5" />
+    <circle cx="22" cy="16" r="1.5" />
+    <circle cx="10" cy="22" r="1.5" />
+    <circle cx="16" cy="22" r="1.5" />
+    <circle cx="22" cy="22" r="1.5" />
+  </g>
+  <rect x="13.85" y="7.85" width="10.3" height="4.3" rx="2.15" fill="#30a46c" />
+</svg>

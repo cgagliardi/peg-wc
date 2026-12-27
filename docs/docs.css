@@ -59,9 +59,143 @@ pre {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.brand-logo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.1875rem;
+  margin: -0.1875rem 0 -0.1875rem -0.1875rem;
+  border: 0;
+  border-radius: var(--peg-radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: transform var(--peg-transition-duration) ease;
+}
+
+.brand-logo-btn:hover {
+  transform: scale(1.06);
+}
+
+.brand-logo-btn:active {
+  transform: scale(0.94);
+}
+
+.brand-logo-btn:focus-visible {
+  outline: 2px solid var(--peg-color-focus);
+  outline-offset: 2px;
+}
+
+.brand-name {
   font-weight: 700;
   font-size: 1rem;
   color: var(--peg-color-text);
+}
+
+.brand-name:hover {
+  text-decoration: none;
+}
+
+.brand-logo {
+  flex-shrink: 0;
+  overflow: visible;
+  transform-origin: center;
+}
+
+.brand-logo-btn.is-shaking .brand-logo {
+  animation: pegboard-shake 280ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.logo-board {
+  fill: var(--peg-color-surface);
+  stroke: var(--peg-color-border);
+}
+
+.logo-holes {
+  fill: color-mix(in srgb, var(--peg-color-text-muted) 55%, var(--peg-color-surface));
+}
+
+.logo-peg {
+  fill: var(--peg-color-accent);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.logo-peg.is-leaving {
+  animation: peg-pop-out 140ms cubic-bezier(0.5, 0, 0.75, 0) var(--peg-delay, 0ms) forwards;
+}
+
+.logo-peg.is-entering {
+  opacity: 0;
+  animation: peg-pop-in 260ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--peg-delay, 0ms) forwards;
+}
+
+@keyframes pegboard-shake {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  30% {
+    transform: scale(0.9) rotate(-6deg);
+  }
+  65% {
+    transform: scale(1.06) rotate(4deg);
+  }
+}
+
+@keyframes peg-pop-out {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.18) translateY(-1px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0) translateY(-3px);
+  }
+}
+
+@keyframes peg-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0) translateY(-3px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.24) translateY(0.5px);
+  }
+  82% {
+    opacity: 1;
+    transform: scale(0.92) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-logo-btn.is-shaking .brand-logo,
+  .logo-peg.is-leaving,
+  .logo-peg.is-entering {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+:root[data-peg-reduced-motion] .brand-logo-btn.is-shaking .brand-logo,
+:root[data-peg-reduced-motion] .logo-peg.is-leaving,
+:root[data-peg-reduced-motion] .logo-peg.is-entering {
+  animation: none;
+  opacity: 1;
 }
 
 .view-nav {
