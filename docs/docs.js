@@ -99,8 +99,7 @@ function formatAttrs(pairs) {
 }
 
 // <peg-button> demo.
-const previewBtn = document.getElementById('preview-button');
-const btnVariant = document.getElementById('btn-opt-variant');
+const previewButtons = [...document.querySelectorAll('#demo-button [data-preview-button]')];
 const btnIcon = document.getElementById('btn-opt-icon');
 const btnDisabled = document.getElementById('btn-opt-disabled');
 const btnHref = document.getElementById('btn-opt-href');
@@ -110,7 +109,6 @@ const MOON_ICON_MARKUP =
   '<svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/docs/moon.svg#moon"></use></svg>';
 
 function syncButtonDemo() {
-  const variant = btnVariant.value;
   const iconMode = btnIcon.value;
   const asLink = btnHref.checked;
   btnDisabled.disabled = asLink;
@@ -125,52 +123,54 @@ function syncButtonDemo() {
   const disabled = !asLink && btnDisabled.checked;
   const blank = asLink && btnBlank.checked;
 
-  if (variant === 'primary') {
-    previewBtn.removeAttribute('variant');
-  } else {
-    previewBtn.setAttribute('variant', variant);
-  }
-  previewBtn.toggleAttribute('disabled', disabled);
-  if (asLink) {
-    previewBtn.setAttribute('href', 'https://example.com');
-  } else {
-    previewBtn.removeAttribute('href');
-  }
-  if (blank) {
-    previewBtn.setAttribute('target', '_blank');
-  } else {
-    previewBtn.removeAttribute('target');
-  }
+  const lines = previewButtons.map((btn) => {
+    const label = btn.getAttribute('data-label') ?? '';
+    const variant = btn.getAttribute('variant') ?? '';
 
-  if (iconMode === 'only') {
-    previewBtn.setAttribute('aria-label', 'Dark mode');
-    previewBtn.innerHTML = MOON_ICON_MARKUP;
-  } else if (iconMode === 'leading') {
-    previewBtn.removeAttribute('aria-label');
-    previewBtn.innerHTML = `${MOON_ICON_MARKUP}Dark mode`;
-  } else {
-    previewBtn.removeAttribute('aria-label');
-    previewBtn.textContent = 'Save changes';
-  }
+    btn.toggleAttribute('disabled', disabled);
+    if (asLink) {
+      btn.setAttribute('href', 'https://example.com');
+    } else {
+      btn.removeAttribute('href');
+    }
+    if (blank) {
+      btn.setAttribute('target', '_blank');
+    } else {
+      btn.removeAttribute('target');
+    }
 
-  const attrs = formatAttrs([
-    ['variant', variant === 'primary' ? '' : variant],
-    ['href', asLink ? 'https://example.com' : ''],
-    ['target', blank ? '_blank' : ''],
-    ['disabled', disabled],
-    ['aria-label', iconMode === 'only' ? 'Dark mode' : ''],
-  ]);
+    if (iconMode === 'only') {
+      btn.setAttribute('aria-label', label);
+      btn.innerHTML = MOON_ICON_MARKUP;
+    } else if (iconMode === 'leading') {
+      btn.removeAttribute('aria-label');
+      btn.innerHTML = `${MOON_ICON_MARKUP}${label}`;
+    } else {
+      btn.removeAttribute('aria-label');
+      btn.textContent = label;
+    }
 
-  if (iconMode === 'only') {
-    setCode('code-button', `<peg-button${attrs}>\n  ${MOON_ICON_MARKUP}\n</peg-button>`);
-  } else if (iconMode === 'leading') {
-    setCode('code-button', `<peg-button${attrs}>\n  ${MOON_ICON_MARKUP}\n  Dark mode\n</peg-button>`);
-  } else {
-    setCode('code-button', `<peg-button${attrs}>Save changes</peg-button>`);
-  }
+    const attrs = formatAttrs([
+      ['variant', variant],
+      ['href', asLink ? 'https://example.com' : ''],
+      ['target', blank ? '_blank' : ''],
+      ['disabled', disabled],
+      ['aria-label', iconMode === 'only' ? label : ''],
+    ]);
+
+    if (iconMode === 'only') {
+      return `<peg-button${attrs}>\n  ${MOON_ICON_MARKUP}\n</peg-button>`;
+    }
+    if (iconMode === 'leading') {
+      return `<peg-button${attrs}>\n  ${MOON_ICON_MARKUP}\n  ${label}\n</peg-button>`;
+    }
+    return `<peg-button${attrs}>${label}</peg-button>`;
+  });
+
+  setCode('code-button', lines.join('\n'));
 }
 
-for (const el of [btnVariant, btnIcon, btnDisabled, btnHref, btnBlank]) {
+for (const el of [btnIcon, btnDisabled, btnHref, btnBlank]) {
   el.addEventListener('change', syncButtonDemo);
 }
 syncButtonDemo();

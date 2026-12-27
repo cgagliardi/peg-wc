@@ -83,18 +83,12 @@ import 'peg-wc/button';</code></pre>
               <a class="api-link" href="#api-button">Full API →</a>
             </div>
             <div class="stage">
-              <peg-button id="preview-button">Save changes</peg-button>
+              <peg-button id="preview-button" data-preview-button data-label="Primary">Primary</peg-button>
+              <peg-button variant="secondary" data-preview-button data-label="Secondary">Secondary</peg-button>
+              <peg-button variant="outline" data-preview-button data-label="Outline">Outline</peg-button>
+              <peg-button variant="ghost" data-preview-button data-label="Ghost">Ghost</peg-button>
             </div>
             <div class="controls-bar">
-              <div class="inline-field">
-                <label for="btn-opt-variant">variant</label>
-                <peg-select id="btn-opt-variant" value="primary">
-                  <option value="primary">primary</option>
-                  <option value="secondary">secondary</option>
-                  <option value="outline">outline</option>
-                  <option value="ghost">ghost</option>
-                </peg-select>
-              </div>
               <div class="inline-field">
                 <label for="btn-opt-icon">icon</label>
                 <peg-select id="btn-opt-icon" value="none">

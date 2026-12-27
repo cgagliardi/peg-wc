@@ -73,14 +73,17 @@ test.describe('Docs & Interactive Playground', () => {
     await page.goto(DOCS_URL);
 
     const btnCard = page.locator('#demo-button');
-    await btnCard.getByRole('combobox', { name: 'variant' }).selectOption('outline');
-    await expect(page.locator('#preview-button')).toHaveAttribute('variant', 'outline');
+    for (const label of ['Primary', 'Secondary', 'Outline', 'Ghost']) {
+      await expect(btnCard.getByRole('button', { name: label })).toBeVisible();
+    }
+    await expect(page.locator('#code-button')).toContainText('variant="secondary"');
     await expect(page.locator('#code-button')).toContainText('variant="outline"');
+    await expect(page.locator('#code-button')).toContainText('variant="ghost"');
 
     await btnCard.getByRole('combobox', { name: 'icon' }).selectOption('only');
-    await expect(page.locator('#preview-button')).toHaveAttribute('aria-label', 'Dark mode');
+    await expect(page.locator('#preview-button')).toHaveAttribute('aria-label', 'Primary');
     await expect(page.locator('#code-button')).toContainText('slot="icon"');
-    await expect(page.locator('#code-button')).toContainText('aria-label="Dark mode"');
+    await expect(page.locator('#code-button')).toContainText('aria-label="Primary"');
 
     await btnCard.getByRole('checkbox', { name: 'disabled' }).click();
     await expect(page.locator('#preview-button').getByRole('button')).toBeDisabled();
