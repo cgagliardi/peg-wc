@@ -8,37 +8,8 @@
 }
 
 .control {
-  box-sizing: border-box;
   display: block;
-  width: 100%;
-  min-height: 4.5rem;
-  padding: 0.4375rem 0.625rem;
-  border: 1px solid var(--peg-color-border);
-  border-radius: var(--peg-radius);
-  background-color: var(--peg-color-bg);
-  color: var(--peg-color-text);
-  font-family: var(--peg-font-family);
-  font-size: var(--peg-font-size);
-  font-weight: var(--peg-font-weight);
-  line-height: var(--peg-line-height);
+  min-height: calc(4.5rem - 2px);
+  border-radius: calc(0.625rem - 2px);
   resize: var(--peg-textarea-resize, vertical);
-  transition: border-color var(--peg-transition-duration) ease;
-}
-
-.control::placeholder {
-  color: var(--peg-color-text-muted);
-}
-
-.control:focus-visible {
-  outline: 2px solid var(--peg-color-focus);
-  outline-offset: 1px;
-}
-
-.control.is-invalid {
-  border-color: var(--peg-color-danger);
-}
-
-.control:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }

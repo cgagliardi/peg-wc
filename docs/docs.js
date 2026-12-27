@@ -197,6 +197,7 @@ const inputType = document.getElementById('input-opt-type');
 const inputDisabled = document.getElementById('input-opt-disabled');
 const inputReadonly = document.getElementById('input-opt-readonly');
 const inputRequired = document.getElementById('input-opt-required');
+const inputTestInvalid = document.getElementById('input-opt-invalid');
 
 function syncInputDemo() {
   const type = inputType.value;
@@ -219,6 +220,15 @@ function syncInputDemo() {
 for (const el of [inputType, inputDisabled, inputReadonly, inputRequired]) {
   el.addEventListener('change', syncInputDemo);
 }
+previewInput.addEventListener('input', () => {
+  previewInput.setCustomValidity('');
+});
+inputTestInvalid.addEventListener('click', () => {
+  if (!previewInput.disabled) {
+    previewInput.setCustomValidity('Please check this value');
+    previewInput.dispatchEvent(new Event('invalid'));
+  }
+});
 syncInputDemo();
 
 // <peg-textarea> demo.
@@ -227,6 +237,7 @@ const textareaRows = document.getElementById('textarea-opt-rows');
 const textareaDisabled = document.getElementById('textarea-opt-disabled');
 const textareaReadonly = document.getElementById('textarea-opt-readonly');
 const textareaRequired = document.getElementById('textarea-opt-required');
+const textareaTestInvalid = document.getElementById('textarea-opt-invalid');
 
 function syncTextareaDemo() {
   const rows = Number(textareaRows.value) || 3;
@@ -251,6 +262,15 @@ for (const el of [textareaRows, textareaDisabled, textareaReadonly, textareaRequ
   el.addEventListener('input', syncTextareaDemo);
   el.addEventListener('change', syncTextareaDemo);
 }
+previewTextarea.addEventListener('input', () => {
+  previewTextarea.setCustomValidity('');
+});
+textareaTestInvalid.addEventListener('click', () => {
+  if (!previewTextarea.disabled) {
+    previewTextarea.setCustomValidity('Please check this value');
+    previewTextarea.dispatchEvent(new Event('invalid'));
+  }
+});
 syncTextareaDemo();
 
 // <peg-select> demo.

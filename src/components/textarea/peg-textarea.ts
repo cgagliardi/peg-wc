@@ -1,5 +1,6 @@
 import { createStyleSheet, defineElement } from '../../base/peg-element.ts';
-import { type FormControlElement, PegFormElement } from '../../base/peg-form-element.ts';
+import type { FormControlElement } from '../../base/peg-form-element.ts';
+import { PegTextFieldElement, textFieldStyles } from '../../base/peg-text-field.ts';
 import {
   type TextareaWrap,
   validateTextareaAttributes,
@@ -23,7 +24,7 @@ const OPTIONAL_ATTRS = [
  * Form-associated multi-line text input wrapping a native `<textarea>`.
  * Uses the `value` attribute when present, or initial light-DOM text content as the default value.
  */
-export class PegTextarea extends PegFormElement {
+export class PegTextarea extends PegTextFieldElement<HTMLTextAreaElement> {
   static observedAttributes = [
     'name',
     'value',
@@ -48,7 +49,7 @@ export class PegTextarea extends PegFormElement {
 
   constructor() {
     super();
-    this.#root = this.attachShadowRoot(styles);
+    this.#root = this.attachShadowRoot([textFieldStyles, styles]);
   }
 
   /** Current textarea value. */
@@ -242,8 +243,8 @@ export class PegTextarea extends PegFormElement {
       control.id = 'control';
       control.className = 'control';
       control.setAttribute('part', 'control');
-      this.#root.replaceChildren(control);
     }
+    this.bindFieldControl(this.#root, control);
     control.addEventListener('input', this.#handleInput);
     control.addEventListener('change', this.#handleChange);
     control.addEventListener('blur', this.#handleBlur);
@@ -255,6 +256,7 @@ export class PegTextarea extends PegFormElement {
     control.disabled = this.isEffectivelyDisabled();
     control.readOnly = this.readOnly;
     control.required = this.required;
+    this.syncFieldState(this.readOnly);
 
     for (const attr of OPTIONAL_ATTRS) {
       this.syncOptionalAttr(control, attr, this.getAttribute(attr));
@@ -279,6 +281,7 @@ export class PegTextarea extends PegFormElement {
   };
 
   #handleBlur = (): void => {
+    this.handleFieldBlur();
     if (this.#dirty) {
       this.markTouched();
       this.syncValidity();

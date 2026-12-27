@@ -245,6 +245,133 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
     ]);
   });
 
+  test('applies click-origin focus sweep, reverse retract on blur, invalid bump, and readonly state', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    for (const id of ['username', 'bio']) {
+      const loc = page.locator(`#${id}`);
+      const box = await loc.boundingBox();
+      expect(box).not.toBeNull();
+
+      await page.mouse.click(box!.x + 28, box!.y + Math.min(18, box!.height / 2));
+
+      const origin = await page.evaluate((elId) => {
+        const field = document.getElementById(elId)?.shadowRoot?.querySelector<HTMLElement>('.field');
+        return {
+          fx: field?.style.getPropertyValue('--_fx') ?? '',
+          fy: field?.style.getPropertyValue('--_fy') ?? '',
+          fr: field?.style.getPropertyValue('--_fr') ?? '',
+        };
+      }, id);
+      expect(origin.fx).toMatch(/px$/);
+      expect(origin.fy).toMatch(/px$/);
+      expect(origin.fr).toMatch(/px$/);
+
+      await expect
+        .poll(async () =>
+          page.evaluate(
+            (elId) =>
+              document.getElementById(elId)?.shadowRoot?.querySelector('.field')?.classList.contains('is-sweeping') ??
+              true,
+            id,
+          ),
+        )
+        .toBe(false);
+
+      await page.evaluate((elId) => {
+        document.getElementById(elId)?.shadowRoot?.querySelector<HTMLElement>('[part="control"]')?.blur();
+      }, id);
+
+      await expect
+        .poll(async () =>
+          page.evaluate(
+            (elId) =>
+              document.getElementById(elId)?.shadowRoot?.querySelector('.field')?.classList.contains('is-retracting') ??
+              true,
+            id,
+          ),
+        )
+        .toBe(false);
+    }
+
+    await page.evaluate(() => {
+      const input = document.getElementById('username') as HTMLElement & {
+        setCustomValidity: (m: string) => void;
+      };
+      input.setCustomValidity('Invalid value');
+      input.dispatchEvent(new Event('invalid'));
+    });
+
+    const invalidState = await page.evaluate(() => {
+      const field = document.getElementById('username')?.shadowRoot?.querySelector('.field');
+      return {
+        isInvalid: field?.classList.contains('is-invalid') ?? false,
+        isBumping: field?.classList.contains('is-bumping') ?? false,
+      };
+    });
+    expect(invalidState).toEqual({ isInvalid: true, isBumping: true });
+
+    await page.evaluate(() => {
+      const input = document.getElementById('username')!;
+      input.setAttribute('readonly', '');
+    });
+    const isReadonly = await page.evaluate(
+      () => document.getElementById('username')?.shadowRoot?.querySelector('.field')?.classList.contains('is-readonly') ?? false,
+    );
+    expect(isReadonly).toBe(true);
+  });
+
+  test('skips sweep, retract, and bump animations under prefers-reduced-motion: reduce', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(FIXTURE_URL);
+
+    const input = page.locator('#username');
+    await input.getByRole('textbox').focus();
+    const afterFocus = await page.evaluate(
+      () => document.getElementById('username')?.shadowRoot?.querySelector('.field')?.classList.contains('is-sweeping') ?? true,
+    );
+    expect(afterFocus).toBe(false);
+
+    await input.getByRole('textbox').blur();
+    const afterBlur = await page.evaluate(
+      () => document.getElementById('username')?.shadowRoot?.querySelector('.field')?.classList.contains('is-retracting') ?? true,
+    );
+    expect(afterBlur).toBe(false);
+
+    await page.evaluate(() => {
+      const el = document.getElementById('username') as HTMLElement & {
+        setCustomValidity: (m: string) => void;
+      };
+      el.setCustomValidity('Invalid value');
+      el.dispatchEvent(new Event('invalid'));
+    });
+    const afterInvalid = await page.evaluate(() => {
+      const field = document.getElementById('username')?.shadowRoot?.querySelector('.field');
+      return {
+        isInvalid: field?.classList.contains('is-invalid') ?? false,
+        isBumping: field?.classList.contains('is-bumping') ?? true,
+      };
+    });
+    expect(afterInvalid).toEqual({ isInvalid: true, isBumping: false });
+  });
+
+  test('hydrates Declarative Shadow DOM <peg-input> into .field without duplicating control', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+    await expect(page.getByRole('textbox', { name: 'DSD Input' })).toHaveValue('dsd');
+
+    const state = await page.evaluate(() => {
+      const root = document.getElementById('dsd-input')?.shadowRoot;
+      const control = root?.querySelector('[part="control"]');
+      return {
+        controlCount: root?.querySelectorAll('[part="control"]').length ?? 0,
+        hasField: Boolean(control?.closest('.field')),
+        hasRing: Boolean(root?.querySelector('.ring .ring-fill')),
+        hasInner: Boolean(root?.querySelector('.inner')),
+      };
+    });
+    expect(state).toEqual({ controlCount: 1, hasField: true, hasRing: true, hasInner: true });
+  });
+
   test('has no axe accessibility violations in light and dark modes', async ({ page }) => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });

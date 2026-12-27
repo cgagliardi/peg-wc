@@ -39,23 +39,26 @@ export abstract class PegElement extends HTMLElement {
 
   /**
    * Reuses an existing Declarative Shadow DOM root when present, or attaches a new
-   * open shadow root, then adopts `sheet` without duplicating it.
+   * open shadow root, then adopts `sheets` without duplicating entries.
    */
   protected attachShadowRoot(
-    sheet: CSSStyleSheet,
+    sheets: CSSStyleSheet | readonly CSSStyleSheet[],
     options: ShadowRootInit = { mode: 'open', delegatesFocus: true },
   ): ShadowRoot {
     const isDeclarative = this.shadowRoot !== null;
     const root = this.shadowRoot ?? this.attachShadow(options);
-    if (!root.adoptedStyleSheets.includes(sheet)) {
+    const toAdopt = (Array.isArray(sheets) ? sheets : [sheets]).filter(
+      (sheet) => !root.adoptedStyleSheets.includes(sheet),
+    );
+    if (toAdopt.length > 0) {
       if (isDeclarative) {
         // Flush styles with transitions suppressed so DSD upgrades do not animate from UA defaults.
         const noTransition = getNoTransitionSheet();
-        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet, noTransition];
+        root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...toAdopt, noTransition];
         void this.offsetWidth;
         root.adoptedStyleSheets = root.adoptedStyleSheets.filter((s) => s !== noTransition);
       } else {
-        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+        root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...toAdopt];
       }
     }
     return root;

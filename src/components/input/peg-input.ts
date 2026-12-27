@@ -1,5 +1,6 @@
 import { createStyleSheet, defineElement } from '../../base/peg-element.ts';
-import { type FormControlElement, PegFormElement } from '../../base/peg-form-element.ts';
+import type { FormControlElement } from '../../base/peg-form-element.ts';
+import { PegTextFieldElement, textFieldStyles } from '../../base/peg-text-field.ts';
 import {
   INPUT_TYPES,
   type InputType,
@@ -26,7 +27,7 @@ const OPTIONAL_ATTRS = [
  * Form-associated single-line input limited to text and value entry types.
  * Use `<peg-checkbox>`, `<peg-radio>`, `<peg-slider>`, or `<peg-button>` for other types.
  */
-export class PegInput extends PegFormElement {
+export class PegInput extends PegTextFieldElement<HTMLInputElement> {
   static observedAttributes = [
     'type',
     'name',
@@ -53,7 +54,7 @@ export class PegInput extends PegFormElement {
 
   constructor() {
     super();
-    this.#root = this.attachShadowRoot(styles);
+    this.#root = this.attachShadowRoot([textFieldStyles, styles]);
   }
 
   /** Input type. Defaults to `'text'`. */
@@ -272,8 +273,8 @@ export class PegInput extends PegFormElement {
       control.id = 'control';
       control.className = 'control';
       control.setAttribute('part', 'control');
-      this.#root.replaceChildren(control);
     }
+    this.bindFieldControl(this.#root, control);
     control.addEventListener('input', this.#handleInput);
     control.addEventListener('change', this.#handleChange);
     control.addEventListener('blur', this.#handleBlur);
@@ -287,6 +288,7 @@ export class PegInput extends PegFormElement {
     control.disabled = this.isEffectivelyDisabled();
     control.readOnly = this.readOnly;
     control.required = this.required;
+    this.syncFieldState(this.readOnly);
 
     for (const attr of OPTIONAL_ATTRS) {
       this.syncOptionalAttr(control, attr, this.getAttribute(attr));
@@ -311,6 +313,7 @@ export class PegInput extends PegFormElement {
   };
 
   #handleBlur = (): void => {
+    this.handleFieldBlur();
     if (this.#dirty) {
       this.markTouched();
       this.syncValidity();
