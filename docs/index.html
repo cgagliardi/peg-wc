@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-peg-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -50,23 +50,17 @@
                 </g>
               </svg>
             </button>
-            <a class="brand-name" href="#demo">peg-wc</a>
+            <a class="brand-name" href="./">peg-wc</a>
           </div>
           <nav class="view-nav" aria-label="Documentation views">
-            <a id="nav-demo" href="#demo" aria-current="page">Demo</a>
+            <a id="nav-home" href="./" aria-current="page">Home</a>
+            <a id="nav-demo" href="#demo">Demo</a>
             <a id="nav-api" href="#api">API</a>
           </nav>
         </div>
 
         <div class="global-controls" role="group" aria-label="Global preview controls">
-          <div class="toolbar-field">
-            <label for="global-theme">Theme</label>
-            <peg-select id="global-theme" value="system">
-              <option value="system">System</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </peg-select>
-          </div>
+          <peg-toggle id="global-rtl" hidden>RTL</peg-toggle>
 
           <div class="toolbar-field">
             <label for="global-preset">Color</label>
@@ -109,31 +103,190 @@
             </peg-select>
           </div>
 
-          <peg-toggle id="global-reduced-motion">Reduced motion</peg-toggle>
-          <peg-toggle id="global-rtl">RTL</peg-toggle>
+          <peg-button
+            id="global-theme"
+            type="button"
+            variant="ghost"
+            aria-label="Switch to dark mode"
+            title="Switch to dark mode"
+          >
+            <svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <use href="/docs/moon.svg#moon"></use>
+            </svg>
+          </peg-button>
         </div>
       </div>
     </header>
 
     <main class="container">
-      <section id="view-demo" aria-label="Interactive component demos">
-        <div class="hero">
-          <h1>peg-wc</h1>
-          <p>
-            Lightweight, zero-dependency Web Components providing native-feeling form primitives.
-            Themed with global <code>--peg-*</code> custom properties, native <code>color-scheme</code>
-            / <code>light-dark()</code>, and a March 2023+ browser baseline.
-          </p>
-          <div class="code-block standalone">
-            <pre><code id="quickstart-code">&lt;link rel="stylesheet" href="node_modules/peg-wc/dist/theme.css" /&gt;
-&lt;script type="module" src="node_modules/peg-wc/dist/peg-wc.js"&gt;&lt;/script&gt;
-
-// Or import individual components:
-import 'peg-wc/theme.css';
-import 'peg-wc/themes/blue.css';
-import 'peg-wc/button';</code></pre>
-            <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="quickstart-code">Copy</peg-button>
+      <section id="view-home" aria-label="Overview">
+        <div class="home-hero">
+          <h1>Peg Web Components</h1>
+          <div class="home-cta">
+            <peg-button href="#demo">Explore Demos</peg-button>
+            <peg-button href="#api" variant="outline">API Reference</peg-button>
           </div>
+        </div>
+
+        <section class="home-features" aria-label="Highlights">
+          <div class="feature-grid" role="group" aria-label="Highlights">
+              <div class="feature-item">
+                <peg-checkbox id="feat-1" checked></peg-checkbox>
+                <div class="feature-copy">
+                  <label class="feature-title" for="feat-1">0 dependencies</label>
+                  <p class="feature-desc">Strictly zero third-party runtime packages.</p>
+                </div>
+              </div>
+              <div class="feature-item">
+                <peg-checkbox id="feat-2" checked></peg-checkbox>
+                <div class="feature-copy">
+                  <label class="feature-title" for="feat-2">Native web components</label>
+                  <p class="feature-desc">Built on Custom Elements, Shadow DOM, and ElementInternals.</p>
+                </div>
+              </div>
+              <div class="feature-item">
+                <peg-checkbox id="feat-3" checked></peg-checkbox>
+                <div class="feature-copy">
+                  <label class="feature-title" for="feat-3">Small payload</label>
+                  <p class="feature-desc">~21 kB gzip for all 8 components (~0.8 kB gzip base theme).</p>
+                </div>
+              </div>
+              <div class="feature-item">
+                <peg-checkbox id="feat-4" checked></peg-checkbox>
+                <div class="feature-copy">
+                  <label class="feature-title" for="feat-4">À la carte components</label>
+                  <p class="feature-desc">Pull in just the primitives you need instead of the whole library.</p>
+                </div>
+              </div>
+              <div class="feature-item">
+                <peg-checkbox id="feat-5" checked></peg-checkbox>
+                <div class="feature-copy">
+                  <label class="feature-title" for="feat-5">Dark and light mode</label>
+                  <p class="feature-desc">Native <code>color-scheme</code> and <code>light-dark()</code> with system auto-detection.</p>
+                </div>
+              </div>
+              <div class="feature-item">
+                <peg-checkbox id="feat-6" checked></peg-checkbox>
+                <div class="feature-copy">
+                  <label class="feature-title" for="feat-6">31 color schemes + custom themes</label>
+                  <p class="feature-desc">
+                    Powered by
+                    <a href="https://www.radix-ui.com/colors" target="_blank" rel="noopener noreferrer">Radix Colors</a>,
+                    or override <code>--peg-*</code> variables.
+                  </p>
+                </div>
+              </div>
+              <div class="feature-item">
+                <peg-checkbox id="feat-7" checked></peg-checkbox>
+                <div class="feature-copy">
+                  <label class="feature-title" for="feat-7">Accessible &amp; RTL support</label>
+                  <p class="feature-desc">Keyboard navigation, WCAG AA contrast, reduced motion, and logical RTL layouts.</p>
+                </div>
+              </div>
+              <div class="feature-item">
+                <peg-checkbox id="feat-8" checked></peg-checkbox>
+                <div class="feature-copy">
+                  <label class="feature-title" for="feat-8">Bring your own icons</label>
+                  <p class="feature-desc">Slot any inline SVG, <code>&lt;img&gt;</code>, or icon font with zero icon bloat.</p>
+                </div>
+              </div>
+              <div class="feature-item">
+                <peg-checkbox id="feat-9" checked></peg-checkbox>
+                <div class="feature-copy">
+                  <label class="feature-title" for="feat-9">Just the right amount of whimsy</label>
+                  <p class="feature-desc">Tactile micro-interactions, always respecting reduced motion.</p>
+                </div>
+              </div>
+          </div>
+        </section>
+
+        <section class="home-install" aria-labelledby="home-install-heading">
+          <h2 id="home-install-heading">Installation</h2>
+          <div class="card install-card">
+            <div class="install-tablist" role="tablist" aria-label="Installation method">
+              <button
+                type="button"
+                role="tab"
+                id="tab-install-html"
+                aria-selected="true"
+                tabindex="0"
+              >Plain HTML</button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-install-npm"
+                aria-selected="false"
+                tabindex="-1"
+              >npm + SCSS + TypeScript</button>
+            </div>
+
+            <div id="panel-install-html" role="tabpanel" aria-labelledby="tab-install-html">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre><code id="install-html-code" class="language-xml">&lt;!-- 1. Theme CSS (plus any optional preset from dist/themes/) --&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" /&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/indigo.css" /&gt;
+
+&lt;!-- 2. Load all components, or just the ones you use --&gt;
+&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js"&gt;&lt;/script&gt;
+&lt;!-- Or single component: --&gt;
+&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"&gt;&lt;/script&gt;
+
+&lt;!-- 3. Use native-feeling tags directly in HTML --&gt;
+&lt;peg-button&gt;Save changes&lt;/peg-button&gt;</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="install-html-code">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+
+            <div id="panel-install-npm" role="tabpanel" aria-labelledby="tab-install-npm" hidden="until-found">
+              <div class="install-panel-body install-stack">
+                <div class="install-snippet">
+                  <div class="install-block-label">Install</div>
+                  <div class="code-block">
+                    <pre><code id="install-npm-cmd" class="language-bash">npm install peg-wc</code></pre>
+                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="install-npm-cmd">Copy</peg-button>
+                  </div>
+                </div>
+                <div class="install-snippet">
+                  <div class="install-block-label">styles.scss</div>
+                  <div class="code-block">
+                    <pre><code id="install-npm-scss" class="language-scss">@use 'peg-wc/theme.css';
+@use 'peg-wc/themes/indigo.css';
+
+// Or override tokens directly:
+:root {
+  --peg-color-accent: #7c3aed;
+}</code></pre>
+                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="install-npm-scss">Copy</peg-button>
+                  </div>
+                </div>
+                <div class="install-snippet">
+                  <div class="install-block-label">app.ts</div>
+                  <div class="code-block">
+                    <pre><code id="install-npm-ts" class="language-typescript">// Import only the components you need
+import 'peg-wc/button';
+import 'peg-wc/input';
+import type { PegButton } from 'peg-wc/button';
+
+const submitBtn = document.querySelector&lt;PegButton&gt;('#save');
+if (submitBtn) submitBtn.loading = true;</code></pre>
+                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="install-npm-ts">Copy</peg-button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="view-demo" aria-label="Interactive component demos" hidden>
+        <div class="hero">
+          <h1>Component Demos</h1>
+          <p>
+            Interactive playground for all 8 <code>peg-wc</code> primitives. Adjust global Color,
+            Theme, and RTL controls in the bar above.
+          </p>
         </div>
 
         <div class="demo-grid">
@@ -644,7 +797,7 @@ import 'peg-wc/button';</code></pre>
             with a March 2023 fallback via <code>@supports not (color: light-dark(white, black))</code> and optional <code>data-peg-theme="light" | "dark"</code> on <code>&lt;html&gt;</code>.
           </p>
           <div class="code-block standalone">
-            <pre><code>:root {
+            <pre><code class="language-css">:root {
   --peg-font-family: inherit;
   --peg-font-size: 0.875rem;
   --peg-font-weight: inherit;
@@ -676,7 +829,7 @@ import 'peg-wc/button';</code></pre>
         <article id="api-sass" class="api-section">
           <div class="api-section-header"><h2>Using with Sass / SCSS</h2></div>
           <div class="code-block standalone">
-            <pre><code>@use 'peg-wc/theme.css';
+            <pre><code class="language-scss">@use 'peg-wc/theme.css';
 
 $brand-accent: #7c3aed;
 

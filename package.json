@@ -69,6 +69,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
+    "@highlightjs/cdn-assets": "^11.13.0",
     "@playwright/test": "^1.51.1",
     "@radix-ui/colors": "^3.0.0",
     "@types/node": "^22.13.10",
