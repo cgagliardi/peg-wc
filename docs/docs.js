@@ -196,14 +196,11 @@ const inputReadonly = document.getElementById('input-opt-readonly');
 const inputRequired = document.getElementById('input-opt-required');
 const inputTestInvalid = document.getElementById('input-opt-invalid');
 
-const SEARCH_ICON_SVG =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>';
-const SEARCH_START_MARKUP =
-  '<svg slot="start" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>';
+const SEARCH_START_MARKUP = '<img slot="start" src="/docs/search.svg" alt="">';
 const SEARCH_END_BUTTON_MARKUP =
-  `<button slot="end" type="button" aria-label="Search">${SEARCH_ICON_SVG}</button>`;
+  '<button slot="end" type="button" aria-label="Search"><img src="/docs/search.svg" alt=""></button>';
 const CLEAR_END_BUTTON_MARKUP =
-  '<button slot="end" type="button" aria-label="Clear input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>';
+  '<button slot="end" type="button" aria-label="Clear input"><img src="/docs/x.svg" alt=""></button>';
 
 function syncInputDemo() {
   const type = inputType.value;
