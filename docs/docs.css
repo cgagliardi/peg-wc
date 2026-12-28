@@ -710,9 +710,7 @@ code {
 
 .side-nav a {
   display: block;
-  margin-inline-start: -1px;
   padding: 0.3125rem 0.75rem;
-  border-inline-start: 2px solid transparent;
   border-start-end-radius: var(--peg-radius);
   border-end-end-radius: var(--peg-radius);
   font-size: 0.8125rem;
@@ -721,8 +719,7 @@ code {
   text-decoration: none;
   transition:
     color var(--peg-transition-duration) ease,
-    background-color var(--peg-transition-duration) ease,
-    border-color var(--peg-transition-duration) ease;
+    background-color var(--peg-transition-duration) ease;
 }
 
 .side-nav a code {
@@ -789,7 +786,8 @@ code {
   }
 
   .side-nav a:is(:target-current, .target-current) {
-    border-inline-start-color: Highlight;
+    border-inline-start: 2px solid Highlight;
+    padding-inline-start: calc(0.75rem - 2px);
   }
 }
 

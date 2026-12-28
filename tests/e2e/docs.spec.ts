@@ -526,19 +526,25 @@ test.describe('Docs & Interactive Playground', () => {
 
     const demoLtrBoxes = await page.evaluate(() => ({
       nav: document.getElementById('demo-side-nav')!.getBoundingClientRect(),
+      ul: document.querySelector('#demo-side-nav ul')!.getBoundingClientRect(),
+      link: document.querySelector('#demo-side-nav a[href="#demo-input"]')!.getBoundingClientRect(),
       card: document.getElementById('demo-button')!.getBoundingClientRect(),
     }));
     expect(demoLtrBoxes.nav.right).toBeLessThanOrEqual(demoLtrBoxes.card.left);
+    expect(demoLtrBoxes.link.left).toBeGreaterThanOrEqual(demoLtrBoxes.ul.left + 0.5);
 
     // RTL flips the sidebar and its indicator to the right (inline-start).
     await page.getByRole('switch', { name: 'RTL' }).click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     const demoRtlBoxes = await page.evaluate(() => ({
       nav: document.getElementById('demo-side-nav')!.getBoundingClientRect(),
+      ul: document.querySelector('#demo-side-nav ul')!.getBoundingClientRect(),
+      link: document.querySelector('#demo-side-nav a[href="#demo-input"]')!.getBoundingClientRect(),
       card: document.getElementById('demo-button')!.getBoundingClientRect(),
       indicator: document.querySelector('#demo-side-nav .side-nav-indicator')!.getBoundingClientRect(),
     }));
     expect(demoRtlBoxes.nav.left).toBeGreaterThanOrEqual(demoRtlBoxes.card.right);
+    expect(demoRtlBoxes.link.right).toBeLessThanOrEqual(demoRtlBoxes.ul.right - 0.5);
     expect(Math.abs(demoRtlBoxes.indicator.right - demoRtlBoxes.nav.right)).toBeLessThanOrEqual(1.5);
     await page.getByRole('switch', { name: 'RTL' }).click();
     await expect(page.locator('html')).not.toHaveAttribute('dir');
