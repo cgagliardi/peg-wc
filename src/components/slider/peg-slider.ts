@@ -21,6 +21,7 @@ export class PegSlider extends PegFormElement {
   ] as const;
 
   readonly #root: ShadowRoot;
+  #wrapper: HTMLDivElement | null = null;
   #control: HTMLInputElement | null = null;
   #dirty = false;
 
@@ -189,16 +190,51 @@ export class PegSlider extends PegFormElement {
       return this.#control;
     }
     let control = this.#root.querySelector<HTMLInputElement>('[part="control"]');
+    let wrapper =
+      control?.parentElement instanceof HTMLDivElement &&
+      control.parentElement.classList.contains('wrapper')
+        ? control.parentElement
+        : this.#root.querySelector<HTMLDivElement>('.wrapper');
+
     if (!control) {
       control = document.createElement('input');
       control.id = 'control';
       control.className = 'control';
       control.type = 'range';
       control.setAttribute('part', 'control');
-      this.#root.replaceChildren(control);
     }
+
+    if (!wrapper) {
+      wrapper = document.createElement('div');
+      wrapper.className = 'wrapper';
+      if (control.isConnected && control.parentNode === this.#root) {
+        control.replaceWith(wrapper);
+      } else {
+        this.#root.replaceChildren(wrapper);
+      }
+      wrapper.append(control);
+    } else if (control.parentElement !== wrapper) {
+      wrapper.append(control);
+    }
+
+    let track = wrapper.querySelector<HTMLSpanElement>('.track');
+    if (!track) {
+      track = document.createElement('span');
+      track.className = 'track';
+      track.setAttribute('aria-hidden', 'true');
+      const fill = document.createElement('span');
+      fill.className = 'fill';
+      track.append(fill);
+      wrapper.append(track);
+    } else if (!track.querySelector('.fill')) {
+      const fill = document.createElement('span');
+      fill.className = 'fill';
+      track.append(fill);
+    }
+
     control.addEventListener('input', this.#handleInput);
     control.addEventListener('change', this.#handleChange);
+    this.#wrapper = wrapper;
     this.#control = control;
     return control;
   }
@@ -220,7 +256,8 @@ export class PegSlider extends PegFormElement {
     const max = this.#maxNum();
     const current = Number(control.value);
     const pct = max > min && Number.isFinite(current) ? ((current - min) / (max - min)) * 100 : 0;
-    control.style.setProperty('--_pct', `${Math.min(100, Math.max(0, pct))}%`);
+    const target = this.#wrapper ?? control;
+    target.style.setProperty('--_pct', `${Math.min(100, Math.max(0, pct))}%`);
   }
 
   #handleInput = (): void => {

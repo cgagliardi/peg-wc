@@ -538,6 +538,54 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
     });
   });
 
+  test('aligns <peg-select> popover menu to inline-start edge in RTL', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('dir', 'rtl');
+      const select = document.createElement('peg-select');
+      select.id = 'rtl-select';
+      select.setAttribute('aria-label', 'RTL Select');
+      select.style.width = '6rem';
+      const opt1 = document.createElement('option');
+      opt1.value = 'short';
+      opt1.textContent = 'Short';
+      const opt2 = document.createElement('option');
+      opt2.value = 'wide';
+      opt2.textContent = 'A much wider option label for RTL alignment';
+      select.append(opt1, opt2);
+      const mount = document.getElementById('dynamic-mount') ?? document.body;
+      mount.append(select);
+    });
+
+    const host = page.locator('#rtl-select');
+    await host.getByRole('combobox', { name: 'RTL Select' }).click();
+    await expect(host.getByRole('listbox')).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const menu = document.getElementById('rtl-select')?.shadowRoot?.querySelector('.menu');
+          return menu ? getComputedStyle(menu).opacity : '0';
+        }),
+      )
+      .toBe('1');
+
+    const metrics = await page.evaluate(() => {
+      const root = document.getElementById('rtl-select')!.shadowRoot!;
+      const fieldRect = root.querySelector('.field')!.getBoundingClientRect();
+      const menuRect = root.querySelector('.menu')!.getBoundingClientRect();
+      return {
+        fieldRight: fieldRect.right,
+        menuLeft: menuRect.left,
+        menuRight: menuRect.right,
+        viewportWidth: window.innerWidth,
+      };
+    });
+
+    expect(Math.abs(metrics.menuRight - metrics.fieldRight)).toBeLessThanOrEqual(2);
+    expect(metrics.menuLeft).toBeGreaterThanOrEqual(7);
+    expect(metrics.menuRight).toBeLessThanOrEqual(metrics.viewportWidth - 7);
+  });
+
   test('has no axe accessibility violations in light and dark modes (including open select)', async ({ page }) => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });

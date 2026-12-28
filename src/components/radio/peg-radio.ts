@@ -375,10 +375,13 @@ export class PegRadio extends PegCheckableElement {
 
   #handleKeydown = (event: KeyboardEvent): void => {
     let delta = 0;
-    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+    if (event.key === 'ArrowDown') {
       delta = 1;
-    } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+    } else if (event.key === 'ArrowUp') {
       delta = -1;
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      const isRtl = getComputedStyle(this).direction === 'rtl';
+      delta = (event.key === 'ArrowRight') !== isRtl ? 1 : -1;
     } else {
       return;
     }

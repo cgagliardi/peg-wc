@@ -505,6 +505,74 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
     expect(reducedRadio).toEqual({ free: false, team: false });
   });
 
+  test('supports RTL track fill on slider, thumb direction on toggle, and arrow keys on radio', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    const readSliderBoxes = () =>
+      page.evaluate(() => {
+        const root = document.getElementById('volume')!.shadowRoot!;
+        const track = root.querySelector('.track')!.getBoundingClientRect();
+        const fill = root.querySelector('.fill')!.getBoundingClientRect();
+        return {
+          trackLeft: track.left,
+          trackRight: track.right,
+          trackWidth: track.width,
+          fillLeft: fill.left,
+          fillRight: fill.right,
+          fillWidth: fill.width,
+        };
+      });
+
+    const ltrSlider = await readSliderBoxes();
+    expect(Math.abs(ltrSlider.fillLeft - ltrSlider.trackLeft)).toBeLessThanOrEqual(1);
+    expect(ltrSlider.fillWidth / ltrSlider.trackWidth).toBeCloseTo(0.25, 1);
+
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+    const rtlSlider = await readSliderBoxes();
+    expect(Math.abs(rtlSlider.fillRight - rtlSlider.trackRight)).toBeLessThanOrEqual(1);
+    expect(rtlSlider.fillWidth / rtlSlider.trackWidth).toBeCloseTo(0.25, 1);
+
+    const readToggleThumb = () =>
+      page.evaluate(() => {
+        const control = document.getElementById('notify')!.shadowRoot!.querySelector('.control')!;
+        const style = getComputedStyle(control, '::after');
+        return {
+          left: Number.parseFloat(style.left),
+          right: Number.parseFloat(style.right),
+        };
+      });
+
+    const rtlUnchecked = await readToggleThumb();
+    expect(rtlUnchecked.right).toBeLessThan(rtlUnchecked.left);
+
+    await page.getByRole('switch', { name: 'Enable notifications' }).click();
+    await expect
+      .poll(async () => {
+        const thumb = await readToggleThumb();
+        return thumb.left < thumb.right;
+      })
+      .toBe(true);
+
+    await page.evaluate(() => document.documentElement.removeAttribute('dir'));
+    await expect
+      .poll(async () => {
+        const thumb = await readToggleThumb();
+        return thumb.left > thumb.right;
+      })
+      .toBe(true);
+
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+    const free = page.getByRole('radio', { name: 'Free' });
+    const team = page.getByRole('radio', { name: 'Team' });
+    await free.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(team).toBeChecked();
+    await page.keyboard.press('ArrowRight');
+    await expect(free).toBeChecked();
+    await page.keyboard.press('ArrowDown');
+    await expect(team).toBeChecked();
+  });
+
   test('has no axe accessibility violations in light and dark modes', async ({ page }) => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
