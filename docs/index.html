@@ -985,7 +985,12 @@ import type { PegButton } from 'peg-wc/button';</code></pre>
             <dt>Parts</dt>
             <dd><code>control</code></dd>
             <dt>Slots</dt>
-            <dd>default (label), <code>icon</code> (leading HTML/SVG; auto-circular when default slot is empty)</dd>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>default</code> — label text</li>
+                <li><code>icon</code> — leading HTML/SVG icon (auto-circular when default slot is empty)</li>
+              </ul>
+            </dd>
           </dl>
           <div class="table-wrap" tabindex="0" role="region" aria-label="peg-button attributes and properties">
             <table>
@@ -1053,7 +1058,12 @@ import type { PegInput } from 'peg-wc/input';</code></pre>
             <dt>Parts</dt>
             <dd><code>field</code>, <code>control</code>, <code>start</code>, <code>end</code></dd>
             <dt>Slots</dt>
-            <dd><code>start</code>, <code>end</code> (RTL-friendly logical slots for icons or clickable <code>&lt;button&gt;</code> elements)</dd>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>start</code> — inline-start icon or clickable <code>&lt;button&gt;</code> (RTL-friendly)</li>
+                <li><code>end</code> — inline-end icon or clickable <code>&lt;button&gt;</code> (RTL-friendly)</li>
+              </ul>
+            </dd>
             <dt>Events</dt>
             <dd><code>input</code>, <code>change</code></dd>
             <dt>Methods</dt>
@@ -1189,7 +1199,12 @@ import type { PegSelect } from 'peg-wc/select';</code></pre>
             <dt>Parts</dt>
             <dd><code>control</code>, <code>field</code>, <code>listbox</code></dd>
             <dt>Children</dt>
-            <dd>native <code>&lt;option&gt;</code> (with optional <code>slot="icon"</code> HTML/SVG child) and <code>&lt;optgroup&gt;</code></dd>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>&lt;option&gt;</code> — selectable item (optional <code>slot="icon"</code> HTML/SVG child)</li>
+                <li><code>&lt;optgroup&gt;</code> — labeled option group</li>
+              </ul>
+            </dd>
             <dt>Events</dt>
             <dd><code>input</code>, <code>change</code></dd>
             <dt>Methods</dt>
@@ -1256,7 +1271,7 @@ import type { PegCheckbox } from 'peg-wc/checkbox';</code></pre>
             <dt>Parts</dt>
             <dd><code>box</code>, <code>control</code>, <code>label</code></dd>
             <dt>Slots</dt>
-            <dd>default (inline label text, or use external <code>&lt;label for&gt;</code>)</dd>
+            <dd><code>default</code> — inline label text (or use external <code>&lt;label for&gt;</code>)</dd>
             <dt>Events</dt>
             <dd><code>input</code>, <code>change</code></dd>
           </dl>
@@ -1318,7 +1333,7 @@ import type { PegRadio } from 'peg-wc/radio';</code></pre>
             <dt>Parts</dt>
             <dd><code>circle</code>, <code>control</code>, <code>label</code></dd>
             <dt>Slots</dt>
-            <dd>default (inline label text, or use external <code>&lt;label for&gt;</code>)</dd>
+            <dd><code>default</code> — inline label text (or use external <code>&lt;label for&gt;</code>)</dd>
             <dt>Events</dt>
             <dd><code>input</code>, <code>change</code></dd>
           </dl>
@@ -1381,7 +1396,7 @@ import type { PegToggle } from 'peg-wc/toggle';</code></pre>
             <dt>Role</dt>
             <dd><code>switch</code></dd>
             <dt>Slots</dt>
-            <dd>default (inline label text, or use external <code>&lt;label for&gt;</code>)</dd>
+            <dd><code>default</code> — inline label text (or use external <code>&lt;label for&gt;</code>)</dd>
             <dt>Events</dt>
             <dd><code>input</code>, <code>change</code></dd>
           </dl>
