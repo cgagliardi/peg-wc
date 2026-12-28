@@ -432,7 +432,10 @@ test.describe('Docs & Interactive Playground', () => {
     const cbCard = page.locator('#demo-checkbox');
     await cbCard.getByRole('checkbox', { name: 'sparks' }).click();
     await expect(page.locator('#preview-checkbox')).toHaveAttribute('sparks', '');
+    await expect(page.locator('#preview-checkbox')).toHaveJSProperty('checked', true);
+    await expect(cbCard.getByRole('checkbox', { name: 'checked' })).toBeChecked();
     await expect(page.locator('#code-checkbox')).toContainText('sparks');
+    await expect(page.locator('#code-checkbox')).toContainText('checked');
     await cbCard.getByRole('button', { name: 'Test invalid' }).click();
     const cbIsInvalid = await page.evaluate(
       () => document.getElementById('preview-checkbox')?.shadowRoot?.querySelector('.control')?.classList.contains('is-invalid') ?? false,
@@ -443,7 +446,20 @@ test.describe('Docs & Interactive Playground', () => {
       () => document.getElementById('preview-checkbox')?.shadowRoot?.querySelector('.control')?.classList.contains('is-invalid') ?? false,
     );
     expect(cbCleared).toBe(false);
-    await expect(page.locator('#code-checkbox')).toContainText('checked');
+    await expect(cbCard.getByRole('checkbox', { name: 'checked' })).not.toBeChecked();
+
+    // When checked is already on, enabling sparks unchecks and re-checks to replay the burst.
+    await cbCard.getByRole('checkbox', { name: 'checked' }).click();
+    await cbCard.getByRole('checkbox', { name: 'sparks' }).click();
+    await expect(page.locator('#preview-checkbox')).toHaveJSProperty('checked', true);
+    await cbCard.getByRole('checkbox', { name: 'sparks' }).click();
+    await expect(page.locator('#preview-checkbox')).toHaveJSProperty('checked', false);
+    await expect(page.locator('#preview-checkbox')).toHaveJSProperty('checked', true);
+    await expect(cbCard.getByRole('checkbox', { name: 'checked' })).toBeChecked();
+    const hasBurstLayer = await page.evaluate(
+      () => document.getElementById('preview-checkbox')?.shadowRoot?.querySelector('.burst') !== null,
+    );
+    expect(hasBurstLayer).toBe(true);
 
     const radioCard = page.locator('#demo-radio');
     await radioCard.getByRole('button', { name: 'Test invalid' }).click();
@@ -578,6 +594,7 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
 
     const beforeToggleBox = await toggleBtn.boundingBox();
+    const beforePaneBox = await btnSection.locator('.demo-pane').boundingBox();
     await toggleBtn.click();
 
     await expect(stage).toBeHidden();
@@ -588,7 +605,9 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(copyBtn).toBeVisible();
 
     const afterToggleBox = await toggleBtn.boundingBox();
+    const afterPaneBox = await btnSection.locator('.demo-pane').boundingBox();
     const copyBox = await copyBtn.boundingBox();
+    expect(Math.abs(afterPaneBox!.height - beforePaneBox!.height)).toBeLessThanOrEqual(1);
     expect(
       Math.abs(beforeToggleBox!.x + beforeToggleBox!.width - (afterToggleBox!.x + afterToggleBox!.width)),
     ).toBeLessThan(2);
@@ -605,6 +624,26 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(copyBtn).toBeHidden();
     await expect(toggleBtn).toHaveText('HTML');
     await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    const restoredPaneBox = await btnSection.locator('.demo-pane').boundingBox();
+    expect(Math.abs(restoredPaneBox!.height - beforePaneBox!.height)).toBeLessThanOrEqual(1);
+
+    // Tall HTML snippets preserve pane height and scroll inside <pre>.
+    const selectSection = page.locator('#demo-select');
+    await selectSection.getByRole('checkbox', { name: 'icons' }).click();
+    const selectPane = selectSection.locator('.demo-pane');
+    const beforeSelectPaneBox = await selectPane.boundingBox();
+    await selectSection.locator('.code-toggle-btn').click();
+    await expect(selectSection.locator('.demo-code')).toBeVisible();
+    const afterSelectPaneBox = await selectPane.boundingBox();
+    expect(Math.abs(afterSelectPaneBox!.height - beforeSelectPaneBox!.height)).toBeLessThanOrEqual(1);
+    const selectPreMetrics = await selectSection.locator('.demo-code pre').evaluate((el) => ({
+      overflowY: getComputedStyle(el).overflowY,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+    }));
+    expect(selectPreMetrics.overflowY).toBe('auto');
+    expect(selectPreMetrics.scrollHeight).toBeGreaterThan(selectPreMetrics.clientHeight);
+    await selectSection.locator('.code-toggle-btn').click();
 
     const formBox = await page.locator('#combined-form').boundingBox();
     const outputBox = await page.locator('.form-output-panel').boundingBox();

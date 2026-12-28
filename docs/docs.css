@@ -677,7 +677,7 @@ code {
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-block-size: 6.5rem;
+  min-block-size: 0;
   border-top: 0;
   border-radius: inherit;
   background-color: var(--peg-color-surface);
@@ -686,9 +686,11 @@ code {
 
 .demo-code pre {
   flex: 1;
+  min-block-size: 0;
   margin: 0;
   padding: 1rem 5.75rem 1rem 1.25rem;
-  overflow-x: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
   font-size: 0.8125rem;
   line-height: 1.55;
   color: var(--peg-color-text);

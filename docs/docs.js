@@ -420,6 +420,12 @@ for (const pane of document.querySelectorAll('.demo-pane')) {
 
   toggleBtn.addEventListener('click', () => {
     const showCode = !pane.classList.contains('is-code-view');
+    if (showCode) {
+      const height = pane.getBoundingClientRect().height;
+      pane.style.blockSize = `${height}px`;
+    } else {
+      pane.style.blockSize = '';
+    }
     pane.classList.toggle('is-code-view', showCode);
     stage.hidden = showCode;
     codePanel.hidden = !showCode;
@@ -769,10 +775,18 @@ const cbDisabled = document.getElementById('cb-opt-disabled');
 const cbRequired = document.getElementById('cb-opt-required');
 const cbTestInvalid = document.getElementById('cb-opt-invalid');
 
+let cbSparksReplayTimer = null;
+
+function clearCbSparksReplay() {
+  window.clearTimeout(cbSparksReplayTimer);
+  cbSparksReplayTimer = null;
+}
+
 function syncCheckboxDemo() {
+  // Set sparks before checked/indeterminate so <peg-checkbox> sees it during the transition.
+  previewCb.toggleAttribute('sparks', cbSparks.checked);
   previewCb.checked = cbChecked.checked;
   previewCb.indeterminate = cbIndet.checked;
-  previewCb.toggleAttribute('sparks', cbSparks.checked);
   previewCb.toggleAttribute('disabled', cbDisabled.checked);
   previewCb.toggleAttribute('required', cbRequired.checked);
 
@@ -786,10 +800,36 @@ function syncCheckboxDemo() {
   setCode('code-checkbox', `<peg-checkbox${attrs}>Accept terms</peg-checkbox>${note}`);
 }
 
-for (const el of [cbChecked, cbIndet, cbSparks, cbDisabled, cbRequired]) {
-  el.addEventListener('change', syncCheckboxDemo);
+for (const el of [cbChecked, cbIndet, cbDisabled, cbRequired]) {
+  el.addEventListener('change', () => {
+    if (el === cbChecked || el === cbIndet) {
+      clearCbSparksReplay();
+    }
+    syncCheckboxDemo();
+  });
 }
+cbSparks.addEventListener('change', () => {
+  clearCbSparksReplay();
+  if (!cbSparks.checked) {
+    syncCheckboxDemo();
+    return;
+  }
+  cbIndet.checked = false;
+  if (cbChecked.checked) {
+    cbChecked.checked = false;
+    syncCheckboxDemo();
+    cbSparksReplayTimer = window.setTimeout(() => {
+      cbSparksReplayTimer = null;
+      cbChecked.checked = true;
+      syncCheckboxDemo();
+    }, 180);
+  } else {
+    cbChecked.checked = true;
+    syncCheckboxDemo();
+  }
+});
 previewCb.addEventListener('change', () => {
+  clearCbSparksReplay();
   previewCb.setCustomValidity('');
   cbChecked.checked = previewCb.checked;
   cbIndet.checked = previewCb.indeterminate;
