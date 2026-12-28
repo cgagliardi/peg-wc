@@ -234,6 +234,12 @@ test.describe('Docs & Interactive Playground', () => {
     await page.locator('#nav-api').click();
     await expect(page.locator('#api-button')).toContainText('loading');
     await expect(page.locator('#api-button').getByRole('heading', { name: 'Accessibility' })).toBeVisible();
+
+    await page.locator('#nav-demo').click();
+    const cbCard = page.locator('#demo-checkbox');
+    await cbCard.getByRole('checkbox', { name: 'sparks' }).click();
+    await expect(page.locator('#preview-checkbox')).toHaveAttribute('sparks', '');
+    await expect(page.locator('#code-checkbox')).toContainText('sparks');
   });
 
   test('submits and resets combined FormData JSON demo', async ({ page }) => {
