@@ -209,19 +209,6 @@ installPanels.forEach((panel, index) => {
   });
 });
 
-// Sync mounted pegboard tile state with each homepage checkbox.
-for (const tile of document.querySelectorAll('.feature-item')) {
-  const checkbox = tile.querySelector('peg-checkbox');
-  if (!checkbox) {
-    continue;
-  }
-  const syncTile = () => {
-    tile.classList.toggle('is-unchecked', !checkbox.checked);
-  };
-  checkbox.addEventListener('change', syncTile);
-  syncTile();
-}
-
 // Copy buttons.
 for (const btn of document.querySelectorAll('.copy-btn')) {
   btn.addEventListener('click', async () => {

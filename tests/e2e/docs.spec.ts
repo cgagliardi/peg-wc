@@ -46,7 +46,7 @@ test.describe('Docs & Interactive Playground', () => {
     const bgImage = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
     expect(bgImage).toContain('radial-gradient');
 
-    // Verify 9 interactive feature tiles are checked by default and toggle `.is-unchecked`.
+    // Verify 9 interactive feature checkboxes are checked by default and toggle cleanly.
     const featureCheckboxes = page.locator('#view-home .feature-grid peg-checkbox');
     await expect(featureCheckboxes).toHaveCount(9);
     for (let i = 1; i <= 9; i += 1) {
@@ -54,14 +54,10 @@ test.describe('Docs & Interactive Playground', () => {
       await expect(cb).toHaveJSProperty('checked', true);
     }
 
-    const firstTile = page.locator('#view-home .feature-item').first();
-    await expect(firstTile).not.toHaveClass(/is-unchecked/);
     await page.locator('#feat-1').getByRole('checkbox').click();
     await expect(page.locator('#feat-1')).toHaveJSProperty('checked', false);
-    await expect(firstTile).toHaveClass(/is-unchecked/);
     await page.locator('label[for="feat-1"]').click();
     await expect(page.locator('#feat-1')).toHaveJSProperty('checked', true);
-    await expect(firstTile).not.toHaveClass(/is-unchecked/);
 
     // Radix Colors link should not be nested inside the label and should not toggle feat-6.
     const radixLink = page.locator('#view-home .feature-grid').getByRole('link', { name: 'Radix Colors' });
