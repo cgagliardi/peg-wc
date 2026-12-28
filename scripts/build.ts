@@ -145,6 +145,28 @@ async function runBuild(): Promise<void> {
     plugins: [inlineMinifiedCssPlugin],
   });
 
+  // Classic blocking IIFE bundles for `<script src="peg-wc.iife.js">` and à la carte `<name>.iife.js`.
+  const iifeTargets: Array<{ entry: string; outfile: string }> = [
+    { entry: path.join(SRC_DIR, 'index.ts'), outfile: path.join(DIST_DIR, 'peg-wc.iife.js') },
+    ...Object.entries(entryPoints)
+      .filter(([name]) => name !== 'index')
+      .map(([name, entry]) => ({ entry, outfile: path.join(DIST_DIR, `${name}.iife.js`) })),
+  ];
+  await Promise.all(
+    iifeTargets.map(({ entry, outfile }) =>
+      build({
+        entryPoints: [entry],
+        outfile,
+        bundle: true,
+        format: 'iife',
+        splitting: false,
+        minify: true,
+        target: BROWSER_TARGETS,
+        plugins: [inlineMinifiedCssPlugin],
+      }),
+    ),
+  );
+
   await buildBaseThemeCss();
   await generateThemes();
   emitDeclarations();

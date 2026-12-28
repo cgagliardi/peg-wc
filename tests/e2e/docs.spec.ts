@@ -80,7 +80,9 @@ test.describe('Docs & Interactive Playground', () => {
     // Check highlight.js spans and raw text preservation on HTML snippet.
     const htmlHljsCount = await page.locator('#install-html-code .hljs-name, #install-html-code .hljs-attr, #install-html-code .hljs-string').count();
     expect(htmlHljsCount).toBeGreaterThan(0);
+    await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js');
     await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js');
+    await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/button.iife.js');
     await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js');
 
     await npmTab.click();
@@ -847,12 +849,17 @@ test.describe('Docs & Interactive Playground', () => {
     expect(firstSectionId).toBe('api-install');
     await expect(page.locator('#api-install').getByRole('tab', { name: 'Plain HTML' })).toBeVisible();
     await expect(page.locator('#api-install').getByRole('tab', { name: 'npm / SCSS / TypeScript' })).toBeVisible();
+    await expect(page.locator('#api-install-html-iife')).toContainText('peg-wc.iife.js');
+    await expect(page.locator('#api-install-html-module')).toContainText('type="module"');
+    await expect(page.locator('#api-install')).not.toContainText('visibility: hidden');
 
     const components = ['button', 'input', 'textarea', 'select', 'checkbox', 'radio', 'toggle', 'slider'];
     for (const name of components) {
       const section = page.locator(`#api-${name}`);
       await expect(section.getByRole('tab', { name: 'Plain HTML' })).toBeVisible();
       await expect(section.getByRole('tab', { name: 'TypeScript' })).toBeVisible();
+      await expect(section.locator(`#import-${name}-html`)).toContainText('.iife.js');
+      await expect(section.locator(`#import-${name}-html`)).toContainText('type="module"');
       await expect(section.locator('dl.api-meta')).toBeVisible();
 
       const tableWrap = section.locator('.table-wrap');

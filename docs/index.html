@@ -229,10 +229,13 @@
 &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" /&gt;
 &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/indigo.css" /&gt;
 
-&lt;!-- 2. Load all components, or just the ones you use --&gt;
-&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js"&gt;&lt;/script&gt;
-&lt;!-- Or single component: --&gt;
-&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"&gt;&lt;/script&gt;
+&lt;!-- 2. Blocking script in &lt;head&gt; (zero flash) --&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js"&gt;&lt;/script&gt;
+&lt;!-- Or non-blocking ES module (faster first paint): --&gt;
+&lt;!-- &lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js"&gt;&lt;/script&gt; --&gt;
+&lt;!-- Or single component (IIFE or module): --&gt;
+&lt;!-- &lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.iife.js"&gt;&lt;/script&gt; --&gt;
+&lt;!-- &lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"&gt;&lt;/script&gt; --&gt;
 
 &lt;!-- 3. Use native-feeling tags directly in HTML --&gt;
 &lt;peg-button&gt;Save changes&lt;/peg-button&gt;</code></pre>
@@ -873,24 +876,27 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                   </div>
                 </div>
                 <div class="install-snippet">
-                  <div class="install-block-label">Load Components</div>
+                  <div class="install-block-label">Blocking Script in &lt;head&gt; (default — zero flash)</div>
                   <div class="code-block">
-                    <pre tabindex="0"><code id="api-install-html-scripts" class="language-xml">&lt;!-- Full bundle (registers all 8 primitives) --&gt;
-&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js"&gt;&lt;/script&gt;
+                    <pre tabindex="0"><code id="api-install-html-iife" class="language-xml">&lt;!-- Full bundle (registers all 8 primitives before &lt;body&gt; parses) --&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js"&gt;&lt;/script&gt;
 
-&lt;!-- Or load only the primitives you use --&gt;
-&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"&gt;&lt;/script&gt;
-&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/input.js"&gt;&lt;/script&gt;</code></pre>
-                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-html-scripts">Copy</peg-button>
+&lt;!-- Or standalone per-component bundles --&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.iife.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/input.iife.js"&gt;&lt;/script&gt;</code></pre>
+                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-html-iife">Copy</peg-button>
                   </div>
                 </div>
                 <div class="install-snippet">
-                  <div class="install-block-label">FOUC Mitigation (optional)</div>
+                  <div class="install-block-label">Non-Blocking ES Module (faster first paint)</div>
                   <div class="code-block">
-                    <pre tabindex="0"><code id="api-install-html-fouc" class="language-css">:not(:defined) {
-  visibility: hidden;
-}</code></pre>
-                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-html-fouc">Copy</peg-button>
+                    <pre tabindex="0"><code id="api-install-html-module" class="language-xml">&lt;!-- Deferred module; theme.css styles :not(:defined) shells pre-JS --&gt;
+&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js"&gt;&lt;/script&gt;
+
+&lt;!-- Or à la carte modules (share chunks across components) --&gt;
+&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"&gt;&lt;/script&gt;
+&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/input.js"&gt;&lt;/script&gt;</code></pre>
+                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-html-module">Copy</peg-button>
                   </div>
                 </div>
               </div>
@@ -935,8 +941,9 @@ import type { PegButton } from 'peg-wc/button';
             </div>
           </div>
           <ul class="api-list">
-            <li><strong>Required base theme:</strong> Load <code>theme.css</code> once (or define all global <code>--peg-*</code> tokens). Component CSS contains no hardcoded <code>var()</code> fallbacks.</li>
-            <li><strong>À la carte bundles:</strong> Import <code>peg-wc/&lt;name&gt;</code> to ship only the primitives you use. <code>&lt;peg-textarea&gt;</code> is bundled directly with <code>peg-wc/input</code>.</li>
+            <li><strong>Required base theme:</strong> Load <code>theme.css</code> once (or define all global <code>--peg-*</code> tokens). Component CSS contains no hardcoded <code>var()</code> fallbacks and includes pre-JS <code>:not(:defined)</code> shell styles.</li>
+            <li><strong>Blocking IIFE vs. ES module:</strong> Classic <code>.iife.js</code> scripts in <code>&lt;head&gt;</code> register elements synchronously before <code>&lt;body&gt;</code> parses (zero flash, slightly slower cold first paint). <code>type="module"</code> scripts are non-blocking and share chunks across à la carte imports (pair with <code>theme.css</code> for clean pre-upgrade boxes).</li>
+            <li><strong>À la carte bundles:</strong> Load only the primitives you use (<code>&lt;peg-textarea&gt;</code> is bundled directly with <code>input.iife.js</code> and <code>peg-wc/input</code>).</li>
             <li><strong>Browser baseline &amp; SSR:</strong> Targets March 2023+ evergreen browsers (Safari 16.4+, Chrome/Edge 111+, Firefox 113+) with built-in Declarative Shadow DOM hydration.</li>
           </ul>
         </article>
@@ -957,7 +964,9 @@ import type { PegButton } from 'peg-wc/button';
             <div id="panel-api-button-html" role="tabpanel" aria-labelledby="tab-api-button-html" data-tab-panel="html">
               <div class="install-panel-body">
                 <div class="code-block">
-                  <pre tabindex="0"><code id="import-button-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"&gt;&lt;/script&gt;</code></pre>
+                  <pre tabindex="0"><code id="import-button-html" class="language-xml">&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.iife.js"&gt;&lt;/script&gt;
+&lt;!-- Or non-blocking module: --&gt;
+&lt;!-- &lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"&gt;&lt;/script&gt; --&gt;</code></pre>
                   <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-button-html">Copy</peg-button>
                 </div>
               </div>
@@ -1023,7 +1032,9 @@ import type { PegButton } from 'peg-wc/button';</code></pre>
             <div id="panel-api-input-html" role="tabpanel" aria-labelledby="tab-api-input-html" data-tab-panel="html">
               <div class="install-panel-body">
                 <div class="code-block">
-                  <pre tabindex="0"><code id="import-input-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/input.js"&gt;&lt;/script&gt;</code></pre>
+                  <pre tabindex="0"><code id="import-input-html" class="language-xml">&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/input.iife.js"&gt;&lt;/script&gt;
+&lt;!-- Or non-blocking module: --&gt;
+&lt;!-- &lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/input.js"&gt;&lt;/script&gt; --&gt;</code></pre>
                   <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-input-html">Copy</peg-button>
                 </div>
               </div>
@@ -1092,7 +1103,9 @@ import type { PegInput } from 'peg-wc/input';</code></pre>
               <div class="install-panel-body">
                 <div class="code-block">
                   <pre tabindex="0"><code id="import-textarea-html" class="language-xml">&lt;!-- Bundled with &lt;peg-input&gt; --&gt;
-&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/input.js"&gt;&lt;/script&gt;</code></pre>
+&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/input.iife.js"&gt;&lt;/script&gt;
+&lt;!-- Or non-blocking module: --&gt;
+&lt;!-- &lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/input.js"&gt;&lt;/script&gt; --&gt;</code></pre>
                   <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-textarea-html">Copy</peg-button>
                 </div>
               </div>
@@ -1155,7 +1168,9 @@ import type { PegTextarea } from 'peg-wc/input';</code></pre>
             <div id="panel-api-select-html" role="tabpanel" aria-labelledby="tab-api-select-html" data-tab-panel="html">
               <div class="install-panel-body">
                 <div class="code-block">
-                  <pre tabindex="0"><code id="import-select-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/select.js"&gt;&lt;/script&gt;</code></pre>
+                  <pre tabindex="0"><code id="import-select-html" class="language-xml">&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/select.iife.js"&gt;&lt;/script&gt;
+&lt;!-- Or non-blocking module: --&gt;
+&lt;!-- &lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/select.js"&gt;&lt;/script&gt; --&gt;</code></pre>
                   <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-select-html">Copy</peg-button>
                 </div>
               </div>
@@ -1220,7 +1235,9 @@ import type { PegSelect } from 'peg-wc/select';</code></pre>
             <div id="panel-api-checkbox-html" role="tabpanel" aria-labelledby="tab-api-checkbox-html" data-tab-panel="html">
               <div class="install-panel-body">
                 <div class="code-block">
-                  <pre tabindex="0"><code id="import-checkbox-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/checkbox.js"&gt;&lt;/script&gt;</code></pre>
+                  <pre tabindex="0"><code id="import-checkbox-html" class="language-xml">&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/checkbox.iife.js"&gt;&lt;/script&gt;
+&lt;!-- Or non-blocking module: --&gt;
+&lt;!-- &lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/checkbox.js"&gt;&lt;/script&gt; --&gt;</code></pre>
                   <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-checkbox-html">Copy</peg-button>
                 </div>
               </div>
@@ -1280,7 +1297,9 @@ import type { PegCheckbox } from 'peg-wc/checkbox';</code></pre>
             <div id="panel-api-radio-html" role="tabpanel" aria-labelledby="tab-api-radio-html" data-tab-panel="html">
               <div class="install-panel-body">
                 <div class="code-block">
-                  <pre tabindex="0"><code id="import-radio-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/radio.js"&gt;&lt;/script&gt;</code></pre>
+                  <pre tabindex="0"><code id="import-radio-html" class="language-xml">&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/radio.iife.js"&gt;&lt;/script&gt;
+&lt;!-- Or non-blocking module: --&gt;
+&lt;!-- &lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/radio.js"&gt;&lt;/script&gt; --&gt;</code></pre>
                   <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-radio-html">Copy</peg-button>
                 </div>
               </div>
@@ -1339,7 +1358,9 @@ import type { PegRadio } from 'peg-wc/radio';</code></pre>
             <div id="panel-api-toggle-html" role="tabpanel" aria-labelledby="tab-api-toggle-html" data-tab-panel="html">
               <div class="install-panel-body">
                 <div class="code-block">
-                  <pre tabindex="0"><code id="import-toggle-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/toggle.js"&gt;&lt;/script&gt;</code></pre>
+                  <pre tabindex="0"><code id="import-toggle-html" class="language-xml">&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/toggle.iife.js"&gt;&lt;/script&gt;
+&lt;!-- Or non-blocking module: --&gt;
+&lt;!-- &lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/toggle.js"&gt;&lt;/script&gt; --&gt;</code></pre>
                   <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-toggle-html">Copy</peg-button>
                 </div>
               </div>
@@ -1400,7 +1421,9 @@ import type { PegToggle } from 'peg-wc/toggle';</code></pre>
             <div id="panel-api-slider-html" role="tabpanel" aria-labelledby="tab-api-slider-html" data-tab-panel="html">
               <div class="install-panel-body">
                 <div class="code-block">
-                  <pre tabindex="0"><code id="import-slider-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/slider.js"&gt;&lt;/script&gt;</code></pre>
+                  <pre tabindex="0"><code id="import-slider-html" class="language-xml">&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/slider.iife.js"&gt;&lt;/script&gt;
+&lt;!-- Or non-blocking module: --&gt;
+&lt;!-- &lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/slider.js"&gt;&lt;/script&gt; --&gt;</code></pre>
                   <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-slider-html">Copy</peg-button>
                 </div>
               </div>
