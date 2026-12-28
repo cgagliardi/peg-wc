@@ -76,10 +76,19 @@ export abstract class PegTextFieldElement<
     });
   }
 
+  /** Focuses the internal text control instead of any leading focusable adornment. */
+  override focus(options?: FocusOptions): void {
+    if (this.#textControl && !this.isEffectivelyDisabled()) {
+      this.#textControl.focus(options);
+    } else {
+      super.focus(options);
+    }
+  }
+
   /** Clears transient animation state when detached. */
   disconnectedCallback(): void {
     this.#pointerFocusPending = false;
-    this.#field?.classList.remove('is-sweeping', 'is-retracting', 'is-bumping');
+    this.#field?.classList.remove('is-focused', 'is-sweeping', 'is-retracting', 'is-bumping');
   }
 
   /** Syncs fieldset disabled state onto the recessed `.field` shell. */
@@ -87,7 +96,7 @@ export abstract class PegTextFieldElement<
     super.formDisabledCallback(disabled);
     this.#field?.classList.toggle('is-disabled', this.isEffectivelyDisabled());
     if (disabled) {
-      this.#field?.classList.remove('is-sweeping', 'is-retracting', 'is-bumping');
+      this.#field?.classList.remove('is-focused', 'is-sweeping', 'is-retracting', 'is-bumping');
     }
   }
 
@@ -120,12 +129,32 @@ export abstract class PegTextFieldElement<
     this.#field?.classList.toggle('is-readonly', readOnly);
   }
 
+  /** Returns true when `event` originated inside an interactive adornment rather than the text control. */
+  protected isInteractiveEvent(event: Event): boolean {
+    for (const node of event.composedPath()) {
+      if (node === this.#textControl) {
+        return false;
+      }
+      if (node === this.#field || node === this) {
+        return false;
+      }
+      if (
+        node instanceof Element &&
+        node.matches('button, a[href], input, select, textarea, peg-button, [tabindex]') &&
+        node.getAttribute('tabindex') !== '-1'
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** Cleans up focus-sweep state and triggers reverse retract on blur. */
   protected handleFieldBlur(): void {
     if (!this.#field) {
       return;
     }
-    this.#field.classList.remove('is-sweeping');
+    this.#field.classList.remove('is-focused', 'is-sweeping');
     if (!this.isEffectivelyDisabled() && !this.#isReducedMotion()) {
       const rect = this.#field.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
@@ -177,6 +206,7 @@ export abstract class PegTextFieldElement<
       !this.#root ||
       (event.button !== 0 && event.pointerType === 'mouse') ||
       this.isEffectivelyDisabled() ||
+      this.isInteractiveEvent(event) ||
       this.#root.activeElement === this.#textControl
     ) {
       return;
@@ -193,6 +223,7 @@ export abstract class PegTextFieldElement<
   };
 
   #handleFocus = (): void => {
+    this.#field?.classList.add('is-focused');
     if (!this.#pointerFocusPending && this.#field) {
       const rect = this.#field.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {

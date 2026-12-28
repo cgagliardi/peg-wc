@@ -119,6 +119,49 @@
         <peg-input id="dsd-input" aria-label="DSD Input" value="dsd">
           <template shadowrootmode="open"><input id="control" class="control" part="control" /></template>
         </peg-input>
+        <peg-input id="dsd-input-icon" aria-label="DSD Icon Input" value="find">
+          <template shadowrootmode="open"><div class="field" part="field"><span class="adornment adornment-start" part="start"><slot name="start"></slot></span><input id="control" class="control" part="control" /><span class="adornment adornment-end" part="end" hidden><slot name="end"></slot></span></div></template>
+          <svg slot="start" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+        </peg-input>
+      </section>
+
+      <section aria-label="Input icons">
+        <div class="field">
+          <label for="icon-input-search">Search field</label>
+          <peg-input id="icon-input-search" type="search" placeholder="Search...">
+            <svg slot="start" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+            <button slot="end" type="button" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg></button>
+          </peg-input>
+        </div>
+
+        <div class="field">
+          <label for="icon-input-start-btn">Start Action</label>
+          <peg-input id="icon-input-start-btn" value="hello">
+            <button slot="start" type="button" aria-label="Run search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg></button>
+          </peg-input>
+        </div>
+
+        <div class="field">
+          <label for="icon-input-rtl">RTL Search</label>
+          <peg-input id="icon-input-rtl" dir="rtl" value="بحث">
+            <svg slot="start" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+            <button slot="end" type="button" aria-label="Clear RTL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+          </peg-input>
+        </div>
+
+        <div class="field">
+          <label for="icon-input-disabled">Disabled Icon Input</label>
+          <peg-input id="icon-input-disabled" value="locked" disabled>
+            <button slot="end" type="button" aria-label="Disabled action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle></svg></button>
+          </peg-input>
+        </div>
+
+        <div class="field">
+          <label for="icon-input-readonly">Readonly Icon Input</label>
+          <peg-input id="icon-input-readonly" value="copy-me" readonly>
+            <button slot="end" type="button" aria-label="Copy value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect></svg></button>
+          </peg-input>
+        </div>
       </section>
 
       <section aria-label="Icon select and DSD select">
