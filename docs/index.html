@@ -291,8 +291,10 @@ import 'peg-wc/button';</code></pre>
             <div class="controls-bar">
               <peg-checkbox id="cb-opt-checked">checked</peg-checkbox>
               <peg-checkbox id="cb-opt-indeterminate">indeterminate</peg-checkbox>
+              <peg-checkbox id="cb-opt-sparks">sparks</peg-checkbox>
               <peg-checkbox id="cb-opt-disabled">disabled</peg-checkbox>
               <peg-checkbox id="cb-opt-required">required</peg-checkbox>
+              <peg-button id="cb-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
             </div>
             <div class="code-block">
               <pre><code id="code-checkbox"></code></pre>
@@ -543,7 +545,7 @@ import 'peg-wc/button';</code></pre>
             <h2><code>&lt;peg-checkbox&gt;</code> · <code>PegCheckbox</code></h2>
             <a class="api-link" href="#demo-checkbox">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/checkbox';</code> · Parts: <code>control</code>, <code>label</code> · Default slot: inline label text (or use external <code>&lt;label for&gt;</code>) · Events: <code>input</code>, <code>change</code>.</p>
+          <p class="muted">Import: <code>import 'peg-wc/checkbox';</code> · Parts: <code>box</code>, <code>control</code>, <code>label</code> · Default slot: inline label text (or use external <code>&lt;label for&gt;</code>) · Events: <code>input</code>, <code>change</code>.</p>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
@@ -551,6 +553,7 @@ import 'peg-wc/button';</code></pre>
                 <tr><td><code>value</code></td><td><code>string</code></td><td><code>'on'</code></td><td>Submitted only when <code>checked</code>.</td></tr>
                 <tr><td><code>checked</code> / <code>defaultChecked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Restored on form reset.</td></tr>
                 <tr><td><code>indeterminate</code></td><td><code>boolean</code></td><td><code>false</code></td><td>JS property; clears automatically on user toggle.</td></tr>
+                <tr><td><code>sparks</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Opt-in peg-dot confetti burst on check/indeterminate transitions; skipped under reduced motion.</td></tr>
                 <tr><td><code>disabled</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
               </tbody>
             </table>

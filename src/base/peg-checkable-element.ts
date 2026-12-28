@@ -131,6 +131,9 @@ export abstract class PegCheckableElement extends PegFormElement {
     this.syncValidity();
   }
 
+  /** Hook called once after the internal `<input>` element is created or adopted from DSD. */
+  protected onControlCreated(_control: HTMLInputElement): void {}
+
   /** Marks this control as modified by user/script interaction. */
   protected markDirty(): void {
     this.#dirty = true;
@@ -186,6 +189,7 @@ export abstract class PegCheckableElement extends PegFormElement {
 
     this.#control = control;
     this.#labelSpan = labelSpan;
+    this.onControlCreated(control);
     return control;
   }
 

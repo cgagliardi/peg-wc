@@ -342,17 +342,21 @@ syncSelectDemo();
 const previewCb = document.getElementById('preview-checkbox');
 const cbChecked = document.getElementById('cb-opt-checked');
 const cbIndet = document.getElementById('cb-opt-indeterminate');
+const cbSparks = document.getElementById('cb-opt-sparks');
 const cbDisabled = document.getElementById('cb-opt-disabled');
 const cbRequired = document.getElementById('cb-opt-required');
+const cbTestInvalid = document.getElementById('cb-opt-invalid');
 
 function syncCheckboxDemo() {
   previewCb.checked = cbChecked.checked;
   previewCb.indeterminate = cbIndet.checked;
+  previewCb.toggleAttribute('sparks', cbSparks.checked);
   previewCb.toggleAttribute('disabled', cbDisabled.checked);
   previewCb.toggleAttribute('required', cbRequired.checked);
 
   const attrs = formatAttrs([
     ['checked', cbChecked.checked],
+    ['sparks', cbSparks.checked],
     ['disabled', cbDisabled.checked],
     ['required', cbRequired.checked],
   ]);
@@ -360,13 +364,20 @@ function syncCheckboxDemo() {
   setCode('code-checkbox', `<peg-checkbox${attrs}>Accept terms</peg-checkbox>${note}`);
 }
 
-for (const el of [cbChecked, cbIndet, cbDisabled, cbRequired]) {
+for (const el of [cbChecked, cbIndet, cbSparks, cbDisabled, cbRequired]) {
   el.addEventListener('change', syncCheckboxDemo);
 }
 previewCb.addEventListener('change', () => {
+  previewCb.setCustomValidity('');
   cbChecked.checked = previewCb.checked;
   cbIndet.checked = previewCb.indeterminate;
   syncCheckboxDemo();
+});
+cbTestInvalid.addEventListener('click', () => {
+  if (!previewCb.disabled) {
+    previewCb.setCustomValidity('Please accept the terms');
+    previewCb.dispatchEvent(new Event('invalid'));
+  }
 });
 syncCheckboxDemo();
 

@@ -187,7 +187,7 @@
 }
 
 .field.is-pressing:not(.is-disabled) {
-  transform: perspective(420px) rotateX(-2.5deg) scale(0.992);
+  transform: perspective(360px) rotateX(-4deg) scale(0.988);
   transition:
     background-color var(--peg-transition-duration) ease,
     border-color var(--peg-transition-duration) ease,
@@ -256,15 +256,15 @@
   font-weight: var(--peg-font-weight);
   line-height: var(--peg-line-height);
   box-shadow:
-    0 10px 28px -6px color-mix(in srgb, var(--peg-color-text) 16%, transparent),
-    0 2px 6px -1px color-mix(in srgb, var(--peg-color-text) 8%, transparent);
+    0 4px 12px -2px rgb(0 0 0 / 0.08),
+    0 1px 3px rgb(0 0 0 / 0.05);
   overflow-y: auto;
   overscroll-behavior: contain;
   display: none;
   opacity: 0;
   pointer-events: none;
   transform-origin: top center;
-  transform: perspective(900px) rotateX(-5.5deg) translateY(-4px) scale(0.985);
+  transform: perspective(720px) rotateX(-8.5deg) translateY(-4px) scale(0.982);
   transition:
     opacity calc(var(--peg-transition-duration) * 1.45) ease,
     transform calc(var(--peg-transition-duration) * 1.9) cubic-bezier(0.18, 0.9, 0.25, 1);
@@ -272,7 +272,7 @@
 
 .menu[data-placement='top'] {
   transform-origin: bottom center;
-  transform: perspective(900px) rotateX(5.5deg) translateY(4px) scale(0.985);
+  transform: perspective(720px) rotateX(8.5deg) translateY(4px) scale(0.982);
 }
 
 .menu:popover-open,
@@ -288,14 +288,14 @@
 
 .menu.is-closing {
   opacity: 0;
-  transform: perspective(900px) rotateX(-4deg) translateY(-2px) scale(0.988);
+  transform: perspective(720px) rotateX(-6deg) translateY(-3px) scale(0.985);
   transition:
     opacity calc(var(--peg-transition-duration) * 1.1) ease,
     transform calc(var(--peg-transition-duration) * 1.15) ease;
 }
 
 .menu[data-placement='top'].is-closing {
-  transform: perspective(900px) rotateX(4deg) translateY(2px) scale(0.988);
+  transform: perspective(720px) rotateX(6deg) translateY(3px) scale(0.985);
 }
 
 .list {
