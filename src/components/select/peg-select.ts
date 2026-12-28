@@ -776,6 +776,7 @@ export class PegSelect extends PegFormElement {
     }
     const gap = 6;
     const rect = this.#field.getBoundingClientRect();
+    const viewportW = window.innerWidth;
     const viewportH = window.innerHeight;
     const viewportPad = 12;
     const spaceBelow = viewportH - rect.bottom - viewportPad;
@@ -789,9 +790,18 @@ export class PegSelect extends PegFormElement {
     const maxH = Math.min(desiredMax, available);
 
     this.#menu.style.minWidth = `${Math.round(rect.width)}px`;
-    this.#menu.style.maxWidth = `${Math.round(Math.max(rect.width, window.innerWidth - 16))}px`;
-    this.#menu.style.left = `${Math.round(Math.max(8, Math.min(window.innerWidth - rect.width - 8, rect.left)))}px`;
+    this.#menu.style.maxWidth = `${Math.round(Math.max(rect.width, viewportW - 16))}px`;
     this.#menu.style.maxHeight = `${Math.round(maxH)}px`;
+
+    const menuWidth = Math.max(rect.width, this.#menu.offsetWidth);
+    const isRtl = getComputedStyle(this).direction === 'rtl';
+    if (isRtl) {
+      this.#menu.style.left = 'auto';
+      this.#menu.style.right = `${Math.round(Math.max(8, Math.min(viewportW - menuWidth - 8, viewportW - rect.right)))}px`;
+    } else {
+      this.#menu.style.right = 'auto';
+      this.#menu.style.left = `${Math.round(Math.max(8, Math.min(viewportW - menuWidth - 8, rect.left)))}px`;
+    }
 
     if (placeTop) {
       this.#menu.style.top = 'auto';
@@ -852,7 +862,8 @@ export class PegSelect extends PegFormElement {
     const startIdx = this.#selectedIndex >= 0 ? this.#selectedIndex : 0;
     this.#activeIndex = this.#findNearestEnabledIndex(startIdx, 1);
 
-    // Measure after top-layer promotion so glide-pill lands cleanly without flying from (0, 0).
+    // Measure after top-layer promotion so menu width and glide-pill land cleanly.
+    this.#positionMenu();
     this.#isOpen = true;
     this.#updateActiveClasses();
     const active = this.#entries[this.#activeIndex];
