@@ -408,7 +408,29 @@ installPanels.forEach((panel, index) => {
   });
 });
 
+// Demo / HTML stage toggles.
+for (const pane of document.querySelectorAll('.demo-pane')) {
+  const toggleBtn = pane.querySelector('.code-toggle-btn');
+  const copyBtn = pane.querySelector('.copy-btn');
+  const stage = pane.querySelector('.stage');
+  const codePanel = pane.querySelector('.demo-code');
+  if (!toggleBtn || !copyBtn || !stage || !codePanel) {
+    continue;
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    const showCode = !pane.classList.contains('is-code-view');
+    pane.classList.toggle('is-code-view', showCode);
+    stage.hidden = showCode;
+    codePanel.hidden = !showCode;
+    copyBtn.hidden = !showCode;
+    toggleBtn.textContent = showCode ? 'Demo' : 'HTML';
+    toggleBtn.setAttribute('aria-expanded', String(showCode));
+  });
+}
+
 // Copy buttons.
+const copyTimers = new WeakMap();
 for (const btn of document.querySelectorAll('.copy-btn')) {
   btn.addEventListener('click', async () => {
     const targetId = btn.getAttribute('data-copy-target');
@@ -418,11 +440,16 @@ for (const btn of document.querySelectorAll('.copy-btn')) {
     }
     try {
       await navigator.clipboard.writeText(code.textContent ?? '');
-      const original = btn.textContent;
+      const original = (btn.dataset.copyLabel ??= btn.textContent ?? 'Copy');
+      window.clearTimeout(copyTimers.get(btn));
       btn.textContent = 'Copied';
-      setTimeout(() => {
-        btn.textContent = original;
-      }, 1200);
+      copyTimers.set(
+        btn,
+        window.setTimeout(() => {
+          btn.textContent = original;
+          copyTimers.delete(btn);
+        }, 1200),
+      );
     } catch {
       // Clipboard API may be unavailable in restricted contexts.
     }

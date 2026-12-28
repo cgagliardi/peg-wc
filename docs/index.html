@@ -316,306 +316,475 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
 
         <div class="demo-grid">
           <!-- peg-button -->
-          <article id="demo-button" class="card" tabindex="-1">
-            <div class="card-header">
+          <article id="demo-button" class="demo-section" tabindex="-1">
+            <div class="demo-header">
               <div>
                 <h2>&lt;peg-button&gt;</h2>
                 <p>Renders a native button by default (<code>type="submit"</code>), or an anchor when <code>href</code> is set.</p>
               </div>
               <a class="api-link" href="#api-button">Full API →</a>
             </div>
-            <div class="stage">
-              <peg-button id="preview-button" data-preview-button data-label="Primary">Primary</peg-button>
-              <peg-button variant="secondary" data-preview-button data-label="Secondary">Secondary</peg-button>
-              <peg-button variant="outline" data-preview-button data-label="Outline">Outline</peg-button>
-              <peg-button variant="ghost" data-preview-button data-label="Ghost">Ghost</peg-button>
-            </div>
-            <div class="controls-bar">
-              <div class="inline-field">
-                <label for="btn-opt-icon">icon</label>
-                <peg-select id="btn-opt-icon" value="none">
-                  <option value="none">none</option>
-                  <option value="leading">leading</option>
-                  <option value="only">icon-only</option>
-                </peg-select>
+            <div class="demo-layout">
+              <div class="demo-controls">
+                <div class="control-field">
+                  <label for="btn-opt-icon">icon</label>
+                  <peg-select id="btn-opt-icon" value="none">
+                    <option value="none">none</option>
+                    <option value="leading">leading</option>
+                    <option value="only">icon-only</option>
+                  </peg-select>
+                </div>
+                <peg-checkbox id="btn-opt-loading">loading</peg-checkbox>
+                <peg-checkbox id="btn-opt-disabled">disabled</peg-checkbox>
+                <peg-checkbox id="btn-opt-href">href</peg-checkbox>
+                <peg-checkbox id="btn-opt-blank">target="_blank"</peg-checkbox>
               </div>
-              <peg-checkbox id="btn-opt-loading">loading</peg-checkbox>
-              <peg-checkbox id="btn-opt-disabled">disabled</peg-checkbox>
-              <peg-checkbox id="btn-opt-href">href</peg-checkbox>
-              <peg-checkbox id="btn-opt-blank">target="_blank"</peg-checkbox>
-            </div>
-            <div class="code-block">
-              <pre tabindex="0"><code id="code-button"></code></pre>
-              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-button">Copy</peg-button>
+              <div class="demo-pane">
+                <div class="stage-actions">
+                  <peg-button
+                    class="code-toggle-btn"
+                    type="button"
+                    variant="ghost"
+                    aria-expanded="false"
+                    aria-controls="panel-code-button"
+                  >HTML</peg-button>
+                  <peg-button
+                    class="copy-btn"
+                    type="button"
+                    variant="ghost"
+                    data-copy-target="code-button"
+                    hidden
+                  >Copy</peg-button>
+                </div>
+                <div class="stage stage-stack">
+                  <peg-button id="preview-button" data-preview-button data-label="Primary">Primary</peg-button>
+                  <peg-button variant="secondary" data-preview-button data-label="Secondary">Secondary</peg-button>
+                  <peg-button variant="outline" data-preview-button data-label="Outline">Outline</peg-button>
+                  <peg-button variant="ghost" data-preview-button data-label="Ghost">Ghost</peg-button>
+                </div>
+                <div id="panel-code-button" class="code-block demo-code" hidden>
+                  <pre tabindex="0"><code id="code-button"></code></pre>
+                </div>
+              </div>
             </div>
           </article>
 
           <!-- peg-input -->
-          <article id="demo-input" class="card" tabindex="-1">
-            <div class="card-header">
+          <article id="demo-input" class="demo-section" tabindex="-1">
+            <div class="demo-header">
               <div>
                 <h2>&lt;peg-input&gt;</h2>
                 <p>Form-associated single-line input for text and value entry types.</p>
               </div>
               <a class="api-link" href="#api-input">Full API →</a>
             </div>
-            <div class="stage">
-              <div class="stage-col">
-                <label for="preview-input">Field label</label>
-                <peg-input id="preview-input" placeholder="Click anywhere or Tab in..."></peg-input>
-                <p id="input-icon-status" class="muted" role="status" hidden></p>
+            <div class="demo-layout">
+              <div class="demo-controls">
+                <div class="control-field">
+                  <label for="input-opt-type">type</label>
+                  <peg-select id="input-opt-type" value="text">
+                    <option value="text">text</option>
+                    <option value="email">email</option>
+                    <option value="password">password</option>
+                    <option value="search">search</option>
+                    <option value="number">number</option>
+                    <option value="url">url</option>
+                    <option value="date">date</option>
+                  </peg-select>
+                </div>
+                <div class="control-field">
+                  <label for="input-opt-icon">icon</label>
+                  <peg-select id="input-opt-icon" value="none">
+                    <option value="none">none</option>
+                    <option value="start">start</option>
+                    <option value="end">end (clickable)</option>
+                    <option value="both">both</option>
+                  </peg-select>
+                </div>
+                <peg-checkbox id="input-opt-disabled">disabled</peg-checkbox>
+                <peg-checkbox id="input-opt-readonly">readonly</peg-checkbox>
+                <peg-checkbox id="input-opt-required">required</peg-checkbox>
+                <div class="demo-control-action">
+                  <peg-button id="input-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
+                </div>
               </div>
-            </div>
-            <div class="controls-bar">
-              <div class="inline-field">
-                <label for="input-opt-type">type</label>
-                <peg-select id="input-opt-type" value="text">
-                  <option value="text">text</option>
-                  <option value="email">email</option>
-                  <option value="password">password</option>
-                  <option value="search">search</option>
-                  <option value="number">number</option>
-                  <option value="url">url</option>
-                  <option value="date">date</option>
-                </peg-select>
+              <div class="demo-pane">
+                <div class="stage-actions">
+                  <peg-button
+                    class="code-toggle-btn"
+                    type="button"
+                    variant="ghost"
+                    aria-expanded="false"
+                    aria-controls="panel-code-input"
+                  >HTML</peg-button>
+                  <peg-button
+                    class="copy-btn"
+                    type="button"
+                    variant="ghost"
+                    data-copy-target="code-input"
+                    hidden
+                  >Copy</peg-button>
+                </div>
+                <div class="stage">
+                  <div class="stage-col">
+                    <label for="preview-input">Field label</label>
+                    <peg-input id="preview-input" placeholder="Click anywhere or Tab in..."></peg-input>
+                    <p id="input-icon-status" class="muted" role="status" hidden></p>
+                  </div>
+                </div>
+                <div id="panel-code-input" class="code-block demo-code" hidden>
+                  <pre tabindex="0"><code id="code-input"></code></pre>
+                </div>
               </div>
-              <div class="inline-field">
-                <label for="input-opt-icon">icon</label>
-                <peg-select id="input-opt-icon" value="none">
-                  <option value="none">none</option>
-                  <option value="start">start</option>
-                  <option value="end">end (clickable)</option>
-                  <option value="both">both</option>
-                </peg-select>
-              </div>
-              <peg-checkbox id="input-opt-disabled">disabled</peg-checkbox>
-              <peg-checkbox id="input-opt-readonly">readonly</peg-checkbox>
-              <peg-checkbox id="input-opt-required">required</peg-checkbox>
-              <peg-button id="input-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
-            </div>
-            <div class="code-block">
-              <pre tabindex="0"><code id="code-input"></code></pre>
-              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-input">Copy</peg-button>
             </div>
           </article>
 
           <!-- peg-textarea -->
-          <article id="demo-textarea" class="card" tabindex="-1">
-            <div class="card-header">
+          <article id="demo-textarea" class="demo-section" tabindex="-1">
+            <div class="demo-header">
               <div>
                 <h2>&lt;peg-textarea&gt;</h2>
                 <p>Multi-line text input with light-DOM default value support.</p>
               </div>
               <a class="api-link" href="#api-textarea">Full API →</a>
             </div>
-            <div class="stage">
-              <div class="stage-col">
-                <label for="preview-textarea">Notes</label>
-                <peg-textarea id="preview-textarea" rows="3" placeholder="Write something..."></peg-textarea>
+            <div class="demo-layout">
+              <div class="demo-controls">
+                <div class="control-field">
+                  <label for="textarea-opt-rows">rows</label>
+                  <peg-input id="textarea-opt-rows" type="number" min="1" max="12" value="3"></peg-input>
+                </div>
+                <peg-checkbox id="textarea-opt-disabled">disabled</peg-checkbox>
+                <peg-checkbox id="textarea-opt-readonly">readonly</peg-checkbox>
+                <peg-checkbox id="textarea-opt-required">required</peg-checkbox>
+                <div class="demo-control-action">
+                  <peg-button id="textarea-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
+                </div>
               </div>
-            </div>
-            <div class="controls-bar">
-              <div class="inline-field">
-                <label for="textarea-opt-rows">rows</label>
-                <peg-input id="textarea-opt-rows" type="number" min="1" max="12" value="3"></peg-input>
+              <div class="demo-pane">
+                <div class="stage-actions">
+                  <peg-button
+                    class="code-toggle-btn"
+                    type="button"
+                    variant="ghost"
+                    aria-expanded="false"
+                    aria-controls="panel-code-textarea"
+                  >HTML</peg-button>
+                  <peg-button
+                    class="copy-btn"
+                    type="button"
+                    variant="ghost"
+                    data-copy-target="code-textarea"
+                    hidden
+                  >Copy</peg-button>
+                </div>
+                <div class="stage">
+                  <div class="stage-col">
+                    <label for="preview-textarea">Notes</label>
+                    <peg-textarea id="preview-textarea" rows="3" placeholder="Write something..."></peg-textarea>
+                  </div>
+                </div>
+                <div id="panel-code-textarea" class="code-block demo-code" hidden>
+                  <pre tabindex="0"><code id="code-textarea"></code></pre>
+                </div>
               </div>
-              <peg-checkbox id="textarea-opt-disabled">disabled</peg-checkbox>
-              <peg-checkbox id="textarea-opt-readonly">readonly</peg-checkbox>
-              <peg-checkbox id="textarea-opt-required">required</peg-checkbox>
-              <peg-button id="textarea-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
-            </div>
-            <div class="code-block">
-              <pre tabindex="0"><code id="code-textarea"></code></pre>
-              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-textarea">Copy</peg-button>
             </div>
           </article>
 
           <!-- peg-select -->
-          <article id="demo-select" class="card" tabindex="-1">
-            <div class="card-header">
+          <article id="demo-select" class="demo-section" tabindex="-1">
+            <div class="demo-header">
               <div>
                 <h2>&lt;peg-select&gt;</h2>
                 <p>Single-select mirroring native <code>&lt;option&gt;</code> and <code>&lt;optgroup&gt;</code> children.</p>
               </div>
               <a class="api-link" href="#api-select">Full API →</a>
             </div>
-            <div class="stage">
-              <div class="stage-col">
-                <label for="preview-select">Framework</label>
-                <peg-select id="preview-select">
-                  <option value="">Choose one</option>
-                  <optgroup label="Standard">
-                    <option value="html">Vanilla HTML</option>
-                    <option value="wc">Web Components</option>
-                  </optgroup>
-                  <option value="other">Other</option>
-                </peg-select>
+            <div class="demo-layout">
+              <div class="demo-controls">
+                <peg-checkbox id="select-opt-icons">icons</peg-checkbox>
+                <peg-checkbox id="select-opt-disabled">disabled</peg-checkbox>
+                <peg-checkbox id="select-opt-required">required</peg-checkbox>
+                <div class="demo-control-action">
+                  <peg-button id="select-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
+                </div>
               </div>
-            </div>
-            <div class="controls-bar">
-              <peg-checkbox id="select-opt-icons">icons</peg-checkbox>
-              <peg-checkbox id="select-opt-disabled">disabled</peg-checkbox>
-              <peg-checkbox id="select-opt-required">required</peg-checkbox>
-              <peg-button id="select-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
-            </div>
-            <div class="code-block">
-              <pre tabindex="0"><code id="code-select"></code></pre>
-              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-select">Copy</peg-button>
+              <div class="demo-pane">
+                <div class="stage-actions">
+                  <peg-button
+                    class="code-toggle-btn"
+                    type="button"
+                    variant="ghost"
+                    aria-expanded="false"
+                    aria-controls="panel-code-select"
+                  >HTML</peg-button>
+                  <peg-button
+                    class="copy-btn"
+                    type="button"
+                    variant="ghost"
+                    data-copy-target="code-select"
+                    hidden
+                  >Copy</peg-button>
+                </div>
+                <div class="stage">
+                  <div class="stage-col">
+                    <label for="preview-select">Framework</label>
+                    <peg-select id="preview-select">
+                      <option value="">Choose one</option>
+                      <optgroup label="Standard">
+                        <option value="html">Vanilla HTML</option>
+                        <option value="wc">Web Components</option>
+                      </optgroup>
+                      <option value="other">Other</option>
+                    </peg-select>
+                  </div>
+                </div>
+                <div id="panel-code-select" class="code-block demo-code" hidden>
+                  <pre tabindex="0"><code id="code-select"></code></pre>
+                </div>
+              </div>
             </div>
           </article>
 
           <!-- peg-checkbox -->
-          <article id="demo-checkbox" class="card" tabindex="-1">
-            <div class="card-header">
+          <article id="demo-checkbox" class="demo-section" tabindex="-1">
+            <div class="demo-header">
               <div>
                 <h2>&lt;peg-checkbox&gt;</h2>
                 <p>Checkable input supporting slotted labels, external labels, and indeterminate state.</p>
               </div>
               <a class="api-link" href="#api-checkbox">Full API →</a>
             </div>
-            <div class="stage">
-              <peg-checkbox id="preview-checkbox">Accept terms</peg-checkbox>
-            </div>
-            <div class="controls-bar">
-              <peg-checkbox id="cb-opt-checked">checked</peg-checkbox>
-              <peg-checkbox id="cb-opt-indeterminate">indeterminate</peg-checkbox>
-              <peg-checkbox id="cb-opt-sparks">sparks</peg-checkbox>
-              <peg-checkbox id="cb-opt-disabled">disabled</peg-checkbox>
-              <peg-checkbox id="cb-opt-required">required</peg-checkbox>
-              <peg-button id="cb-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
-            </div>
-            <div class="code-block">
-              <pre tabindex="0"><code id="code-checkbox"></code></pre>
-              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-checkbox">Copy</peg-button>
+            <div class="demo-layout">
+              <div class="demo-controls">
+                <peg-checkbox id="cb-opt-checked">checked</peg-checkbox>
+                <peg-checkbox id="cb-opt-indeterminate">indeterminate</peg-checkbox>
+                <peg-checkbox id="cb-opt-sparks">sparks</peg-checkbox>
+                <peg-checkbox id="cb-opt-disabled">disabled</peg-checkbox>
+                <peg-checkbox id="cb-opt-required">required</peg-checkbox>
+                <div class="demo-control-action">
+                  <peg-button id="cb-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
+                </div>
+              </div>
+              <div class="demo-pane">
+                <div class="stage-actions">
+                  <peg-button
+                    class="code-toggle-btn"
+                    type="button"
+                    variant="ghost"
+                    aria-expanded="false"
+                    aria-controls="panel-code-checkbox"
+                  >HTML</peg-button>
+                  <peg-button
+                    class="copy-btn"
+                    type="button"
+                    variant="ghost"
+                    data-copy-target="code-checkbox"
+                    hidden
+                  >Copy</peg-button>
+                </div>
+                <div class="stage">
+                  <peg-checkbox id="preview-checkbox">Accept terms</peg-checkbox>
+                </div>
+                <div id="panel-code-checkbox" class="code-block demo-code" hidden>
+                  <pre tabindex="0"><code id="code-checkbox"></code></pre>
+                </div>
+              </div>
             </div>
           </article>
 
           <!-- peg-radio -->
-          <article id="demo-radio" class="card" tabindex="-1">
-            <div class="card-header">
+          <article id="demo-radio" class="demo-section" tabindex="-1">
+            <div class="demo-header">
               <div>
                 <h2>&lt;peg-radio&gt;</h2>
                 <p>Grouped by <code>name</code> across shadow roots with roving <code>tabindex</code> and arrow navigation.</p>
               </div>
               <a class="api-link" href="#api-radio">Full API →</a>
             </div>
-            <div class="stage">
-              <fieldset class="form-fieldset">
-                <legend>Billing cycle</legend>
-                <peg-radio id="preview-radio-1" name="demo-plan" value="monthly" checked>Monthly</peg-radio>
-                <peg-radio id="preview-radio-2" name="demo-plan" value="annual">Annual</peg-radio>
-                <peg-radio id="preview-radio-3" name="demo-plan" value="team">Team</peg-radio>
-              </fieldset>
-            </div>
-            <div class="controls-bar">
-              <peg-checkbox id="radio-opt-disable-mid">disable middle option</peg-checkbox>
-              <peg-checkbox id="radio-opt-required">required</peg-checkbox>
-              <peg-button id="radio-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
-            </div>
-            <div class="code-block">
-              <pre tabindex="0"><code id="code-radio"></code></pre>
-              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-radio">Copy</peg-button>
+            <div class="demo-layout">
+              <div class="demo-controls">
+                <peg-checkbox id="radio-opt-disable-mid">disable middle option</peg-checkbox>
+                <peg-checkbox id="radio-opt-required">required</peg-checkbox>
+                <div class="demo-control-action">
+                  <peg-button id="radio-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
+                </div>
+              </div>
+              <div class="demo-pane">
+                <div class="stage-actions">
+                  <peg-button
+                    class="code-toggle-btn"
+                    type="button"
+                    variant="ghost"
+                    aria-expanded="false"
+                    aria-controls="panel-code-radio"
+                  >HTML</peg-button>
+                  <peg-button
+                    class="copy-btn"
+                    type="button"
+                    variant="ghost"
+                    data-copy-target="code-radio"
+                    hidden
+                  >Copy</peg-button>
+                </div>
+                <div class="stage">
+                  <fieldset class="form-fieldset">
+                    <legend>Billing cycle</legend>
+                    <peg-radio id="preview-radio-1" name="demo-plan" value="monthly" checked>Monthly</peg-radio>
+                    <peg-radio id="preview-radio-2" name="demo-plan" value="annual">Annual</peg-radio>
+                    <peg-radio id="preview-radio-3" name="demo-plan" value="team">Team</peg-radio>
+                  </fieldset>
+                </div>
+                <div id="panel-code-radio" class="code-block demo-code" hidden>
+                  <pre tabindex="0"><code id="code-radio"></code></pre>
+                </div>
+              </div>
             </div>
           </article>
 
           <!-- peg-toggle -->
-          <article id="demo-toggle" class="card" tabindex="-1">
-            <div class="card-header">
+          <article id="demo-toggle" class="demo-section" tabindex="-1">
+            <div class="demo-header">
               <div>
                 <h2>&lt;peg-toggle&gt;</h2>
                 <p>Binary switch using native checkbox semantics with <code>role="switch"</code>.</p>
               </div>
               <a class="api-link" href="#api-toggle">Full API →</a>
             </div>
-            <div class="stage">
-              <peg-toggle id="preview-toggle">Email notifications</peg-toggle>
-            </div>
-            <div class="controls-bar">
-              <peg-checkbox id="toggle-opt-checked">checked</peg-checkbox>
-              <peg-checkbox id="toggle-opt-disabled">disabled</peg-checkbox>
-              <peg-checkbox id="toggle-opt-required">required</peg-checkbox>
-              <peg-button id="toggle-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
-            </div>
-            <div class="code-block">
-              <pre tabindex="0"><code id="code-toggle"></code></pre>
-              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-toggle">Copy</peg-button>
+            <div class="demo-layout">
+              <div class="demo-controls">
+                <peg-checkbox id="toggle-opt-checked">checked</peg-checkbox>
+                <peg-checkbox id="toggle-opt-disabled">disabled</peg-checkbox>
+                <peg-checkbox id="toggle-opt-required">required</peg-checkbox>
+                <div class="demo-control-action">
+                  <peg-button id="toggle-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
+                </div>
+              </div>
+              <div class="demo-pane">
+                <div class="stage-actions">
+                  <peg-button
+                    class="code-toggle-btn"
+                    type="button"
+                    variant="ghost"
+                    aria-expanded="false"
+                    aria-controls="panel-code-toggle"
+                  >HTML</peg-button>
+                  <peg-button
+                    class="copy-btn"
+                    type="button"
+                    variant="ghost"
+                    data-copy-target="code-toggle"
+                    hidden
+                  >Copy</peg-button>
+                </div>
+                <div class="stage">
+                  <peg-toggle id="preview-toggle">Email notifications</peg-toggle>
+                </div>
+                <div id="panel-code-toggle" class="code-block demo-code" hidden>
+                  <pre tabindex="0"><code id="code-toggle"></code></pre>
+                </div>
+              </div>
             </div>
           </article>
 
           <!-- peg-slider -->
-          <article id="demo-slider" class="card" tabindex="-1">
-            <div class="card-header">
+          <article id="demo-slider" class="demo-section" tabindex="-1">
+            <div class="demo-header">
               <div>
                 <h2>&lt;peg-slider&gt;</h2>
                 <p>Range slider with step clamping and pure <code>min &lt; max</code> validation.</p>
               </div>
               <a class="api-link" href="#api-slider">Full API →</a>
             </div>
-            <div class="stage">
-              <label for="preview-slider">Volume</label>
-              <peg-slider id="preview-slider" min="0" max="100" step="1" value="50"></peg-slider>
-              <span id="slider-readout" class="value-readout">50</span>
-            </div>
-            <div class="controls-bar">
-              <div class="inline-field">
-                <label for="slider-opt-step">step</label>
-                <peg-select id="slider-opt-step" value="1">
-                  <option value="1">1</option>
-                  <option value="5">5</option>
-                  <option value="10">10</option>
-                  <option value="25">25</option>
-                </peg-select>
+            <div class="demo-layout">
+              <div class="demo-controls">
+                <div class="control-field">
+                  <label for="slider-opt-step">step</label>
+                  <peg-select id="slider-opt-step" value="1">
+                    <option value="1">1</option>
+                    <option value="5">5</option>
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                  </peg-select>
+                </div>
+                <peg-checkbox id="slider-opt-disabled">disabled</peg-checkbox>
               </div>
-              <peg-checkbox id="slider-opt-disabled">disabled</peg-checkbox>
-            </div>
-            <div class="code-block">
-              <pre tabindex="0"><code id="code-slider"></code></pre>
-              <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-slider">Copy</peg-button>
+              <div class="demo-pane">
+                <div class="stage-actions">
+                  <peg-button
+                    class="code-toggle-btn"
+                    type="button"
+                    variant="ghost"
+                    aria-expanded="false"
+                    aria-controls="panel-code-slider"
+                  >HTML</peg-button>
+                  <peg-button
+                    class="copy-btn"
+                    type="button"
+                    variant="ghost"
+                    data-copy-target="code-slider"
+                    hidden
+                  >Copy</peg-button>
+                </div>
+                <div class="stage">
+                  <label for="preview-slider">Volume</label>
+                  <peg-slider id="preview-slider" min="0" max="100" step="1" value="50"></peg-slider>
+                  <span id="slider-readout" class="value-readout">50</span>
+                </div>
+                <div id="panel-code-slider" class="code-block demo-code" hidden>
+                  <pre tabindex="0"><code id="code-slider"></code></pre>
+                </div>
+              </div>
             </div>
           </article>
 
           <!-- Combined form demo -->
-          <article id="demo-form" class="card" tabindex="-1">
-            <div class="card-header">
+          <article id="demo-form" class="demo-section" tabindex="-1">
+            <div class="demo-header">
               <div>
                 <h2>Form Integration</h2>
                 <p>All controls participate in native <code>FormData</code>, constraint validation, and reset.</p>
               </div>
             </div>
-            <form id="combined-form" class="form-demo">
-              <div class="form-field">
-                <label for="cf-email">Email (required)</label>
-                <peg-input id="cf-email" name="email" type="email" placeholder="you@example.com" required></peg-input>
+            <div class="form-demo-layout">
+              <form id="combined-form" class="form-demo">
+                <div class="form-field">
+                  <label for="cf-email">Email (required)</label>
+                  <peg-input id="cf-email" name="email" type="email" placeholder="you@example.com" required></peg-input>
+                </div>
+                <div class="form-field">
+                  <label for="cf-role">Role</label>
+                  <peg-select id="cf-role" name="role" value="eng">
+                    <option value="eng">Engineer</option>
+                    <option value="pm">Product Manager</option>
+                    <option value="design">Designer</option>
+                  </peg-select>
+                </div>
+                <div class="form-field">
+                  <label for="cf-bio">Bio</label>
+                  <peg-textarea id="cf-bio" name="bio" rows="2">Building with standard web APIs.</peg-textarea>
+                </div>
+                <fieldset class="form-fieldset">
+                  <legend>Preference</legend>
+                  <peg-radio name="pref" value="minimal" checked>Minimal</peg-radio>
+                  <peg-radio name="pref" value="compact">Compact</peg-radio>
+                </fieldset>
+                <peg-checkbox name="updates" value="yes">Receive updates</peg-checkbox>
+                <peg-toggle name="digest" value="weekly" checked>Weekly digest</peg-toggle>
+                <div class="form-field">
+                  <label for="cf-priority">Priority</label>
+                  <peg-slider id="cf-priority" name="priority" min="0" max="10" value="7"></peg-slider>
+                </div>
+                <div class="form-actions">
+                  <peg-button type="submit">Submit form</peg-button>
+                  <peg-button type="reset" variant="secondary">Reset</peg-button>
+                </div>
+              </form>
+              <div class="form-output-panel">
+                <div class="form-output-label">FormData JSON</div>
+                <pre id="form-output" class="form-output" tabindex="0">Submit the form to inspect FormData JSON.</pre>
               </div>
-              <div class="form-field">
-                <label for="cf-role">Role</label>
-                <peg-select id="cf-role" name="role" value="eng">
-                  <option value="eng">Engineer</option>
-                  <option value="pm">Product Manager</option>
-                  <option value="design">Designer</option>
-                </peg-select>
-              </div>
-              <div class="form-field">
-                <label for="cf-bio">Bio</label>
-                <peg-textarea id="cf-bio" name="bio" rows="2">Building with standard web APIs.</peg-textarea>
-              </div>
-              <fieldset class="form-fieldset">
-                <legend>Preference</legend>
-                <peg-radio name="pref" value="minimal" checked>Minimal</peg-radio>
-                <peg-radio name="pref" value="compact">Compact</peg-radio>
-              </fieldset>
-              <peg-checkbox name="updates" value="yes">Receive updates</peg-checkbox>
-              <peg-toggle name="digest" value="weekly" checked>Weekly digest</peg-toggle>
-              <div class="form-field">
-                <label for="cf-priority">Priority</label>
-                <peg-slider id="cf-priority" name="priority" min="0" max="10" value="7"></peg-slider>
-              </div>
-              <div class="form-actions">
-                <peg-button type="submit">Submit form</peg-button>
-                <peg-button type="reset" variant="secondary">Reset</peg-button>
-              </div>
-              <pre id="form-output" class="form-output" tabindex="0">Submit the form to inspect FormData JSON.</pre>
-            </form>
+            </div>
           </article>
         </div>
           </div>

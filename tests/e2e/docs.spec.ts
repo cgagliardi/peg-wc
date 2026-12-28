@@ -530,6 +530,89 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('html')).not.toHaveAttribute('dir');
   });
 
+  test('uses left/right pegboard layout, vertical buttons, and HTML/Demo toggle on Demo view', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto(`${DOCS_URL}#demo`);
+
+    const btnSection = page.locator('#demo-button');
+    const inputSection = page.locator('#demo-input');
+    const btnBox = await btnSection.boundingBox();
+    const inputBox = await inputSection.boundingBox();
+    expect(btnBox).not.toBeNull();
+    expect(inputBox).not.toBeNull();
+    expect(inputBox!.y - (btnBox!.y + btnBox!.height)).toBeGreaterThanOrEqual(40);
+
+    const controlsBox = await btnSection.locator('.demo-controls').boundingBox();
+    const paneBox = await btnSection.locator('.demo-pane').boundingBox();
+    expect(controlsBox).not.toBeNull();
+    expect(paneBox).not.toBeNull();
+    expect(controlsBox!.x + controlsBox!.width).toBeLessThanOrEqual(paneBox!.x);
+
+    const stageBgs = await btnSection.evaluate((el) => ({
+      paneBg: getComputedStyle(el.querySelector('.demo-pane')!).backgroundColor,
+      stageBg: getComputedStyle(el.querySelector('.stage')!).backgroundColor,
+    }));
+    expect(stageBgs).toEqual({
+      paneBg: 'rgba(0, 0, 0, 0)',
+      stageBg: 'rgba(0, 0, 0, 0)',
+    });
+
+    const previewButtons = btnSection.locator('[data-preview-button]');
+    const buttonBoxes = await previewButtons.evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect().top),
+    );
+    expect(buttonBoxes).toHaveLength(4);
+    for (let i = 1; i < buttonBoxes.length; i += 1) {
+      expect(buttonBoxes[i]!).toBeGreaterThan(buttonBoxes[i - 1]!);
+    }
+
+    const stage = btnSection.locator('.stage');
+    const codePanel = btnSection.locator('.demo-code');
+    const toggleBtn = btnSection.locator('.code-toggle-btn');
+    const copyBtn = btnSection.locator('.copy-btn');
+
+    await expect(stage).toBeVisible();
+    await expect(codePanel).toBeHidden();
+    await expect(copyBtn).toBeHidden();
+    await expect(toggleBtn).toHaveText('HTML');
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+
+    const beforeToggleBox = await toggleBtn.boundingBox();
+    await toggleBtn.click();
+
+    await expect(stage).toBeHidden();
+    await expect(codePanel).toBeVisible();
+    await expect(page.locator('#code-button')).toContainText('<peg-button');
+    await expect(toggleBtn).toHaveText('Demo');
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    await expect(copyBtn).toBeVisible();
+
+    const afterToggleBox = await toggleBtn.boundingBox();
+    const copyBox = await copyBtn.boundingBox();
+    expect(
+      Math.abs(beforeToggleBox!.x + beforeToggleBox!.width - (afterToggleBox!.x + afterToggleBox!.width)),
+    ).toBeLessThan(2);
+    expect(Math.abs(beforeToggleBox!.y - afterToggleBox!.y)).toBeLessThan(2);
+    expect(copyBox!.y).toBeGreaterThanOrEqual(afterToggleBox!.y + afterToggleBox!.height);
+
+    await btnSection.getByRole('checkbox', { name: 'loading' }).click();
+    await expect(page.locator('#code-button')).toBeVisible();
+    await expect(page.locator('#code-button')).toContainText('loading');
+
+    await toggleBtn.click();
+    await expect(stage).toBeVisible();
+    await expect(codePanel).toBeHidden();
+    await expect(copyBtn).toBeHidden();
+    await expect(toggleBtn).toHaveText('HTML');
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+
+    const formBox = await page.locator('#combined-form').boundingBox();
+    const outputBox = await page.locator('.form-output-panel').boundingBox();
+    expect(formBox).not.toBeNull();
+    expect(outputBox).not.toBeNull();
+    expect(formBox!.x + formBox!.width).toBeLessThanOrEqual(outputBox!.x);
+  });
+
   test('submits and resets combined FormData JSON demo', async ({ page }) => {
     await page.goto(`${DOCS_URL}#demo`);
 
@@ -743,6 +826,22 @@ test.describe('Docs & Interactive Playground', () => {
       const demoResults = await new AxeBuilder({ page }).analyze();
       expect(demoResults.violations, `axe violations on Demo (${mode})`).toEqual([]);
 
+      await page.locator('#demo-button .code-toggle-btn').click();
+      await expect(page.locator('#panel-code-button')).toBeVisible();
+      await page.mouse.move(0, 0);
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const ctrl = document.querySelector('#demo-button .code-toggle-btn')?.shadowRoot?.querySelector('.control');
+            return ctrl ? ctrl.classList.contains('is-pressed') : false;
+          }),
+        )
+        .toBe(false);
+      const demoCodeResults = await new AxeBuilder({ page }).analyze();
+      expect(demoCodeResults.violations, `axe violations on Demo HTML view (${mode})`).toEqual([]);
+      await page.locator('#demo-button .code-toggle-btn').click();
+      await expect(page.locator('#demo-button .stage')).toBeVisible();
+
       await page.locator('#global-preset').getByRole('combobox').click();
       await expect(page.locator('#global-preset').getByRole('listbox')).toBeVisible();
       await expect
@@ -786,5 +885,20 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     const rtlDemoResults = await new AxeBuilder({ page }).analyze();
     expect(rtlDemoResults.violations, 'axe violations on Demo (rtl)').toEqual([]);
+
+    await page.locator('#demo-button .code-toggle-btn').click();
+    await expect(page.locator('#panel-code-button')).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const ctrl = document.querySelector('#demo-button .code-toggle-btn')?.shadowRoot?.querySelector('.control');
+          return ctrl ? ctrl.classList.contains('is-pressed') : false;
+        }),
+      )
+      .toBe(false);
+    const rtlDemoCodeResults = await new AxeBuilder({ page }).analyze();
+    expect(rtlDemoCodeResults.violations, 'axe violations on Demo HTML view (rtl)').toEqual([]);
+    await page.locator('#demo-button .code-toggle-btn').click();
   });
 });
