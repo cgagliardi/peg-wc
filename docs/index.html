@@ -540,6 +540,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                   <option value="25">25</option>
                 </peg-select>
               </div>
+              <peg-checkbox id="slider-opt-ticks">ticks</peg-checkbox>
               <peg-checkbox id="slider-opt-disabled">disabled</peg-checkbox>
             </div>
             <div class="code-block">
@@ -749,7 +750,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
             <h2><code>&lt;peg-slider&gt;</code> · <code>PegSlider</code></h2>
             <a class="api-link" href="#demo-slider">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/slider';</code> · Part: <code>control</code> · Events: <code>input</code>, <code>change</code>.</p>
+          <p class="muted">Import: <code>import 'peg-wc/slider';</code> · Parts: <code>track</code>, <code>thumb</code>, <code>control</code> · Events: <code>input</code>, <code>change</code>.</p>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
@@ -757,6 +758,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                 <tr><td><code>min</code> / <code>max</code></td><td><code>string</code></td><td><code>'0'</code> / <code>'100'</code></td><td>Must be finite numbers with <code>min &lt; max</code>.</td></tr>
                 <tr><td><code>step</code></td><td><code>string</code></td><td><code>'1'</code></td><td>Positive number or <code>'any'</code>.</td></tr>
                 <tr><td><code>value</code> / <code>valueAsNumber</code></td><td><code>string</code> / <code>number</code></td><td>midpoint</td><td>Clamped and snapped to <code>step</code>.</td></tr>
+                <tr><td><code>ticks</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Displays discrete step dots along the track (auto-hidden above 20 intervals).</td></tr>
                 <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
               </tbody>
             </table>

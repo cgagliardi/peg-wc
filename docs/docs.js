@@ -658,11 +658,13 @@ syncToggleDemo();
 const previewSlider = document.getElementById('preview-slider');
 const sliderReadout = document.getElementById('slider-readout');
 const sliderStep = document.getElementById('slider-opt-step');
+const sliderTicks = document.getElementById('slider-opt-ticks');
 const sliderDisabled = document.getElementById('slider-opt-disabled');
 
 function syncSliderDemo() {
   const step = sliderStep.value;
   previewSlider.setAttribute('step', step);
+  previewSlider.toggleAttribute('ticks', sliderTicks.checked);
   previewSlider.toggleAttribute('disabled', sliderDisabled.checked);
   sliderReadout.textContent = previewSlider.value;
 
@@ -672,12 +674,13 @@ function syncSliderDemo() {
     ['max', '100'],
     ['step', step],
     ['value', previewSlider.value],
+    ['ticks', sliderTicks.checked],
     ['disabled', sliderDisabled.checked],
   ]);
   setCode('code-slider', `<label for="volume">Volume</label>\n<peg-slider${attrs}></peg-slider>`);
 }
 
-for (const el of [sliderStep, sliderDisabled]) {
+for (const el of [sliderStep, sliderTicks, sliderDisabled]) {
   el.addEventListener('change', syncSliderDemo);
 }
 previewSlider.addEventListener('input', syncSliderDemo);
