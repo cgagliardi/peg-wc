@@ -8,7 +8,84 @@
 }
 
 .control {
+  flex: 1 1 auto;
   min-height: calc(2.25rem - 2px);
+}
+
+.field.has-start .control {
+  padding-inline-start: 0.4375rem;
+}
+
+.field.has-end .control {
+  padding-inline-end: 0.4375rem;
+}
+
+.adornment {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--peg-color-text-muted);
+  font-size: var(--peg-font-size);
+  line-height: 1;
+  user-select: none;
+}
+
+.adornment[hidden] {
+  display: none;
+}
+
+.adornment-start {
+  padding-inline-start: 0.625rem;
+}
+
+.adornment-end {
+  padding-inline-end: 0.625rem;
+}
+
+.adornment ::slotted(svg),
+.adornment ::slotted(img) {
+  display: block;
+  width: 1.125em;
+  height: 1.125em;
+  flex-shrink: 0;
+}
+
+.adornment ::slotted(button),
+.adornment ::slotted(a) {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: -0.25rem;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--peg-transition-duration) ease;
+}
+
+.adornment ::slotted(button:hover:not(:disabled)),
+.adornment ::slotted(a:hover) {
+  color: var(--peg-color-text);
+}
+
+.adornment ::slotted(button:focus-visible),
+.adornment ::slotted(a:focus-visible) {
+  outline: 2px solid var(--peg-color-focus);
+  outline-offset: 1px;
+}
+
+.adornment ::slotted(button:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .control::-webkit-search-cancel-button {

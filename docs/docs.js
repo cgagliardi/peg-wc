@@ -198,17 +198,54 @@ syncButtonDemo();
 // <peg-input> demo.
 const previewInput = document.getElementById('preview-input');
 const inputType = document.getElementById('input-opt-type');
+const inputIcon = document.getElementById('input-opt-icon');
+const inputIconStatus = document.getElementById('input-icon-status');
 const inputDisabled = document.getElementById('input-opt-disabled');
 const inputReadonly = document.getElementById('input-opt-readonly');
 const inputRequired = document.getElementById('input-opt-required');
 const inputTestInvalid = document.getElementById('input-opt-invalid');
 
+const SEARCH_START_MARKUP = '<img slot="start" src="/docs/search.svg" alt="">';
+const SEARCH_END_BUTTON_MARKUP =
+  '<button slot="end" type="button" aria-label="Search"><img src="/docs/search.svg" alt=""></button>';
+const CLEAR_END_BUTTON_MARKUP =
+  '<button slot="end" type="button" aria-label="Clear input"><img src="/docs/x.svg" alt=""></button>';
+
 function syncInputDemo() {
   const type = inputType.value;
+  const iconMode = inputIcon.value;
   previewInput.setAttribute('type', type);
   previewInput.toggleAttribute('disabled', inputDisabled.checked);
   previewInput.toggleAttribute('readonly', inputReadonly.checked);
   previewInput.toggleAttribute('required', inputRequired.checked);
+
+  if (iconMode === 'start') {
+    previewInput.innerHTML = SEARCH_START_MARKUP;
+  } else if (iconMode === 'end') {
+    previewInput.innerHTML = SEARCH_END_BUTTON_MARKUP;
+  } else if (iconMode === 'both') {
+    previewInput.innerHTML = `${SEARCH_START_MARKUP}${CLEAR_END_BUTTON_MARKUP}`;
+  } else {
+    previewInput.innerHTML = '';
+  }
+
+  const endBtn = previewInput.querySelector('button[slot="end"]');
+  if (endBtn) {
+    endBtn.addEventListener('click', () => {
+      if (iconMode === 'both') {
+        previewInput.value = '';
+        previewInput.focus();
+        inputIconStatus.textContent = 'Input cleared.';
+      } else {
+        const query = previewInput.value.trim();
+        inputIconStatus.textContent = query ? `Search clicked for "${query}".` : 'Search clicked.';
+      }
+      inputIconStatus.hidden = false;
+    });
+  } else {
+    inputIconStatus.textContent = '';
+    inputIconStatus.hidden = true;
+  }
 
   const attrs = formatAttrs([
     ['id', 'field'],
@@ -218,10 +255,20 @@ function syncInputDemo() {
     ['readonly', inputReadonly.checked],
     ['required', inputRequired.checked],
   ]);
-  setCode('code-input', `<label for="field">Field label</label>\n<peg-input${attrs}></peg-input>`);
+
+  let inner = '';
+  if (iconMode === 'start') {
+    inner = `\n  ${SEARCH_START_MARKUP}\n`;
+  } else if (iconMode === 'end') {
+    inner = `\n  ${SEARCH_END_BUTTON_MARKUP}\n`;
+  } else if (iconMode === 'both') {
+    inner = `\n  ${SEARCH_START_MARKUP}\n  ${CLEAR_END_BUTTON_MARKUP}\n`;
+  }
+
+  setCode('code-input', `<label for="field">Field label</label>\n<peg-input${attrs}>${inner}</peg-input>`);
 }
 
-for (const el of [inputType, inputDisabled, inputReadonly, inputRequired]) {
+for (const el of [inputType, inputIcon, inputDisabled, inputReadonly, inputRequired]) {
   el.addEventListener('change', syncInputDemo);
 }
 previewInput.addEventListener('input', () => {

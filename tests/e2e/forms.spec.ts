@@ -507,14 +507,140 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
     });
   });
 
+  test('supports start/end icons, clickable buttons, focus separation, RTL, disabled inert, and readonly', async ({ page, browserName }) => {
+    await page.goto(FIXTURE_URL);
+
+    // Track clicks on decorative SVG, trailing button, leading button, disabled/readonly buttons.
+    await page.evaluate(() => {
+      const win = window as unknown as { __clicks: string[] };
+      win.__clicks = [];
+      document.querySelector('#icon-input-search svg[slot="start"]')?.addEventListener('click', () => {
+        win.__clicks.push('start-svg');
+      });
+      document.querySelector('#icon-input-search button[slot="end"]')?.addEventListener('click', () => {
+        win.__clicks.push('end-btn');
+      });
+      document.querySelector('#icon-input-start-btn button[slot="start"]')?.addEventListener('click', () => {
+        win.__clicks.push('start-btn');
+      });
+      document.querySelector('#icon-input-disabled button[slot="end"]')?.addEventListener('click', () => {
+        win.__clicks.push('disabled-btn');
+      });
+      document.querySelector('#icon-input-readonly button[slot="end"]')?.addEventListener('click', () => {
+        win.__clicks.push('readonly-btn');
+      });
+    });
+
+    // Clicking decorative start SVG focuses #control AND fires its own click handler.
+    const startSvg = page.locator('#icon-input-search svg[slot="start"]');
+    await startSvg.click();
+    const controlFocusedAfterSvg = await page.evaluate(() => {
+      const root = document.getElementById('icon-input-search')?.shadowRoot;
+      return {
+        activeId: root?.activeElement?.id ?? '',
+        hasFocusedClass: root?.querySelector('.field')?.classList.contains('is-focused') ?? false,
+      };
+    });
+    expect(controlFocusedAfterSvg).toEqual({ activeId: 'control', hasFocusedClass: true });
+
+    // Clicking trailing button fires click handler, does NOT focus #control, and clears .is-focused.
+    const endBtn = page.locator('#icon-input-search button[slot="end"]');
+    const endSvgBox = await endBtn.locator('svg').boundingBox();
+    expect(endSvgBox).not.toBeNull();
+    expect(endSvgBox!.width).toBeGreaterThanOrEqual(12);
+    expect(Math.abs(endSvgBox!.width - endSvgBox!.height)).toBeLessThanOrEqual(1);
+
+    await endBtn.click();
+    const afterEndClick = await page.evaluate(() => {
+      const root = document.getElementById('icon-input-search')?.shadowRoot;
+      return {
+        controlFocused: root?.activeElement?.id === 'control',
+        hasFocusedClass: root?.querySelector('.field')?.classList.contains('is-focused') ?? false,
+      };
+    });
+    if (browserName === 'webkit') {
+      // macOS WebKit does not focus <button> on click; delegatesFocus keeps #control focused.
+      expect(afterEndClick.hasFocusedClass).toBe(afterEndClick.controlFocused);
+    } else {
+      expect(afterEndClick).toEqual({ controlFocused: false, hasFocusedClass: false });
+    }
+
+    // Tabbing from #control to trailing button removes .is-focused and focuses the button.
+    const searchInput = page.locator('#icon-input-search').getByRole('searchbox', { name: 'Search field' });
+    await searchInput.focus();
+    const whileControlFocused = await page.evaluate(
+      () => document.getElementById('icon-input-search')?.shadowRoot?.querySelector('.field')?.classList.contains('is-focused') ?? false,
+    );
+    expect(whileControlFocused).toBe(true);
+    // macOS WebKit skips <button> on plain Tab unless Option+Tab (Alt+Tab) is used.
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    const afterTab = await page.evaluate(() => ({
+      activeTag: document.activeElement?.tagName.toLowerCase() ?? '',
+      activeSlot: document.activeElement?.getAttribute('slot') ?? '',
+      hasFocusedClass: document.getElementById('icon-input-search')?.shadowRoot?.querySelector('.field')?.classList.contains('is-focused') ?? false,
+    }));
+    expect(afterTab).toEqual({ activeTag: 'button', activeSlot: 'end', hasFocusedClass: false });
+
+    // Leading <button slot="start">: both <label for> click and .focus() target #control without clicking button.
+    await page.locator('label[for="icon-input-start-btn"]').click();
+    const afterLabelClick = await page.evaluate(
+      () => document.getElementById('icon-input-start-btn')?.shadowRoot?.activeElement?.id === 'control',
+    );
+    expect(afterLabelClick).toBe(true);
+
+    await page.evaluate(() => {
+      (document.getElementById('icon-input-start-btn') as HTMLElement).focus();
+    });
+    const afterHostFocus = await page.evaluate(
+      () => document.getElementById('icon-input-start-btn')?.shadowRoot?.activeElement?.id === 'control',
+    );
+    expect(afterHostFocus).toBe(true);
+
+    // RTL places start to the right of control and end to the left.
+    const rtlBoxes = await page.evaluate(() => {
+      const root = document.getElementById('icon-input-rtl')?.shadowRoot;
+      const start = root?.querySelector('.adornment-start')?.getBoundingClientRect();
+      const control = root?.querySelector('.control')?.getBoundingClientRect();
+      const end = root?.querySelector('.adornment-end')?.getBoundingClientRect();
+      return {
+        startX: start?.x ?? 0,
+        controlX: control?.x ?? 0,
+        endX: end?.x ?? 0,
+      };
+    });
+    expect(rtlBoxes.startX).toBeGreaterThan(rtlBoxes.controlX);
+    expect(rtlBoxes.controlX).toBeGreaterThan(rtlBoxes.endX);
+
+    // Disabled input sets inert on adornments (button cannot be clicked or focused).
+    const disabledInert = await page.evaluate(() => {
+      const root = document.getElementById('icon-input-disabled')?.shadowRoot;
+      return {
+        startInert: (root?.querySelector('.adornment-start') as HTMLElement | null)?.inert ?? false,
+        endInert: (root?.querySelector('.adornment-end') as HTMLElement | null)?.inert ?? false,
+      };
+    });
+    expect(disabledInert).toEqual({ startInert: true, endInert: true });
+    await page.locator('#icon-input-disabled button[slot="end"]').click({ force: true });
+
+    // Readonly input keeps slotted button interactive.
+    await page.locator('#icon-input-readonly button[slot="end"]').click();
+
+    const clicks = await page.evaluate(
+      () => (window as unknown as { __clicks: string[] }).__clicks,
+    );
+    expect(clicks).toEqual(['start-svg', 'end-btn', 'readonly-btn']);
+  });
+
   test('hydrates Declarative Shadow DOM <peg-input> and <peg-select> without duplicating controls', async ({ page }) => {
     await page.goto(FIXTURE_URL);
     await expect(page.getByRole('textbox', { name: 'DSD Input' })).toHaveValue('dsd');
+    await expect(page.getByRole('textbox', { name: 'DSD Icon Input' })).toHaveValue('find');
     await expect(page.getByRole('combobox', { name: 'DSD Select' })).toContainText('Two');
 
     const state = await page.evaluate(() => {
       const inputRoot = document.getElementById('dsd-input')?.shadowRoot;
       const inputControl = inputRoot?.querySelector('[part="control"]');
+      const dsdIconRoot = document.getElementById('dsd-input-icon')?.shadowRoot;
       const selectRoot = document.getElementById('dsd-select')?.shadowRoot;
       const selectControl = selectRoot?.querySelector('[part="control"]');
       return {
@@ -522,6 +648,10 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
         hasField: Boolean(inputControl?.closest('.field')),
         hasRing: Boolean(inputRoot?.querySelector('.ring .ring-fill')),
         hasInner: Boolean(inputRoot?.querySelector('.inner')),
+        dsdIconControlCount: dsdIconRoot?.querySelectorAll('[part="control"]').length ?? 0,
+        dsdIconStartSlots: dsdIconRoot?.querySelectorAll('slot[name="start"]').length ?? 0,
+        dsdIconEndSlots: dsdIconRoot?.querySelectorAll('slot[name="end"]').length ?? 0,
+        dsdIconHasStart: dsdIconRoot?.querySelector('.field')?.classList.contains('has-start') ?? false,
         selectControlCount: selectRoot?.querySelectorAll('[part="control"]').length ?? 0,
         selectHasField: Boolean(selectControl?.closest('.field')),
         selectHasListbox: Boolean(selectRoot?.querySelector('[part="listbox"]')),
@@ -532,6 +662,10 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
       hasField: true,
       hasRing: true,
       hasInner: true,
+      dsdIconControlCount: 1,
+      dsdIconStartSlots: 1,
+      dsdIconEndSlots: 1,
+      dsdIconHasStart: true,
       selectControlCount: 1,
       selectHasField: true,
       selectHasListbox: true,

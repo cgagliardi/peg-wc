@@ -26,8 +26,17 @@ const OPTIONAL_ATTRS = [
   'step',
 ] as const;
 
+function hasSlottedContent(slot: HTMLSlotElement | null): boolean {
+  return (slot?.assignedNodes({ flatten: true }) ?? []).some(
+    (node) =>
+      node.nodeType === Node.ELEMENT_NODE ||
+      (node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim().length > 0),
+  );
+}
+
 /**
  * Form-associated single-line input limited to text and value entry types.
+ * Supports RTL-friendly `start` and `end` slots for decorative icons or clickable buttons.
  * Use `<peg-checkbox>`, `<peg-radio>`, `<peg-slider>`, or `<peg-button>` for other types.
  */
 export class PegInput extends PegTextFieldElement<HTMLInputElement> {
@@ -52,12 +61,18 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
   ] as const;
 
   readonly #root: ShadowRoot;
+  #field: HTMLDivElement | null = null;
   #control: HTMLInputElement | null = null;
+  #startWrapper: HTMLSpanElement | null = null;
+  #endWrapper: HTMLSpanElement | null = null;
+  #startSlot: HTMLSlotElement | null = null;
+  #endSlot: HTMLSlotElement | null = null;
   #dirty = false;
 
   constructor() {
     super();
     this.#root = this.attachShadowRoot([textFieldStyles, styles]);
+    this.addEventListener('click', this.#handleHostClick);
   }
 
   /** Input type. Defaults to `'text'`. */
@@ -251,6 +266,12 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
     }
   }
 
+  /** Syncs fieldset disabled state onto the input and adornment wrappers. */
+  override formDisabledCallback(disabled: boolean): void {
+    super.formDisabledCallback(disabled);
+    this.#syncAdornmentDisabled();
+  }
+
   protected override getFormControl(): FormControlElement | null {
     return this.#control;
   }
@@ -266,6 +287,49 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
     });
   }
 
+  #ensureAdornment(
+    field: HTMLDivElement,
+    control: HTMLInputElement,
+    position: 'start' | 'end',
+  ): { wrapper: HTMLSpanElement; slot: HTMLSlotElement } {
+    let slot = field.querySelector<HTMLSlotElement>(`slot[name="${position}"]`);
+    let wrapper =
+      slot?.parentElement instanceof HTMLSpanElement &&
+      slot.parentElement.classList.contains('adornment')
+        ? slot.parentElement
+        : field.querySelector<HTMLSpanElement>(`.adornment-${position}`);
+
+    if (!wrapper) {
+      wrapper = document.createElement('span');
+      wrapper.className = `adornment adornment-${position}`;
+      wrapper.setAttribute('part', position);
+      wrapper.hidden = true;
+    } else {
+      wrapper.classList.add('adornment', `adornment-${position}`);
+      if (!wrapper.hasAttribute('part')) {
+        wrapper.setAttribute('part', position);
+      }
+    }
+
+    if (!slot) {
+      slot = document.createElement('slot');
+      slot.name = position;
+    }
+    if (slot.parentElement !== wrapper) {
+      wrapper.append(slot);
+    }
+
+    if (position === 'start') {
+      if (wrapper.nextElementSibling !== control) {
+        control.before(wrapper);
+      }
+    } else if (control.nextElementSibling !== wrapper) {
+      control.after(wrapper);
+    }
+
+    return { wrapper, slot };
+  }
+
   #ensureControl(): HTMLInputElement {
     if (this.#control) {
       return this.#control;
@@ -277,13 +341,50 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
       control.className = 'control';
       control.setAttribute('part', 'control');
     }
-    this.bindFieldControl(this.#root, control);
+    const field = this.bindFieldControl(this.#root, control);
+    this.#field = field;
+
+    const start = this.#ensureAdornment(field, control, 'start');
+    const end = this.#ensureAdornment(field, control, 'end');
+    this.#startWrapper = start.wrapper;
+    this.#startSlot = start.slot;
+    this.#endWrapper = end.wrapper;
+    this.#endSlot = end.slot;
+
+    start.slot.addEventListener('slotchange', this.#handleSlotChange);
+    end.slot.addEventListener('slotchange', this.#handleSlotChange);
+
     control.addEventListener('input', this.#handleInput);
     control.addEventListener('change', this.#handleChange);
     control.addEventListener('blur', this.#handleBlur);
     control.addEventListener('keydown', this.#handleKeydown);
     this.#control = control;
+    this.#syncSlots();
     return control;
+  }
+
+  #syncSlots(): void {
+    const hasStart = hasSlottedContent(this.#startSlot);
+    const hasEnd = hasSlottedContent(this.#endSlot);
+    if (this.#startWrapper) {
+      this.#startWrapper.hidden = !hasStart;
+    }
+    if (this.#endWrapper) {
+      this.#endWrapper.hidden = !hasEnd;
+    }
+    this.#field?.classList.toggle('has-start', hasStart);
+    this.#field?.classList.toggle('has-end', hasEnd);
+    this.#syncAdornmentDisabled();
+  }
+
+  #syncAdornmentDisabled(): void {
+    const disabled = this.isEffectivelyDisabled();
+    if (this.#startWrapper) {
+      this.#startWrapper.inert = disabled;
+    }
+    if (this.#endWrapper) {
+      this.#endWrapper.inert = disabled;
+    }
   }
 
   #syncControl(control: HTMLInputElement): void {
@@ -292,6 +393,7 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
     control.readOnly = this.readOnly;
     control.required = this.required;
     this.syncFieldState(this.readOnly);
+    this.#syncAdornmentDisabled();
 
     for (const attr of OPTIONAL_ATTRS) {
       this.syncOptionalAttr(control, attr, this.getAttribute(attr));
@@ -301,6 +403,24 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
       control.value = this.defaultValue;
     }
   }
+
+  #handleSlotChange = (): void => {
+    this.#syncSlots();
+  };
+
+  #handleHostClick = (event: MouseEvent): void => {
+    if (
+      event.defaultPrevented ||
+      this.isEffectivelyDisabled() ||
+      !this.#control ||
+      this.isInteractiveEvent(event)
+    ) {
+      return;
+    }
+    if (!event.composedPath().includes(this.#control)) {
+      this.#control.focus();
+    }
+  };
 
   #handleInput = (): void => {
     if (!this.#control) {

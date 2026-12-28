@@ -43,3 +43,11 @@ peg-textarea:not(:defined) {
   display: inline-block;
   vertical-align: top;
 }
+
+/* Size icons nested inside slotted <peg-input> action buttons/links (::slotted cannot match descendants). */
+peg-input > :is(button, a):is([slot='start'], [slot='end']) > :is(svg, img) {
+  display: block;
+  width: 1.125em;
+  height: 1.125em;
+  flex-shrink: 0;
+}

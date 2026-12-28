@@ -273,9 +273,23 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#code-button')).toContainText('href="https://example.com"');
     await expect(page.locator('#code-button')).not.toContainText('disabled');
 
+    const inputCard = page.locator('#demo-input');
+    await chooseSelectOption(inputCard.locator('#input-opt-icon'), 'end (clickable)');
+    await expect(page.locator('#code-input')).toContainText('slot="end"');
+    await expect(page.locator('#code-input')).toContainText('src="/docs/search.svg"');
+    const searchBtn = inputCard.getByRole('button', { name: 'Search' });
+    const searchImgBox = await searchBtn.locator('img').boundingBox();
+    expect(searchImgBox).not.toBeNull();
+    expect(searchImgBox!.width).toBeGreaterThanOrEqual(12);
+    expect(Math.abs(searchImgBox!.width - searchImgBox!.height)).toBeLessThanOrEqual(1);
+    await searchBtn.click();
+    await expect(page.locator('#input-icon-status')).toContainText('Search clicked.');
+
     await page.locator('#nav-api').click();
     await expect(page.locator('#api-button')).toContainText('loading');
     await expect(page.locator('#api-button').getByRole('heading', { name: 'Accessibility' })).toBeVisible();
+    await expect(page.locator('#api-input')).toContainText('slot="start"');
+    await expect(page.locator('#api-input')).toContainText('slot="end"');
 
     await page.locator('#nav-demo').click();
     const selectCard = page.locator('#demo-select');

@@ -185,6 +185,7 @@ import 'peg-wc/button';</code></pre>
               <div class="stage-col">
                 <label for="preview-input">Field label</label>
                 <peg-input id="preview-input" placeholder="Click anywhere or Tab in..."></peg-input>
+                <p id="input-icon-status" class="muted" role="status" hidden></p>
               </div>
             </div>
             <div class="controls-bar">
@@ -198,6 +199,15 @@ import 'peg-wc/button';</code></pre>
                   <option value="number">number</option>
                   <option value="url">url</option>
                   <option value="date">date</option>
+                </peg-select>
+              </div>
+              <div class="inline-field">
+                <label for="input-opt-icon">icon</label>
+                <peg-select id="input-opt-icon" value="none">
+                  <option value="none">none</option>
+                  <option value="start">start</option>
+                  <option value="end">end (clickable)</option>
+                  <option value="both">both</option>
                 </peg-select>
               </div>
               <peg-checkbox id="input-opt-disabled">disabled</peg-checkbox>
@@ -481,7 +491,7 @@ import 'peg-wc/button';</code></pre>
             <h2><code>&lt;peg-input&gt;</code> · <code>PegInput</code></h2>
             <a class="api-link" href="#demo-input">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/input';</code> (also registers <code>&lt;peg-textarea&gt;</code>) · Parts: <code>field</code>, <code>control</code> · Events: <code>input</code>, <code>change</code> · Methods: <code>select()</code>, <code>setSelectionRange()</code>, <code>checkValidity()</code>, <code>reportValidity()</code>, <code>setCustomValidity()</code>.</p>
+          <p class="muted">Import: <code>import 'peg-wc/input';</code> (also registers <code>&lt;peg-textarea&gt;</code>) · Parts: <code>field</code>, <code>control</code>, <code>start</code>, <code>end</code> · Slots: <code>start</code>, <code>end</code> (RTL-friendly logical slots for icons or clickable <code>&lt;button&gt;</code> elements) · Events: <code>input</code>, <code>change</code> · Methods: <code>select()</code>, <code>setSelectionRange()</code>, <code>checkValidity()</code>, <code>reportValidity()</code>, <code>setCustomValidity()</code>.</p>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Attribute / Property</th><th>Type</th><th>Notes</th></tr></thead>
@@ -496,6 +506,8 @@ import 'peg-wc/button';</code></pre>
           </div>
           <h3>Validation Rules</h3>
           <p class="muted">Throws on unsupported <code>type</code> (pointing to <code>&lt;peg-checkbox&gt;</code>, <code>&lt;peg-radio&gt;</code>, <code>&lt;peg-slider&gt;</code>, or <code>&lt;peg-button&gt;</code>), negative/non-integer lengths, <code>minlength &gt; maxlength</code>, numeric <code>min &gt; max</code>, or non-positive <code>step</code>.</p>
+          <h3>Icons &amp; Accessibility</h3>
+          <p class="muted">Use <code>slot="start"</code> and <code>slot="end"</code> for RTL-friendly inline-start and inline-end adornments. Mark decorative icons with <code>aria-hidden="true"</code> (clicking them focuses the input). For clickable icons, slot a native <code>&lt;button type="button" aria-label="..."&gt;</code> so keyboard navigation, screen-reader roles, localized labels, and optional <code>type="submit"</code> form submission work natively; buttons appear as minimal bare icons at rest and automatically become <code>inert</code> when <code>&lt;peg-input disabled&gt;</code> is set.</p>
         </article>
 
         <article id="api-textarea" class="api-section">
