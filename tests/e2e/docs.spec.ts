@@ -68,7 +68,7 @@ test.describe('Docs & Interactive Playground', () => {
 
     // Install tabs: click and keyboard (LTR + RTL), plus syntax highlighting spans.
     const htmlTab = page.locator('#view-home').getByRole('tab', { name: 'Plain HTML' });
-    const npmTab = page.locator('#view-home').getByRole('tab', { name: 'npm / TypeScript' });
+    const npmTab = page.locator('#view-home').getByRole('tab', { name: 'npm / SCSS / TypeScript' });
     const htmlPanel = page.locator('#panel-install-html');
     const npmPanel = page.locator('#panel-install-npm');
 
@@ -846,7 +846,7 @@ test.describe('Docs & Interactive Playground', () => {
     const firstSectionId = await page.locator('#view-api .api-section').first().getAttribute('id');
     expect(firstSectionId).toBe('api-install');
     await expect(page.locator('#api-install').getByRole('tab', { name: 'Plain HTML' })).toBeVisible();
-    await expect(page.locator('#api-install').getByRole('tab', { name: 'npm / TypeScript' })).toBeVisible();
+    await expect(page.locator('#api-install').getByRole('tab', { name: 'npm / SCSS / TypeScript' })).toBeVisible();
 
     const components = ['button', 'input', 'textarea', 'select', 'checkbox', 'radio', 'toggle', 'slider'];
     for (const name of components) {
@@ -915,7 +915,7 @@ test.describe('Docs & Interactive Playground', () => {
     await page.goto(DOCS_URL);
     const themeBtn = page.locator('#global-theme');
     const htmlTab = page.locator('#view-home').getByRole('tab', { name: 'Plain HTML' });
-    const npmTab = page.locator('#view-home').getByRole('tab', { name: 'npm / TypeScript' });
+    const npmTab = page.locator('#view-home').getByRole('tab', { name: 'npm / SCSS / TypeScript' });
 
     for (const mode of ['light', 'dark'] as const) {
       const currentMode = await page.locator('html').getAttribute('data-peg-theme');
