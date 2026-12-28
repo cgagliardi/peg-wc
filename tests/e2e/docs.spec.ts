@@ -322,6 +322,18 @@ test.describe('Docs & Interactive Playground', () => {
       () => document.getElementById('preview-radio-1')?.shadowRoot?.querySelector('.control')?.classList.contains('is-invalid') ?? false,
     );
     expect(radioCleared).toBe(false);
+
+    const toggleCard = page.locator('#demo-toggle');
+    await toggleCard.getByRole('button', { name: 'Test invalid' }).click();
+    const toggleIsInvalid = await page.evaluate(
+      () => document.getElementById('preview-toggle')?.shadowRoot?.querySelector('.control')?.classList.contains('is-invalid') ?? false,
+    );
+    expect(toggleIsInvalid).toBe(true);
+    await toggleCard.getByRole('switch', { name: 'Email notifications' }).click();
+    const toggleCleared = await page.evaluate(
+      () => document.getElementById('preview-toggle')?.shadowRoot?.querySelector('.control')?.classList.contains('is-invalid') ?? false,
+    );
+    expect(toggleCleared).toBe(false);
   });
 
   test('submits and resets combined FormData JSON demo', async ({ page }) => {

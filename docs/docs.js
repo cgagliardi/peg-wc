@@ -476,24 +476,35 @@ syncRadioDemo();
 const previewToggle = document.getElementById('preview-toggle');
 const toggleChecked = document.getElementById('toggle-opt-checked');
 const toggleDisabled = document.getElementById('toggle-opt-disabled');
+const toggleRequired = document.getElementById('toggle-opt-required');
+const toggleTestInvalid = document.getElementById('toggle-opt-invalid');
 
 function syncToggleDemo() {
   previewToggle.checked = toggleChecked.checked;
   previewToggle.toggleAttribute('disabled', toggleDisabled.checked);
+  previewToggle.toggleAttribute('required', toggleRequired.checked);
 
   const attrs = formatAttrs([
     ['checked', toggleChecked.checked],
     ['disabled', toggleDisabled.checked],
+    ['required', toggleRequired.checked],
   ]);
   setCode('code-toggle', `<peg-toggle${attrs}>Email notifications</peg-toggle>`);
 }
 
-for (const el of [toggleChecked, toggleDisabled]) {
+for (const el of [toggleChecked, toggleDisabled, toggleRequired]) {
   el.addEventListener('change', syncToggleDemo);
 }
 previewToggle.addEventListener('change', () => {
+  previewToggle.setCustomValidity('');
   toggleChecked.checked = previewToggle.checked;
   syncToggleDemo();
+});
+toggleTestInvalid.addEventListener('click', () => {
+  if (!previewToggle.disabled) {
+    previewToggle.setCustomValidity('Please enable notifications');
+    previewToggle.dispatchEvent(new Event('invalid'));
+  }
 });
 syncToggleDemo();
 

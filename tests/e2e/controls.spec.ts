@@ -372,16 +372,58 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
     expect(switchState.iy).not.toBe('');
   });
 
-  test('upgrades Declarative Shadow DOM checkbox and radio without duplicating control', async ({ page }) => {
+  test('renders toggle glide/flood layers and triggers glide only on dynamic toggle', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    // Default toggle has .hit/.track[part="track"]/.fill/.thumb[part="thumb"] and no idle animation.
+    const defaultMeta = await page.evaluate(() => {
+      const root = document.getElementById('notify')?.shadowRoot;
+      const extThumb = document.getElementById('ext-toggle')?.shadowRoot?.querySelector('.thumb');
+      return {
+        hasHit: Boolean(root?.querySelector('.hit')),
+        hasTrack: Boolean(root?.querySelector('.track[part="track"]')),
+        hasFill: Boolean(root?.querySelector('.fill')),
+        hasThumb: Boolean(root?.querySelector('.thumb[part="thumb"]')),
+        idleGliding: root?.querySelector('.thumb')?.classList.contains('is-gliding') ?? false,
+        extIdleGliding: extThumb?.classList.contains('is-gliding') ?? false,
+      };
+    });
+    expect(defaultMeta).toEqual({
+      hasHit: true,
+      hasTrack: true,
+      hasFill: true,
+      hasThumb: true,
+      idleGliding: false,
+      extIdleGliding: false,
+    });
+
+    await page.getByRole('switch', { name: 'Enable notifications' }).click();
+    const glidingAfterClick = await page.evaluate(
+      () => document.getElementById('notify')?.shadowRoot?.querySelector('.thumb')?.classList.contains('is-gliding') ?? false,
+    );
+    expect(glidingAfterClick).toBe(true);
+
+    // Form reset restores defaults without firing glide animations.
+    await page.getByRole('button', { name: 'Reset' }).click();
+    const glidingAfterReset = await page.evaluate(() => ({
+      notify: document.getElementById('notify')?.shadowRoot?.querySelector('.thumb')?.classList.contains('is-gliding') ?? false,
+      ext: document.getElementById('ext-toggle')?.shadowRoot?.querySelector('.thumb')?.classList.contains('is-gliding') ?? false,
+    }));
+    expect(glidingAfterReset).toEqual({ notify: false, ext: false });
+  });
+
+  test('upgrades Declarative Shadow DOM checkbox, radio, and toggle without duplicating control', async ({ page }) => {
     await page.goto(FIXTURE_URL);
     const meta = await page.evaluate(() => {
       const tpl = document.createElement('template');
       tpl.innerHTML =
         '<peg-checkbox id="dsd-cb"><template shadowrootmode="open"><label class="wrapper"><input part="control" class="control" type="checkbox"><span class="label" part="label"><slot></slot></span></label></template>DSD Check</peg-checkbox>' +
-        '<peg-radio id="dsd-rb" name="dsd-plan" value="a"><template shadowrootmode="open"><label class="wrapper"><input part="control" class="control" type="radio"><span class="label" part="label"><slot></slot></span></label></template>DSD Radio</peg-radio>';
+        '<peg-radio id="dsd-rb" name="dsd-plan" value="a"><template shadowrootmode="open"><label class="wrapper"><input part="control" class="control" type="radio"><span class="label" part="label"><slot></slot></span></label></template>DSD Radio</peg-radio>' +
+        '<peg-toggle id="dsd-tg"><template shadowrootmode="open"><label class="wrapper"><input part="control" class="control" type="checkbox" role="switch"><span class="label" part="label"><slot></slot></span></label></template>DSD Toggle</peg-toggle>';
       document.getElementById('dynamic-mount')!.appendChild(tpl.content.cloneNode(true));
       const cbRoot = document.getElementById('dsd-cb')?.shadowRoot;
       const rbRoot = document.getElementById('dsd-rb')?.shadowRoot;
+      const tgRoot = document.getElementById('dsd-tg')?.shadowRoot;
       return {
         cbControls: cbRoot?.querySelectorAll('[part="control"]').length ?? 0,
         cbHasHit: Boolean(cbRoot?.querySelector('.hit')),
@@ -392,6 +434,11 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
         rbHasCircle: Boolean(rbRoot?.querySelector('.circle[part="circle"]')),
         rbHasFill: Boolean(rbRoot?.querySelector('.fill')),
         rbHasDot: Boolean(rbRoot?.querySelector('.dot')),
+        tgControls: tgRoot?.querySelectorAll('[part="control"]').length ?? 0,
+        tgHasHit: Boolean(tgRoot?.querySelector('.hit')),
+        tgHasTrack: Boolean(tgRoot?.querySelector('.track[part="track"]')),
+        tgHasFill: Boolean(tgRoot?.querySelector('.fill')),
+        tgHasThumb: Boolean(tgRoot?.querySelector('.thumb[part="thumb"]')),
       };
     });
     expect(meta).toEqual({
@@ -404,10 +451,15 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
       rbHasCircle: true,
       rbHasFill: true,
       rbHasDot: true,
+      tgControls: 1,
+      tgHasHit: true,
+      tgHasTrack: true,
+      tgHasFill: true,
+      tgHasThumb: true,
     });
   });
 
-  test('marks invalid required checkbox and radio group and triggers bump animation', async ({ page }) => {
+  test('marks invalid required checkbox, radio group, and toggle and triggers bump animation', async ({ page }) => {
     await page.goto(FIXTURE_URL);
     await page.getByRole('button', { name: 'Submit' }).click();
 
@@ -449,6 +501,26 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
       pro: { isInvalid: false, ariaInvalid: null, isBumping: false },
       team: { isInvalid: true, ariaInvalid: 'true', isBumping: true },
     });
+
+    const toggleInvalid = await page.evaluate(() => {
+      const mount = document.getElementById('dynamic-mount')!;
+      const form = document.createElement('form');
+      const toggle = document.createElement('peg-toggle');
+      toggle.setAttribute('required', '');
+      toggle.textContent = 'Accept alerts';
+      form.appendChild(toggle);
+      mount.appendChild(form);
+      form.requestSubmit();
+      const root = toggle.shadowRoot;
+      const control = root?.querySelector('.control');
+      const track = root?.querySelector('.track');
+      return {
+        isInvalid: control?.classList.contains('is-invalid') ?? false,
+        ariaInvalid: control?.getAttribute('aria-invalid') ?? null,
+        isBumping: track?.classList.contains('is-bumping') ?? false,
+      };
+    });
+    expect(toggleInvalid).toEqual({ isInvalid: true, ariaInvalid: 'true', isBumping: true });
   });
 
   test('respects prefers-reduced-motion: reduce', async ({ page }) => {
@@ -471,6 +543,11 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
         const el = rbRoot?.querySelector(selector);
         values.push(el ? getComputedStyle(el).transitionDuration : null);
       }
+      const tgRoot = document.getElementById('notify')?.shadowRoot;
+      for (const selector of ['.track', '.fill', '.thumb']) {
+        const el = tgRoot?.querySelector(selector);
+        values.push(el ? getComputedStyle(el).transitionDuration : null);
+      }
       return values;
     });
     expect(
@@ -478,6 +555,12 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
         (value) => value !== null && value.split(',').every((part) => part.trim() === '0s'),
       ),
     ).toBe(true);
+
+    await page.getByRole('switch', { name: 'Enable notifications' }).click();
+    const reducedToggle = await page.evaluate(
+      () => document.getElementById('notify')?.shadowRoot?.querySelector('.thumb')?.classList.contains('is-gliding') ?? false,
+    );
+    expect(reducedToggle).toBe(false);
 
     await page.getByRole('checkbox', { name: 'Celebrate' }).click();
     const reducedBurst = await page.evaluate(() => {
@@ -534,8 +617,8 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
 
     const readToggleThumb = () =>
       page.evaluate(() => {
-        const control = document.getElementById('notify')!.shadowRoot!.querySelector('.control')!;
-        const style = getComputedStyle(control, '::after');
+        const thumb = document.getElementById('notify')!.shadowRoot!.querySelector('.thumb')!;
+        const style = getComputedStyle(thumb);
         return {
           left: Number.parseFloat(style.left),
           right: Number.parseFloat(style.right),
