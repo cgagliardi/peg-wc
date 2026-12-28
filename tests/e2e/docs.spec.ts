@@ -499,30 +499,66 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#api-side-nav')).toBeHidden();
     await expect(demoNav.locator('a')).toHaveCount(9);
 
+    const demoIndicator = demoNav.locator('.side-nav-indicator');
+    await expect(demoNav.locator('a[href="#demo-button"]')).toHaveAttribute('aria-current', 'true');
+    await expect(demoIndicator).toHaveClass(/is-visible/);
+    const indicatorTransition = await demoIndicator.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        timing: style.transitionTimingFunction,
+        duration: style.transitionDuration,
+        opacity: style.opacity,
+      };
+    });
+    expect(indicatorTransition.opacity).toBe('1');
+    expect(indicatorTransition.timing).toContain('cubic-bezier(0.2, 0.85, 0.25, 1)');
+    expect(parseFloat(indicatorTransition.duration)).toBeGreaterThan(0);
+
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const ind = document.querySelector('#demo-side-nav .side-nav-indicator')!.getBoundingClientRect();
+          const link = document.querySelector('#demo-side-nav a[href="#demo-button"]')!.getBoundingClientRect();
+          return Math.max(Math.abs(ind.top - link.top), Math.abs(ind.height - link.height));
+        }),
+      )
+      .toBeLessThanOrEqual(1.5);
+
     const demoLtrBoxes = await page.evaluate(() => ({
       nav: document.getElementById('demo-side-nav')!.getBoundingClientRect(),
       card: document.getElementById('demo-button')!.getBoundingClientRect(),
     }));
     expect(demoLtrBoxes.nav.right).toBeLessThanOrEqual(demoLtrBoxes.card.left);
 
-    // RTL flips the sidebar to the right (inline-start).
+    // RTL flips the sidebar and its indicator to the right (inline-start).
     await page.getByRole('switch', { name: 'RTL' }).click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     const demoRtlBoxes = await page.evaluate(() => ({
       nav: document.getElementById('demo-side-nav')!.getBoundingClientRect(),
       card: document.getElementById('demo-button')!.getBoundingClientRect(),
+      indicator: document.querySelector('#demo-side-nav .side-nav-indicator')!.getBoundingClientRect(),
     }));
     expect(demoRtlBoxes.nav.left).toBeGreaterThanOrEqual(demoRtlBoxes.card.right);
+    expect(Math.abs(demoRtlBoxes.indicator.right - demoRtlBoxes.nav.right)).toBeLessThanOrEqual(1.5);
     await page.getByRole('switch', { name: 'RTL' }).click();
     await expect(page.locator('html')).not.toHaveAttribute('dir');
 
-    // Clicking a sidebar link jumps and marks aria-current + bold active style.
+    // Clicking a sidebar link jumps, marks aria-current + bold active style, and glides indicator down.
     const formNavLink = demoNav.locator('a[href="#demo-form"]');
     await formNavLink.click();
     await expect(page).toHaveURL(/#demo-form$/);
     await expect(formNavLink).toHaveAttribute('aria-current', 'true');
     const formLinkWeight = await formNavLink.evaluate((el) => Number(getComputedStyle(el).fontWeight));
     expect(formLinkWeight).toBeGreaterThanOrEqual(600);
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const ind = document.querySelector('#demo-side-nav .side-nav-indicator')!.getBoundingClientRect();
+          const link = document.querySelector('#demo-side-nav a[href="#demo-form"]')!.getBoundingClientRect();
+          return Math.max(Math.abs(ind.top - link.top), Math.abs(ind.height - link.height));
+        }),
+      )
+      .toBeLessThanOrEqual(1.5);
     const formTop = await page.evaluate(() => {
       const topbar = document.querySelector('.topbar')!.getBoundingClientRect();
       const card = document.getElementById('demo-form')!.getBoundingClientRect();
@@ -530,9 +566,24 @@ test.describe('Docs & Interactive Playground', () => {
     });
     expect(formTop.cardTop).toBeGreaterThanOrEqual(formTop.topbarBottom - 2);
 
-    // Scrolling back to top updates the active link back to #demo-button.
+    // Scrolling back to top updates the active link and glides indicator back to #demo-button.
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(demoNav.locator('a[href="#demo-button"]')).toHaveAttribute('aria-current', 'true');
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const ind = document.querySelector('#demo-side-nav .side-nav-indicator')!.getBoundingClientRect();
+          const link = document.querySelector('#demo-side-nav a[href="#demo-button"]')!.getBoundingClientRect();
+          return Math.max(Math.abs(ind.top - link.top), Math.abs(ind.height - link.height));
+        }),
+      )
+      .toBeLessThanOrEqual(1.5);
+
+    // Reduced motion disables the indicator transition.
+    await page.evaluate(() => document.documentElement.setAttribute('data-peg-reduced-motion', ''));
+    const reducedDuration = await demoIndicator.evaluate((el) => getComputedStyle(el).transitionDuration);
+    expect(parseFloat(reducedDuration)).toBe(0);
+    await page.evaluate(() => document.documentElement.removeAttribute('data-peg-reduced-motion'));
 
     // API view replaces top .api-jump bar with left sidebar containing all 11 links.
     await page.locator('#nav-api').click();
@@ -541,6 +592,16 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#demo-side-nav')).toBeHidden();
     await expect(page.locator('.api-jump')).toHaveCount(0);
     await expect(apiNav.locator('a')).toHaveCount(11);
+    await expect(apiNav.locator('a[href="#api-button"]')).toHaveAttribute('aria-current', 'true');
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const ind = document.querySelector('#api-side-nav .side-nav-indicator')!.getBoundingClientRect();
+          const link = document.querySelector('#api-side-nav a[href="#api-button"]')!.getBoundingClientRect();
+          return Math.max(Math.abs(ind.top - link.top), Math.abs(ind.height - link.height));
+        }),
+      )
+      .toBeLessThanOrEqual(1.5);
 
     const apiLtrBoxes = await page.evaluate(() => ({
       nav: document.getElementById('api-side-nav')!.getBoundingClientRect(),
@@ -552,6 +613,15 @@ test.describe('Docs & Interactive Playground', () => {
     await sassNavLink.click();
     await expect(page).toHaveURL(/#api-sass$/);
     await expect(sassNavLink).toHaveAttribute('aria-current', 'true');
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const ind = document.querySelector('#api-side-nav .side-nav-indicator')!.getBoundingClientRect();
+          const link = document.querySelector('#api-side-nav a[href="#api-sass"]')!.getBoundingClientRect();
+          return Math.max(Math.abs(ind.top - link.top), Math.abs(ind.height - link.height));
+        }),
+      )
+      .toBeLessThanOrEqual(1.5);
 
     // Narrow and mobile viewports omit both sidebars with zero horizontal overflow.
     for (const viewport of [
