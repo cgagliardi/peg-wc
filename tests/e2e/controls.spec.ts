@@ -310,39 +310,145 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
     expect(afterReset).toEqual({ preCheck: false, cbCheck: false, cbIndet: false });
   });
 
-  test('upgrades Declarative Shadow DOM checkbox without duplicating control', async ({ page }) => {
+  test('renders seated 3D peg radio layers and triggers centered/directional impulse', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    // Default radio has .hit/.circle[part="circle"]/.fill/.dot layers with no idle animation.
+    const defaultMeta = await page.evaluate(() => {
+      const root = document.getElementById('plan-free')?.shadowRoot;
+      const dot = root?.querySelector('.dot');
+      return {
+        hasHit: Boolean(root?.querySelector('.hit')),
+        hasCircle: Boolean(root?.querySelector('.circle[part="circle"]')),
+        hasFill: Boolean(root?.querySelector('.fill')),
+        hasDot: Boolean(dot),
+        entering: dot?.classList.contains('is-entering') ?? false,
+        enteringCenter: dot?.classList.contains('is-entering-center') ?? false,
+        leaving: dot?.classList.contains('is-leaving') ?? false,
+      };
+    });
+    expect(defaultMeta).toEqual({
+      hasHit: true,
+      hasCircle: true,
+      hasFill: true,
+      hasDot: true,
+      entering: false,
+      enteringCenter: false,
+      leaving: false,
+    });
+
+    // Checking into an empty group triggers Option C's centered seated rise.
+    await page.getByRole('radio', { name: 'Free' }).click();
+    const firstCheck = await page.evaluate(() => {
+      const dot = document.getElementById('plan-free')?.shadowRoot?.querySelector('.dot');
+      return {
+        enteringCenter: dot?.classList.contains('is-entering-center') ?? false,
+        entering: dot?.classList.contains('is-entering') ?? false,
+      };
+    });
+    expect(firstCheck).toEqual({ enteringCenter: true, entering: false });
+
+    // Switching siblings triggers directional .is-leaving + .is-entering with vector custom properties.
+    await page.getByRole('radio', { name: 'Team' }).click();
+    const switchState = await page.evaluate(() => {
+      const freeRoot = document.getElementById('plan-free')?.shadowRoot;
+      const teamRoot = document.getElementById('plan-team')?.shadowRoot;
+      const freeCircle = freeRoot?.querySelector<HTMLElement>('.circle');
+      const teamCircle = teamRoot?.querySelector<HTMLElement>('.circle');
+      return {
+        freeLeaving: freeRoot?.querySelector('.dot')?.classList.contains('is-leaving') ?? false,
+        teamEntering: teamRoot?.querySelector('.dot')?.classList.contains('is-entering') ?? false,
+        ox: freeCircle?.style.getPropertyValue('--_ox') ?? '',
+        oy: freeCircle?.style.getPropertyValue('--_oy') ?? '',
+        ix: teamCircle?.style.getPropertyValue('--_ix') ?? '',
+        iy: teamCircle?.style.getPropertyValue('--_iy') ?? '',
+      };
+    });
+    expect(switchState.freeLeaving).toBe(true);
+    expect(switchState.teamEntering).toBe(true);
+    expect(switchState.ox).not.toBe('');
+    expect(switchState.oy).not.toBe('');
+    expect(switchState.ix).not.toBe('');
+    expect(switchState.iy).not.toBe('');
+  });
+
+  test('upgrades Declarative Shadow DOM checkbox and radio without duplicating control', async ({ page }) => {
     await page.goto(FIXTURE_URL);
     const meta = await page.evaluate(() => {
       const tpl = document.createElement('template');
       tpl.innerHTML =
-        '<peg-checkbox id="dsd-cb"><template shadowrootmode="open"><label class="wrapper"><input part="control" class="control" type="checkbox"><span class="label" part="label"><slot></slot></span></label></template>DSD Check</peg-checkbox>';
+        '<peg-checkbox id="dsd-cb"><template shadowrootmode="open"><label class="wrapper"><input part="control" class="control" type="checkbox"><span class="label" part="label"><slot></slot></span></label></template>DSD Check</peg-checkbox>' +
+        '<peg-radio id="dsd-rb" name="dsd-plan" value="a"><template shadowrootmode="open"><label class="wrapper"><input part="control" class="control" type="radio"><span class="label" part="label"><slot></slot></span></label></template>DSD Radio</peg-radio>';
       document.getElementById('dynamic-mount')!.appendChild(tpl.content.cloneNode(true));
-      const root = document.getElementById('dsd-cb')?.shadowRoot;
+      const cbRoot = document.getElementById('dsd-cb')?.shadowRoot;
+      const rbRoot = document.getElementById('dsd-rb')?.shadowRoot;
       return {
-        controls: root?.querySelectorAll('[part="control"]').length ?? 0,
-        hasHit: Boolean(root?.querySelector('.hit')),
-        hasBox: Boolean(root?.querySelector('.box[part="box"]')),
-        hasMark: Boolean(root?.querySelector('.mark')),
+        cbControls: cbRoot?.querySelectorAll('[part="control"]').length ?? 0,
+        cbHasHit: Boolean(cbRoot?.querySelector('.hit')),
+        cbHasBox: Boolean(cbRoot?.querySelector('.box[part="box"]')),
+        cbHasMark: Boolean(cbRoot?.querySelector('.mark')),
+        rbControls: rbRoot?.querySelectorAll('[part="control"]').length ?? 0,
+        rbHasHit: Boolean(rbRoot?.querySelector('.hit')),
+        rbHasCircle: Boolean(rbRoot?.querySelector('.circle[part="circle"]')),
+        rbHasFill: Boolean(rbRoot?.querySelector('.fill')),
+        rbHasDot: Boolean(rbRoot?.querySelector('.dot')),
       };
     });
-    expect(meta).toEqual({ controls: 1, hasHit: true, hasBox: true, hasMark: true });
+    expect(meta).toEqual({
+      cbControls: 1,
+      cbHasHit: true,
+      cbHasBox: true,
+      cbHasMark: true,
+      rbControls: 1,
+      rbHasHit: true,
+      rbHasCircle: true,
+      rbHasFill: true,
+      rbHasDot: true,
+    });
   });
 
-  test('marks invalid required checkbox and triggers bump animation', async ({ page }) => {
+  test('marks invalid required checkbox and radio group and triggers bump animation', async ({ page }) => {
     await page.goto(FIXTURE_URL);
     await page.getByRole('button', { name: 'Submit' }).click();
 
     const invalidState = await page.evaluate(() => {
-      const root = document.getElementById('terms')?.shadowRoot;
-      const control = root?.querySelector('.control');
-      const box = root?.querySelector('.box');
+      const cbRoot = document.getElementById('terms')?.shadowRoot;
+      const cbControl = cbRoot?.querySelector('.control');
+      const cbBox = cbRoot?.querySelector('.box');
       return {
-        isInvalid: control?.classList.contains('is-invalid') ?? false,
-        ariaInvalid: control?.getAttribute('aria-invalid') ?? null,
-        isBumping: box?.classList.contains('is-bumping') ?? false,
+        isInvalid: cbControl?.classList.contains('is-invalid') ?? false,
+        ariaInvalid: cbControl?.getAttribute('aria-invalid') ?? null,
+        isBumping: cbBox?.classList.contains('is-bumping') ?? false,
       };
     });
     expect(invalidState).toEqual({ isInvalid: true, ariaInvalid: 'true', isBumping: true });
+
+    // Check terms so submit advances to validating the required radio group.
+    await page.getByRole('checkbox', { name: 'I agree to terms' }).click();
+    await page.getByRole('button', { name: 'Submit' }).click();
+
+    const radioInvalid = await page.evaluate(() => {
+      const read = (id: string) => {
+        const root = document.getElementById(id)?.shadowRoot;
+        const control = root?.querySelector('.control');
+        const circle = root?.querySelector('.circle');
+        return {
+          isInvalid: control?.classList.contains('is-invalid') ?? false,
+          ariaInvalid: control?.getAttribute('aria-invalid') ?? null,
+          isBumping: circle?.classList.contains('is-bumping') ?? false,
+        };
+      };
+      return {
+        free: read('plan-free'),
+        pro: read('plan-pro'),
+        team: read('plan-team'),
+      };
+    });
+    expect(radioInvalid).toEqual({
+      free: { isInvalid: true, ariaInvalid: 'true', isBumping: true },
+      pro: { isInvalid: false, ariaInvalid: null, isBumping: false },
+      team: { isInvalid: true, ariaInvalid: 'true', isBumping: true },
+    });
   });
 
   test('respects prefers-reduced-motion: reduce', async ({ page }) => {
@@ -358,6 +464,11 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
       const cbRoot = document.getElementById('terms')?.shadowRoot;
       for (const selector of ['.box', '.fill', '.check', '.dash']) {
         const el = cbRoot?.querySelector(selector);
+        values.push(el ? getComputedStyle(el).transitionDuration : null);
+      }
+      const rbRoot = document.getElementById('plan-free')?.shadowRoot;
+      for (const selector of ['.circle', '.fill', '.dot']) {
+        const el = rbRoot?.querySelector(selector);
         values.push(el ? getComputedStyle(el).transitionDuration : null);
       }
       return values;
@@ -377,6 +488,21 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
       };
     });
     expect(reducedBurst).toEqual({ exists: false, check: false });
+
+    await page.getByRole('radio', { name: 'Free' }).click();
+    await page.getByRole('radio', { name: 'Team' }).click();
+    const reducedRadio = await page.evaluate(() => {
+      const hasAny = (id: string) => {
+        const dot = document.getElementById(id)?.shadowRoot?.querySelector('.dot');
+        return Boolean(
+          dot?.classList.contains('is-entering') ||
+            dot?.classList.contains('is-entering-center') ||
+            dot?.classList.contains('is-leaving'),
+        );
+      };
+      return { free: hasAny('plan-free'), team: hasAny('plan-team') };
+    });
+    expect(reducedRadio).toEqual({ free: false, team: false });
   });
 
   test('has no axe accessibility violations in light and dark modes', async ({ page }) => {

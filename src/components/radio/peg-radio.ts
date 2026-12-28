@@ -4,9 +4,53 @@ import radioCss from './peg-radio.css';
 
 const styles = createStyleSheet(radioCss);
 
+function ensureRadioLayers(control: HTMLInputElement): {
+  hit: HTMLSpanElement;
+  circle: HTMLSpanElement;
+  dot: HTMLSpanElement;
+} {
+  let hit =
+    control.parentElement instanceof HTMLSpanElement &&
+    control.parentElement.classList.contains('hit')
+      ? control.parentElement
+      : null;
+
+  if (!hit) {
+    hit = document.createElement('span');
+    hit.className = 'hit';
+    control.replaceWith(hit);
+    hit.append(control);
+  }
+
+  let circle = hit.querySelector<HTMLSpanElement>('.circle');
+  if (!circle) {
+    circle = document.createElement('span');
+    circle.className = 'circle';
+    circle.setAttribute('part', 'circle');
+    circle.setAttribute('aria-hidden', 'true');
+    hit.append(circle);
+  }
+
+  if (!circle.querySelector('.fill')) {
+    const fill = document.createElement('span');
+    fill.className = 'fill';
+    circle.prepend(fill);
+  }
+
+  let dot = circle.querySelector<HTMLSpanElement>('.dot');
+  if (!dot) {
+    dot = document.createElement('span');
+    dot.className = 'dot';
+    circle.append(dot);
+  }
+
+  return { hit, circle, dot };
+}
+
 /**
  * Form-associated radio control with cross-Shadow-DOM group coordination,
- * mutual exclusion, roving `tabindex`, arrow-key navigation, and group `required` validation.
+ * mutual exclusion, roving `tabindex`, arrow-key navigation, group `required`
+ * validation, and seated 3D peg directional impulse feedback.
  */
 export class PegRadio extends PegCheckableElement {
   static observedAttributes = [
@@ -24,12 +68,18 @@ export class PegRadio extends PegCheckableElement {
   #touchedGroup = false;
   #lastScope: Document | ShadowRoot | HTMLFormElement | null = null;
   #lastForm: HTMLFormElement | null = null;
+  #circle: HTMLSpanElement | null = null;
+  #dot: HTMLSpanElement | null = null;
+  #mounted = false;
+  #wasChecked = false;
+  #wasInvalid = false;
+  #suppressMotion = false;
 
   constructor() {
     super(styles);
     this.addEventListener('invalid', () => {
       this.#touchedGroup = true;
-      this.#syncGroupValidity();
+      this.#syncGroupValidity(undefined, true);
     });
   }
 
@@ -41,9 +91,13 @@ export class PegRadio extends PegCheckableElement {
       this.#keydownBound = true;
     }
     this.#syncGroup();
+    this.#wasChecked = this.checked;
+    this.#mounted = true;
   }
 
   disconnectedCallback(): void {
+    this.#mounted = false;
+    this.#clearAnimations();
     // Recompute roving tabindex and group validity among remaining siblings.
     this.#syncGroup(this.#lastScope, this.#lastForm);
     this.#lastScope = null;
@@ -56,14 +110,39 @@ export class PegRadio extends PegCheckableElement {
     newValue: string | null,
   ): void {
     super.attributeChangedCallback(name, oldValue, newValue);
-    if (oldValue !== newValue && this.isConnected && (name === 'name' || name === 'disabled' || name === 'required')) {
+    if (
+      oldValue !== newValue &&
+      this.isConnected &&
+      (name === 'name' || name === 'disabled' || name === 'required')
+    ) {
       this.#syncGroup();
     }
   }
 
   override formDisabledCallback(disabled: boolean): void {
     super.formDisabledCallback(disabled);
+    if (disabled) {
+      this.#clearAnimations();
+    }
     this.#syncGroup();
+  }
+
+  override formResetCallback(): void {
+    this.#suppressMotion = true;
+    try {
+      this.#clearAnimations();
+      super.formResetCallback();
+      this.#wasChecked = this.checked;
+    } finally {
+      this.#suppressMotion = false;
+    }
+  }
+
+  protected override onControlCreated(control: HTMLInputElement): void {
+    const { hit, circle, dot } = ensureRadioLayers(control);
+    hit.addEventListener('animationend', this.#handleAnimationEnd);
+    this.#circle = circle;
+    this.#dot = dot;
   }
 
   protected override activateFromHostClick(): void {
@@ -127,6 +206,7 @@ export class PegRadio extends PegCheckableElement {
     if (control) {
       control.checked = false;
     }
+    this.#wasChecked = false;
     this.syncFormValue();
   }
 
@@ -140,12 +220,29 @@ export class PegRadio extends PegCheckableElement {
     this.#syncingGroup = true;
     try {
       const group = this.#getGroupRadios(scopeOverride, formOverride);
+      let previous: PegRadio | null = null;
       if (this.isConnected && this.checked) {
         for (const member of group) {
           if (member !== this && member.checked) {
+            if (!previous) {
+              previous = member;
+            }
             member.#setUncheckedByGroup();
           }
         }
+      }
+
+      const newlyChecked =
+        this.#mounted && !this.#suppressMotion && this.isConnected && this.checked && !this.#wasChecked;
+      for (const member of group) {
+        if (member !== this) {
+          member.#wasChecked = member.checked;
+        }
+      }
+      this.#wasChecked = this.checked;
+
+      if (newlyChecked) {
+        this.#triggerSelectionImpulse(previous);
       }
 
       const enabled = group.filter((member) => !member.isEffectivelyDisabled());
@@ -163,7 +260,7 @@ export class PegRadio extends PegCheckableElement {
     }
   }
 
-  #syncGroupValidity(existingGroup?: PegRadio[]): void {
+  #syncGroupValidity(existingGroup?: PegRadio[], forceBump = false): void {
     const group = existingGroup ?? this.#getGroupRadios();
     const anyChecked = group.some((member) => member.checked && !member.isEffectivelyDisabled());
     const anyRequired = group.some((member) => member.required && !member.isEffectivelyDisabled());
@@ -190,11 +287,91 @@ export class PegRadio extends PegCheckableElement {
       control.classList.toggle('is-invalid', mark);
       if (mark) {
         control.setAttribute('aria-invalid', 'true');
+        if (forceBump || !member.#wasInvalid) {
+          member.#triggerBump();
+        }
       } else {
         control.removeAttribute('aria-invalid');
+        member.#circle?.classList.remove('is-bumping');
       }
+      member.#wasInvalid = mark;
     }
   }
+
+  #clearAnimations(): void {
+    this.#circle?.classList.remove('is-bumping');
+    this.#dot?.classList.remove('is-leaving', 'is-entering', 'is-entering-center');
+  }
+
+  #isReducedMotion(): boolean {
+    if (typeof window === 'undefined') {
+      return true;
+    }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return true;
+    }
+    const duration = getComputedStyle(this).getPropertyValue('--peg-transition-duration').trim();
+    return duration === '0s' || duration === '0ms' || duration === '0';
+  }
+
+  #triggerSelectionImpulse(previous: PegRadio | null): void {
+    if (this.isEffectivelyDisabled() || this.#isReducedMotion() || !this.#circle || !this.#dot) {
+      return;
+    }
+
+    this.#dot.classList.remove('is-leaving', 'is-entering', 'is-entering-center');
+    void this.#dot.offsetWidth;
+
+    if (previous && previous.#circle) {
+      const prevRect = previous.#circle.getBoundingClientRect();
+      const nextRect = this.#circle.getBoundingClientRect();
+      const dx = nextRect.left + nextRect.width / 2 - (prevRect.left + prevRect.width / 2);
+      const dy = nextRect.top + nextRect.height / 2 - (prevRect.top + prevRect.height / 2);
+      const dist = Math.hypot(dx, dy);
+
+      if (dist >= 1) {
+        const ux = dx / dist;
+        const uy = dy / dist;
+
+        if (previous.#dot) {
+          previous.#circle.style.setProperty('--_ox', `${(ux * 3.5).toFixed(2)}px`);
+          previous.#circle.style.setProperty('--_oy', `${(uy * 3.5).toFixed(2)}px`);
+          previous.#dot.classList.remove('is-leaving', 'is-entering', 'is-entering-center');
+          void previous.#dot.offsetWidth;
+          previous.#dot.classList.add('is-leaving');
+        }
+
+        this.#circle.style.setProperty('--_ix', `${(-ux * 5).toFixed(2)}px`);
+        this.#circle.style.setProperty('--_iy', `${(-uy * 5).toFixed(2)}px`);
+        this.#dot.classList.add('is-entering');
+        return;
+      }
+    }
+
+    this.#dot.classList.add('is-entering-center');
+  }
+
+  #triggerBump(): void {
+    if (!this.#circle || this.isEffectivelyDisabled() || this.#isReducedMotion()) {
+      return;
+    }
+    // Force reflow so repeated invalid submits cleanly restart the bump animation.
+    this.#circle.classList.remove('is-bumping');
+    void this.#circle.offsetWidth;
+    this.#circle.classList.add('is-bumping');
+  }
+
+  #handleAnimationEnd = (event: AnimationEvent): void => {
+    if (event.animationName === 'peg-bump') {
+      this.#circle?.classList.remove('is-bumping');
+    } else if (
+      event.animationName === 'peg-impulse-out' ||
+      event.animationName === 'peg-impulse-in' ||
+      event.animationName === 'peg-seat-rise'
+    ) {
+      this.#dot?.classList.remove('is-leaving', 'is-entering', 'is-entering-center');
+    }
+  };
 
   #handleKeydown = (event: KeyboardEvent): void => {
     let delta = 0;
