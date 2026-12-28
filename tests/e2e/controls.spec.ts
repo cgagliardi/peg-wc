@@ -71,6 +71,109 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
     ).toBe(false);
   });
 
+  test('prioritizes indeterminate visually over checked and preserves it across programmatic updates', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    const readMarkOpacity = (id: string) =>
+      page.evaluate((targetId) => {
+        const root = document.getElementById(targetId)?.shadowRoot;
+        const check = root?.querySelector('.check');
+        const dash = root?.querySelector('.dash');
+        return {
+          check: check ? getComputedStyle(check).opacity : null,
+          dash: dash ? getComputedStyle(dash).opacity : null,
+        };
+      }, id);
+
+    // 1. Visual precedence: checked = true then indeterminate = true keeps both states and shows only .dash.
+    const stateAfterIndet = await page.evaluate(() => {
+      const el = document.getElementById('indet-checkbox') as HTMLInputElement & { indeterminate: boolean };
+      el.checked = true;
+      el.indeterminate = true;
+      return { checked: el.checked, indeterminate: el.indeterminate };
+    });
+    expect(stateAfterIndet).toEqual({ checked: true, indeterminate: true });
+    await expect.poll(() => readMarkOpacity('indet-checkbox')).toEqual({ check: '0', dash: '1' });
+
+    // Clearing indeterminate while checked = true switches cleanly back to .check.
+    await page.evaluate(() => {
+      const el = document.getElementById('indet-checkbox') as unknown as { indeterminate: boolean };
+      el.indeterminate = false;
+    });
+    await expect.poll(() => readMarkOpacity('indet-checkbox')).toEqual({ check: '1', dash: '0' });
+
+    // 2. Order independence & attribute persistence.
+    const stateAfterOrderFlip = await page.evaluate(() => {
+      const el = document.getElementById('indet-checkbox') as HTMLInputElement & { indeterminate: boolean };
+      el.checked = false;
+      el.indeterminate = true;
+      el.checked = true;
+      return { checked: el.checked, indeterminate: el.indeterminate };
+    });
+    expect(stateAfterOrderFlip).toEqual({ checked: true, indeterminate: true });
+    await expect.poll(() => readMarkOpacity('indet-checkbox')).toEqual({ check: '0', dash: '1' });
+
+    const stateAfterAttrToggle = await page.evaluate(() => {
+      const el = document.getElementById('indet-checkbox') as HTMLInputElement & { indeterminate: boolean };
+      el.toggleAttribute('disabled', true);
+      el.toggleAttribute('disabled', false);
+      el.toggleAttribute('required', true);
+      el.toggleAttribute('required', false);
+      return { checked: el.checked, indeterminate: el.indeterminate };
+    });
+    expect(stateAfterAttrToggle).toEqual({ checked: true, indeterminate: true });
+
+    const preConnectState = await page.evaluate(() => {
+      const el = document.createElement('peg-checkbox') as HTMLElement & {
+        checked: boolean;
+        indeterminate: boolean;
+      };
+      el.id = 'pre-connect-indet';
+      el.textContent = 'Pre-connected';
+      el.indeterminate = true;
+      document.getElementById('dynamic-mount')!.append(el);
+      return { indeterminate: el.indeterminate };
+    });
+    expect(preConnectState).toEqual({ indeterminate: true });
+    await expect.poll(() => readMarkOpacity('pre-connect-indet')).toEqual({ check: '0', dash: '1' });
+
+    // 3. User activation clears indeterminate and toggles checked.
+    const indetCb = page.getByRole('checkbox', { name: 'Select all' });
+    await indetCb.click();
+    const afterDirectClick = await page.evaluate(() => {
+      const el = document.getElementById('indet-checkbox') as HTMLInputElement & { indeterminate: boolean };
+      return { checked: el.checked, indeterminate: el.indeterminate };
+    });
+    expect(afterDirectClick).toEqual({ checked: false, indeterminate: false });
+    await expect.poll(() => readMarkOpacity('indet-checkbox')).toEqual({ check: '0', dash: '0' });
+
+    // External <label for> activation when checked = true, indeterminate = true -> false, false.
+    await page.evaluate(() => {
+      const el = document.getElementById('ext-checkbox') as HTMLInputElement & { indeterminate: boolean };
+      el.checked = true;
+      el.indeterminate = true;
+    });
+    await page.locator('label[for="ext-checkbox"]').click();
+    const afterExtTrue = await page.evaluate(() => {
+      const el = document.getElementById('ext-checkbox') as HTMLInputElement & { indeterminate: boolean };
+      return { checked: el.checked, indeterminate: el.indeterminate };
+    });
+    expect(afterExtTrue).toEqual({ checked: false, indeterminate: false });
+
+    // External <label for> activation when checked = false, indeterminate = true -> true, false.
+    await page.evaluate(() => {
+      const el = document.getElementById('ext-checkbox') as HTMLInputElement & { indeterminate: boolean };
+      el.checked = false;
+      el.indeterminate = true;
+    });
+    await page.locator('label[for="ext-checkbox"]').click();
+    const afterExtFalse = await page.evaluate(() => {
+      const el = document.getElementById('ext-checkbox') as HTMLInputElement & { indeterminate: boolean };
+      return { checked: el.checked, indeterminate: el.indeterminate };
+    });
+    expect(afterExtFalse).toEqual({ checked: true, indeterminate: false });
+  });
+
   test('coordinates radio mutual exclusion, roving tabindex, and arrow-key wrapping', async ({ page }) => {
     await page.goto(FIXTURE_URL);
 

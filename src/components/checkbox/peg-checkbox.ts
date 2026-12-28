@@ -173,19 +173,26 @@ export class PegCheckbox extends PegCheckableElement {
 
   protected override onControlCreated(control: HTMLInputElement): void {
     const { hit, box } = ensureCheckboxLayers(control);
+    control.indeterminate = this.#indeterminate;
     hit.addEventListener('animationend', this.#handleAnimationEnd);
     this.#hit = hit;
     this.#box = box;
     this.#burst = hit.querySelector<HTMLSpanElement>('.burst');
   }
 
+  protected override activateFromHostClick(): void {
+    this.#indeterminate = false;
+    const control = this.getInputControl();
+    if (control) {
+      control.indeterminate = false;
+    }
+    super.activateFromHostClick();
+  }
+
   protected override onCheckedChanged(): void {
-    if (this.#indeterminate) {
-      this.#indeterminate = false;
-      const control = this.getInputControl();
-      if (control) {
-        control.indeterminate = false;
-      }
+    const control = this.getInputControl();
+    if (control) {
+      this.#indeterminate = control.indeterminate;
     }
     super.onCheckedChanged();
     this.#syncVisualState();
