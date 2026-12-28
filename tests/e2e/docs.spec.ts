@@ -52,6 +52,7 @@ test.describe('Docs & Interactive Playground', () => {
     for (let i = 1; i <= 9; i += 1) {
       const cb = page.locator(`#feat-${i}`);
       await expect(cb).toHaveJSProperty('checked', true);
+      await expect(cb).toHaveAttribute('sparks', '');
     }
 
     await page.locator('#feat-1').getByRole('checkbox').click();

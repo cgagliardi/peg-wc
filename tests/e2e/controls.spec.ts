@@ -408,21 +408,25 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
     await sparksCb.click();
     const sparksAfterCheck = await page.evaluate(() => {
       const root = document.getElementById('sparks-cb')?.shadowRoot;
-      const burst = root?.querySelector('.burst');
+      const burst = root?.querySelector('.burst') as HTMLElement | null;
       return {
         checkRising: root?.querySelector('.check')?.classList.contains('is-rising') ?? false,
         dashRising: root?.querySelector('.dash')?.classList.contains('is-rising') ?? false,
         hasBurst: Boolean(burst),
         burstCheck: burst?.classList.contains('is-bursting-check') ?? false,
         burstIndet: burst?.classList.contains('is-bursting-indet') ?? false,
+        rot: burst?.style.getPropertyValue('--_burst-rot') ?? '',
       };
     });
+    expect(sparksAfterCheck.rot).toMatch(/^-?\d+(\.\d+)?deg$/);
+    const firstRot = sparksAfterCheck.rot;
     expect(sparksAfterCheck).toEqual({
       checkRising: true,
       dashRising: false,
       hasBurst: true,
       burstCheck: true,
       burstIndet: false,
+      rot: firstRot,
     });
 
     // Unchecking sparks checkbox clears both rise and burst classes.
@@ -443,6 +447,16 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
       burstCheck: false,
       burstIndet: false,
     });
+
+    // Re-checking advances the randomized burst angle so it never repeats identically.
+    await sparksCb.click();
+    const secondRot = await page.evaluate(() => {
+      const burst = document.getElementById('sparks-cb')?.shadowRoot?.querySelector('.burst') as HTMLElement | null;
+      return burst?.style.getPropertyValue('--_burst-rot') ?? '';
+    });
+    expect(secondRot).toMatch(/^-?\d+(\.\d+)?deg$/);
+    expect(secondRot).not.toBe(firstRot);
+    await sparksCb.click();
 
     // Setting indeterminate triggers .dash.is-rising and .is-bursting-indet.
     await page.evaluate(() => {
