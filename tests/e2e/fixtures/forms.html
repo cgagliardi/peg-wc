@@ -121,6 +121,36 @@
         </peg-input>
       </section>
 
+      <section aria-label="Icon select and DSD select">
+        <div class="field">
+          <label for="icon-select">Accent</label>
+          <peg-select id="icon-select" value="green">
+            <option value="green" selected>
+              <span slot="icon" style="background:#30a46c;border-radius:0.25rem" aria-hidden="true"></span>
+              Green
+            </option>
+            <option value="blue">
+              <svg slot="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#0090ff"></circle></svg>
+              Blue
+            </option>
+            <option value="locked" disabled>Locked</option>
+            <option value="amber">
+              <span slot="icon" style="background:#ffc53d;border-radius:0.25rem" aria-hidden="true"></span>
+              Amber
+            </option>
+          </peg-select>
+        </div>
+
+        <div class="field">
+          <label for="dsd-select">DSD Select</label>
+          <peg-select id="dsd-select" value="two">
+            <template shadowrootmode="open"><button id="control" class="control" part="control" type="button"></button></template>
+            <option value="one">One</option>
+            <option value="two">Two</option>
+          </peg-select>
+        </div>
+      </section>
+
       <section id="dynamic-mount"></section>
     </main>
   </body>
