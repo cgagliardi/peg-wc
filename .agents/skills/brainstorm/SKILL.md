@@ -65,5 +65,10 @@ than guessing up front.
    - Stop the background `npm run dev` server when no longer needed
    - Implement the winning option cleanly in `src/`, update `docs/` and E2E/axe
      tests, and run the `verify-and-build` pipeline before committing
-   - Record the final design choice in `.agents/memory/DECISIONS.md` (or defer
-     until merging into `main` when working on a parallel topic branch)
+   - When the user asks to commit or merge the winner to `main`, also update
+     `.agents/memory/DECISIONS.md` (append a new `ADR-NNN` — when on a topic
+     branch, check `git show main:.agents/memory/DECISIONS.md` first so the ADR
+     number does not collide with `main`) and `.agents/memory/STATE.md` (phase
+     summary, test counts, and build sizes) following `session-handoff`, and
+     commit the memory update. Only defer memory edits on intermediate parallel
+     worktree checkpoints prior to finalization.
