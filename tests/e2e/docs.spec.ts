@@ -42,7 +42,7 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#nav-demo')).toHaveAttribute('aria-current', 'page');
   });
 
-  test('applies global Theme, Color preset, and Reduced Motion controls live', async ({ page }) => {
+  test('applies global Theme, Color preset, Reduced Motion, and RTL controls live', async ({ page }) => {
     await page.goto(DOCS_URL);
 
     const themeHost = page.locator('#global-theme');
@@ -114,6 +114,27 @@ test.describe('Docs & Interactive Playground', () => {
       return btn ? getComputedStyle(btn).transitionDuration : null;
     });
     expect(duration?.split(',').every((part) => part.trim() === '0s')).toBe(true);
+
+    const rtlToggle = page.getByRole('switch', { name: 'RTL' });
+    await rtlToggle.click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    const rtlState = await page.evaluate(() => ({
+      rootDir: getComputedStyle(document.documentElement).direction,
+      buttonDir: getComputedStyle(
+        document.getElementById('preview-button')!.shadowRoot!.querySelector('.control')!,
+      ).direction,
+      codeDir: getComputedStyle(document.querySelector('.code-block')!).direction,
+    }));
+    expect(rtlState).toEqual({
+      rootDir: 'rtl',
+      buttonDir: 'rtl',
+      codeDir: 'ltr',
+    });
+
+    await rtlToggle.click();
+    await expect(page.locator('html')).not.toHaveAttribute('dir');
+    const ltrDir = await page.evaluate(() => getComputedStyle(document.documentElement).direction);
+    expect(ltrDir).toBe('ltr');
 
     await page.locator('#nav-api').click();
     await expect(
@@ -297,6 +318,7 @@ test.describe('Docs & Interactive Playground', () => {
   test('has no axe accessibility violations on Demo and API views in light and dark modes', async ({ page }) => {
     await page.goto(DOCS_URL);
     const themeHost = page.locator('#global-theme');
+    const rtlToggle = page.getByRole('switch', { name: 'RTL' });
 
     for (const [mode, label] of [
       ['light', 'Light'],
@@ -335,5 +357,16 @@ test.describe('Docs & Interactive Playground', () => {
       const apiResults = await new AxeBuilder({ page }).analyze();
       expect(apiResults.violations, `axe violations on API (${mode})`).toEqual([]);
     }
+
+    await chooseSelectOption(themeHost, 'Light');
+    await expect(themeHost.getByRole('listbox')).toBeHidden();
+    await rtlToggle.click();
+    await page.locator('#nav-demo').click();
+    const rtlDemoResults = await new AxeBuilder({ page }).analyze();
+    expect(rtlDemoResults.violations, 'axe violations on Demo (rtl)').toEqual([]);
+
+    await page.locator('#nav-api').click();
+    const rtlApiResults = await new AxeBuilder({ page }).analyze();
+    expect(rtlApiResults.violations, 'axe violations on API (rtl)').toEqual([]);
   });
 });

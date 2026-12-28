@@ -31,10 +31,11 @@ function routeFromHash() {
 window.addEventListener('hashchange', routeFromHash);
 routeFromHash();
 
-// Global theme, color preset, and reduced-motion controls.
+// Global theme, color preset, reduced-motion, and RTL controls.
 const globalTheme = document.getElementById('global-theme');
 const globalPreset = document.getElementById('global-preset');
 const globalReducedMotion = document.getElementById('global-reduced-motion');
+const globalRtl = document.getElementById('global-rtl');
 const presetLink = document.getElementById('peg-preset-link');
 
 globalTheme.addEventListener('change', () => {
@@ -54,6 +55,14 @@ globalPreset.addEventListener('change', () => {
 
 globalReducedMotion.addEventListener('change', () => {
   document.documentElement.toggleAttribute('data-peg-reduced-motion', globalReducedMotion.checked);
+});
+
+globalRtl.addEventListener('change', () => {
+  if (globalRtl.checked) {
+    document.documentElement.setAttribute('dir', 'rtl');
+  } else {
+    document.documentElement.removeAttribute('dir');
+  }
 });
 
 // Copy buttons.
