@@ -13,7 +13,7 @@ const SRC_DIR = path.join(ROOT_DIR, 'src');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const COMPONENTS_DIR = path.join(SRC_DIR, 'components');
 
-/** March 2023+ evergreen browser baseline from project-spec.md. */
+/** March 2023+ evergreen browser baseline. */
 const BROWSER_TARGETS = ['chrome111', 'firefox113', 'safari16.4'];
 
 /**

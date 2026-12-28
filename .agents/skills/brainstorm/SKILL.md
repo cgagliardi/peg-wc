@@ -62,7 +62,8 @@ than guessing up front.
    with `Cache-Control: no-store`, a browser refresh shows edits immediately.
 2. Once the user picks a winner:
    - **Delete** the temporary `docs/<topic>-demo.html` file (verify with `git status`)
-   - Stop the background `npm run dev` server when no longer needed
+   - Stop the background `npm run dev` demo server automatically upon merging to
+     `main` (or earlier when no longer needed)
    - Implement the winning option cleanly in `src/`, update `docs/` and E2E/axe
      tests, and run the `verify-and-build` pipeline before committing
    - Record the final design choice in `.agents/memory/DECISIONS.md` (or defer

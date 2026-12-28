@@ -2,8 +2,6 @@
 
 **peg-wc** is a lightweight, zero-dependency Web Components library providing native-feeling form elements and basic UI primitives (`<peg-*>`).
 
-The canonical product & technical specification lives in [project-spec.md](./project-spec.md).
-
 ---
 
 ## 1. Collaboration & Communication Style
@@ -12,7 +10,7 @@ The canonical product & technical specification lives in [project-spec.md](./pro
 - **Collaborative Design-First:** Before implementing a milestone, new component, or non-trivial architectural change, briefly propose the component API, DOM/Shadow DOM structure, CSS/theming approach, and key trade-offs for user sign-off.
 - **Transparency While Building:** Explain non-obvious technical choices as you go rather than silently making sweeping decisions. Keep updates and questions concise, structured, and recommendation-first.
 - **Routine Autonomy:** Once a design is agreed upon, handle routine implementation details, boilerplate, and tests cleanly without asking for permission on every trivial line—while still surfacing any unexpected edge cases or trade-offs that arise.
-- **Pragmatic Judgement:** Treat `project-spec.md` as a strong default, not dogma—if a cleaner approach, smaller output, or our local environment suggests a better alternative, propose it to the user with the trade-offs.
+- **Pragmatic Judgement:** Treat existing conventions and ADRs as strong defaults, not dogma—if a cleaner approach, smaller output, or our local environment suggests a better alternative, propose it to the user with the trade-offs.
 - **Git Hygiene:** Primary branch is `main`. Commit **automatically and frequently in small, focused commits** whenever a clean, verified checkpoint or logical slice is ready (local-first; commits can always be undone or squashed later). Use concise, descriptive commit messages (e.g., `feat:`, `fix:`, `chore:`, `docs:`). Never commit secrets, `.env` files, local databases, or generated build artifacts (`dist/`).
 - **Parallel Worktrees:** For concurrent tasks, use Git worktrees (Antigravity New Worktree mode or `git worktree add .worktrees/<name> -b <branch>`); `.worktrees/` is gitignored. Bootstrap fresh worktrees lacking `node_modules/` or `dist/` with `npm run setup`. Ports are isolated automatically: `npm run dev` auto-increments from `4173` if busy (or honors `--port`/`PORT`), and `npm run test:e2e` uses a deterministic per-worktree port (`4200–4899`) with `reuseExistingServer: false`. On parallel topic-branch worktrees (branch != `main`), do not edit `.agents/memory/STATE.md` or `.agents/memory/DECISIONS.md` — summarize updates in the final handoff and apply them on `main` after merging. Coordinate/sequence edits to shared conflict-prone files (`src/themes/base.css`, `docs/index.html`, `package.json`).
 
