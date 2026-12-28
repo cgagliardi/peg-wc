@@ -296,6 +296,18 @@ test.describe('Docs & Interactive Playground', () => {
     await cbCard.getByRole('checkbox', { name: 'sparks' }).click();
     await expect(page.locator('#preview-checkbox')).toHaveAttribute('sparks', '');
     await expect(page.locator('#code-checkbox')).toContainText('sparks');
+
+    const radioCard = page.locator('#demo-radio');
+    await radioCard.getByRole('button', { name: 'Test invalid' }).click();
+    const radioIsInvalid = await page.evaluate(
+      () => document.getElementById('preview-radio-1')?.shadowRoot?.querySelector('.control')?.classList.contains('is-invalid') ?? false,
+    );
+    expect(radioIsInvalid).toBe(true);
+    await radioCard.getByRole('radio', { name: 'Monthly' }).click();
+    const radioCleared = await page.evaluate(
+      () => document.getElementById('preview-radio-1')?.shadowRoot?.querySelector('.control')?.classList.contains('is-invalid') ?? false,
+    );
+    expect(radioCleared).toBe(false);
   });
 
   test('submits and resets combined FormData JSON demo', async ({ page }) => {
