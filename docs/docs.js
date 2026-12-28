@@ -87,6 +87,195 @@ const VIEW_TITLES = {
   api: 'API Reference | peg-wc',
 };
 
+const sideNavMap = {
+  demo: document.getElementById('demo-side-nav'),
+  api: document.getElementById('api-side-nav'),
+};
+const supportsScrollTargetGroup = CSS.supports('scroll-target-group: auto');
+let scrollspyRafId = 0;
+let pendingScrollspyHash = '';
+let pendingScrollspyInstant = false;
+let pinnedTargetId = '';
+let pinnedScrollY = -1;
+
+function positionSideNavIndicator(nav, activeLink, { instant = false } = {}) {
+  const indicator = nav.querySelector('.side-nav-indicator');
+  if (!indicator) {
+    return;
+  }
+  if (!activeLink) {
+    indicator.classList.remove('is-visible');
+    return;
+  }
+  const navRect = nav.getBoundingClientRect();
+  const linkRect = activeLink.getBoundingClientRect();
+  if (linkRect.height === 0) {
+    indicator.classList.remove('is-visible');
+    return;
+  }
+
+  const top = linkRect.top - navRect.top + nav.scrollTop;
+  const height = linkRect.height;
+  const snap = instant || !indicator.classList.contains('is-visible');
+
+  if (snap) {
+    indicator.classList.add('is-instant');
+  } else {
+    indicator.classList.remove('is-instant');
+  }
+
+  indicator.style.transform = `translateY(${top}px)`;
+  indicator.style.height = `${height}px`;
+  indicator.classList.add('is-visible');
+
+  if (snap) {
+    void indicator.offsetWidth;
+    indicator.classList.remove('is-instant');
+  }
+}
+
+function setActiveSideNavLink(nav, activeLink, { instant = false } = {}) {
+  let changed = false;
+  for (const link of nav.querySelectorAll('a[href^="#"]')) {
+    const isActive = link === activeLink;
+    if (isActive !== (link.getAttribute('aria-current') === 'true')) {
+      changed = true;
+    }
+    if (!supportsScrollTargetGroup) {
+      link.classList.toggle('target-current', isActive);
+    }
+    if (isActive) {
+      link.setAttribute('aria-current', 'true');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  }
+  const indicator = nav.querySelector('.side-nav-indicator');
+  if (changed || instant || !indicator?.classList.contains('is-visible')) {
+    positionSideNavIndicator(nav, activeLink, { instant });
+  }
+}
+
+function syncNativeScrollspy(preferredHash = '', { instant = false } = {}) {
+  const nav = sideNavMap[currentView];
+  if (!nav) {
+    return;
+  }
+  const links = [...nav.querySelectorAll('a[href^="#"]')];
+  const current =
+    nav.querySelector('a:target-current') ??
+    (preferredHash ? nav.querySelector(`a[href="#${CSS.escape(preferredHash)}"]`) : null) ??
+    links[0] ??
+    null;
+  setActiveSideNavLink(nav, current, { instant });
+}
+
+function syncFallbackScrollspy(preferredHash = '', { instant = false } = {}) {
+  const nav = sideNavMap[currentView];
+  if (!nav) {
+    return;
+  }
+  const pairs = [...nav.querySelectorAll('a[href^="#"]')]
+    .map((link) => {
+      const id = link.getAttribute('href')?.slice(1) ?? '';
+      return { link, target: id ? document.getElementById(id) : null };
+    })
+    .filter((pair) => pair.target !== null);
+  if (pairs.length === 0) {
+    return;
+  }
+
+  if (preferredHash) {
+    const matched = pairs.find(({ target }) => target.id === preferredHash);
+    if (matched) {
+      pinnedTargetId = preferredHash;
+      pinnedScrollY = window.scrollY;
+      setActiveSideNavLink(nav, matched.link, { instant });
+      return;
+    }
+  }
+
+  if (pinnedTargetId) {
+    if (Math.abs(window.scrollY - pinnedScrollY) < 4) {
+      if (instant) {
+        const pinned = pairs.find(({ target }) => target.id === pinnedTargetId);
+        positionSideNavIndicator(nav, pinned?.link ?? null, { instant: true });
+      }
+      return;
+    }
+    pinnedTargetId = '';
+    pinnedScrollY = -1;
+  }
+
+  const atBottom =
+    window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+  let activePair = pairs[0];
+  if (atBottom) {
+    activePair = pairs[pairs.length - 1];
+  } else {
+    for (const pair of pairs) {
+      if (pair.target.getBoundingClientRect().top <= 112) {
+        activePair = pair;
+      } else {
+        break;
+      }
+    }
+  }
+  setActiveSideNavLink(nav, activePair.link, { instant });
+}
+
+function scheduleScrollspySync(preferredHash = '', { instant = false } = {}) {
+  if (preferredHash) {
+    pendingScrollspyHash = preferredHash;
+  }
+  if (instant) {
+    pendingScrollspyInstant = true;
+  }
+  if (scrollspyRafId !== 0) {
+    if (!preferredHash) {
+      return;
+    }
+    cancelAnimationFrame(scrollspyRafId);
+    scrollspyRafId = 0;
+  }
+  scrollspyRafId = requestAnimationFrame(() => {
+    const hash = pendingScrollspyHash;
+    const snap = pendingScrollspyInstant;
+    if (supportsScrollTargetGroup) {
+      // Wait for Chromium's post-rAF style/layout pass so :target-current is fresh.
+      scrollspyRafId = requestAnimationFrame(() => {
+        scrollspyRafId = 0;
+        pendingScrollspyHash = '';
+        pendingScrollspyInstant = false;
+        syncNativeScrollspy(hash, { instant: snap });
+      });
+      return;
+    }
+    scrollspyRafId = 0;
+    pendingScrollspyHash = '';
+    pendingScrollspyInstant = false;
+    syncFallbackScrollspy(hash, { instant: snap });
+  });
+}
+
+if (supportsScrollTargetGroup) {
+  document.addEventListener('scrollend', () => scheduleScrollspySync());
+} else {
+  const sectionObserver = new IntersectionObserver(
+    () => {
+      scheduleScrollspySync();
+    },
+    { rootMargin: '-80px 0px -55% 0px', threshold: 0 },
+  );
+  for (const section of document.querySelectorAll('article[id^="demo-"], article[id^="api-"]')) {
+    sectionObserver.observe(section);
+  }
+}
+window.addEventListener('scroll', () => scheduleScrollspySync(), { passive: true });
+window.matchMedia('(min-width: 56rem)').addEventListener('change', () => {
+  scheduleScrollspySync('', { instant: true });
+});
+
 function routeFromHash() {
   const hash = window.location.hash.replace(/^#/, '');
   let active = 'home';
@@ -94,6 +283,12 @@ function routeFromHash() {
     active = 'demo';
   } else if (hash === 'api' || hash.startsWith('api-')) {
     active = 'api';
+  }
+
+  const previousView = currentView;
+  const viewChanged = previousView !== active;
+  if (viewChanged) {
+    sideNavMap[previousView]?.querySelector('.side-nav-indicator')?.classList.remove('is-visible');
   }
 
   currentView = active;
@@ -121,10 +316,14 @@ function routeFromHash() {
     const target = document.getElementById(hash);
     if (target) {
       target.scrollIntoView({ behavior: 'auto' });
+      scheduleScrollspySync(hash, { instant: viewChanged });
       return;
     }
   }
+  pinnedTargetId = '';
+  pinnedScrollY = -1;
   window.scrollTo(0, 0);
+  scheduleScrollspySync(hash, { instant: viewChanged });
 }
 
 function goHomeWithoutHash(event) {

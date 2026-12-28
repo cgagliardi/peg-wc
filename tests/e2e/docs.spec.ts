@@ -548,6 +548,175 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(form.getByRole('textbox', { name: 'Email (required)' })).toHaveValue('');
   });
 
+  test('shows sticky left sidebar on Demo and API desktop views and omits it on narrow viewports', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(DOCS_URL);
+
+    // Home view has no sidebar.
+    await expect(page.locator('#demo-side-nav')).toBeHidden();
+    await expect(page.locator('#api-side-nav')).toBeHidden();
+
+    // Demo view shows left sidebar with all 9 links in LTR.
+    await page.locator('#nav-demo').click();
+    const demoNav = page.locator('#demo-side-nav');
+    await expect(demoNav).toBeVisible();
+    await expect(page.locator('#api-side-nav')).toBeHidden();
+    await expect(demoNav.locator('a')).toHaveCount(9);
+
+    const demoIndicator = demoNav.locator('.side-nav-indicator');
+    await expect(demoNav.locator('a[href="#demo-button"]')).toHaveAttribute('aria-current', 'true');
+    await expect(demoIndicator).toHaveClass(/is-visible/);
+    const indicatorTransition = await demoIndicator.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        timing: style.transitionTimingFunction,
+        duration: style.transitionDuration,
+        opacity: style.opacity,
+      };
+    });
+    expect(indicatorTransition.opacity).toBe('1');
+    expect(indicatorTransition.timing).toContain('cubic-bezier(0.2, 0.85, 0.25, 1)');
+    expect(parseFloat(indicatorTransition.duration)).toBeGreaterThan(0);
+
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const ind = document.querySelector('#demo-side-nav .side-nav-indicator')!.getBoundingClientRect();
+          const link = document.querySelector('#demo-side-nav a[href="#demo-button"]')!.getBoundingClientRect();
+          return Math.max(Math.abs(ind.top - link.top), Math.abs(ind.height - link.height));
+        }),
+      )
+      .toBeLessThanOrEqual(1.5);
+
+    const demoLtrBoxes = await page.evaluate(() => ({
+      nav: document.getElementById('demo-side-nav')!.getBoundingClientRect(),
+      ul: document.querySelector('#demo-side-nav ul')!.getBoundingClientRect(),
+      link: document.querySelector('#demo-side-nav a[href="#demo-input"]')!.getBoundingClientRect(),
+      card: document.getElementById('demo-button')!.getBoundingClientRect(),
+    }));
+    expect(demoLtrBoxes.nav.right).toBeLessThanOrEqual(demoLtrBoxes.card.left);
+    expect(demoLtrBoxes.link.left).toBeGreaterThanOrEqual(demoLtrBoxes.ul.left + 0.5);
+
+    // RTL flips the sidebar and its indicator to the right (inline-start).
+    await page.getByRole('switch', { name: 'RTL' }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    const demoRtlBoxes = await page.evaluate(() => ({
+      nav: document.getElementById('demo-side-nav')!.getBoundingClientRect(),
+      ul: document.querySelector('#demo-side-nav ul')!.getBoundingClientRect(),
+      link: document.querySelector('#demo-side-nav a[href="#demo-input"]')!.getBoundingClientRect(),
+      card: document.getElementById('demo-button')!.getBoundingClientRect(),
+      indicator: document.querySelector('#demo-side-nav .side-nav-indicator')!.getBoundingClientRect(),
+    }));
+    expect(demoRtlBoxes.nav.left).toBeGreaterThanOrEqual(demoRtlBoxes.card.right);
+    expect(demoRtlBoxes.link.right).toBeLessThanOrEqual(demoRtlBoxes.ul.right - 0.5);
+    expect(Math.abs(demoRtlBoxes.indicator.right - demoRtlBoxes.nav.right)).toBeLessThanOrEqual(1.5);
+    await page.getByRole('switch', { name: 'RTL' }).click();
+    await expect(page.locator('html')).not.toHaveAttribute('dir');
+
+    // Clicking a sidebar link jumps, marks aria-current + bold active style, and glides indicator down.
+    const formNavLink = demoNav.locator('a[href="#demo-form"]');
+    await formNavLink.click();
+    await expect(page).toHaveURL(/#demo-form$/);
+    await expect(formNavLink).toHaveAttribute('aria-current', 'true');
+    const formLinkWeight = await formNavLink.evaluate((el) => Number(getComputedStyle(el).fontWeight));
+    expect(formLinkWeight).toBeGreaterThanOrEqual(600);
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const ind = document.querySelector('#demo-side-nav .side-nav-indicator')!.getBoundingClientRect();
+          const link = document.querySelector('#demo-side-nav a[href="#demo-form"]')!.getBoundingClientRect();
+          return Math.max(Math.abs(ind.top - link.top), Math.abs(ind.height - link.height));
+        }),
+      )
+      .toBeLessThanOrEqual(1.5);
+    const formTop = await page.evaluate(() => {
+      const topbar = document.querySelector('.topbar')!.getBoundingClientRect();
+      const card = document.getElementById('demo-form')!.getBoundingClientRect();
+      return { cardTop: card.top, topbarBottom: topbar.bottom };
+    });
+    expect(formTop.cardTop).toBeGreaterThanOrEqual(formTop.topbarBottom - 2);
+
+    // Scrolling back to top updates the active link and glides indicator back to #demo-button.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(demoNav.locator('a[href="#demo-button"]')).toHaveAttribute('aria-current', 'true');
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const ind = document.querySelector('#demo-side-nav .side-nav-indicator')!.getBoundingClientRect();
+          const link = document.querySelector('#demo-side-nav a[href="#demo-button"]')!.getBoundingClientRect();
+          return Math.max(Math.abs(ind.top - link.top), Math.abs(ind.height - link.height));
+        }),
+      )
+      .toBeLessThanOrEqual(1.5);
+
+    // Reduced motion disables the indicator transition.
+    await page.evaluate(() => document.documentElement.setAttribute('data-peg-reduced-motion', ''));
+    const reducedDuration = await demoIndicator.evaluate((el) => getComputedStyle(el).transitionDuration);
+    expect(parseFloat(reducedDuration)).toBe(0);
+    await page.evaluate(() => document.documentElement.removeAttribute('data-peg-reduced-motion'));
+
+    // API view replaces top .api-jump bar with left sidebar containing all 11 links.
+    await page.locator('#nav-api').click();
+    const apiNav = page.locator('#api-side-nav');
+    await expect(apiNav).toBeVisible();
+    await expect(page.locator('#demo-side-nav')).toBeHidden();
+    await expect(page.locator('.api-jump')).toHaveCount(0);
+    await expect(apiNav.locator('a')).toHaveCount(11);
+    await expect(apiNav.locator('a[href="#api-button"]')).toHaveAttribute('aria-current', 'true');
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const ind = document.querySelector('#api-side-nav .side-nav-indicator')!.getBoundingClientRect();
+          const link = document.querySelector('#api-side-nav a[href="#api-button"]')!.getBoundingClientRect();
+          return Math.max(Math.abs(ind.top - link.top), Math.abs(ind.height - link.height));
+        }),
+      )
+      .toBeLessThanOrEqual(1.5);
+
+    const apiLtrBoxes = await page.evaluate(() => ({
+      nav: document.getElementById('api-side-nav')!.getBoundingClientRect(),
+      section: document.getElementById('api-button')!.getBoundingClientRect(),
+    }));
+    expect(apiLtrBoxes.nav.right).toBeLessThanOrEqual(apiLtrBoxes.section.left);
+
+    const sassNavLink = apiNav.locator('a[href="#api-sass"]');
+    await sassNavLink.click();
+    await expect(page).toHaveURL(/#api-sass$/);
+    await expect(sassNavLink).toHaveAttribute('aria-current', 'true');
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const ind = document.querySelector('#api-side-nav .side-nav-indicator')!.getBoundingClientRect();
+          const link = document.querySelector('#api-side-nav a[href="#api-sass"]')!.getBoundingClientRect();
+          return Math.max(Math.abs(ind.top - link.top), Math.abs(ind.height - link.height));
+        }),
+      )
+      .toBeLessThanOrEqual(1.5);
+
+    // Narrow and mobile viewports omit both sidebars with zero horizontal overflow.
+    for (const viewport of [
+      { width: 768, height: 900 },
+      { width: 375, height: 812 },
+    ]) {
+      await page.setViewportSize(viewport);
+      for (const navId of ['#nav-demo', '#nav-api']) {
+        await page.locator(navId).click();
+        await expect(demoNav).toBeHidden();
+        await expect(apiNav).toBeHidden();
+        const noOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        );
+        expect(noOverflow, `no horizontal overflow on ${navId} at ${viewport.width}px`).toBe(true);
+      }
+    }
+
+    // Mobile axe checks on Demo and API views.
+    await page.locator('#nav-demo').click();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.locator('#nav-api').click();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
   test('has no axe accessibility violations on Home, Demo, and API views in light, dark, and RTL modes', async ({ page }) => {
     await page.goto(DOCS_URL);
     const themeBtn = page.locator('#global-theme');
