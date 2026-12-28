@@ -18,6 +18,7 @@
   color: var(--peg-color-text);
   cursor: pointer;
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .wrapper:has(.control:disabled) {
@@ -25,32 +26,90 @@
   opacity: 0.55;
 }
 
-.control {
-  appearance: none;
-  box-sizing: border-box;
-  flex: 0 0 auto;
+.hit {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
   width: 1.125rem;
   height: 1.125rem;
+  overflow: visible;
+}
+
+.control {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
   margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.circle {
+  --_ox: 0px;
+  --_oy: 0px;
+  --_ix: 0px;
+  --_iy: 0px;
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 1.125rem;
+  height: 1.125rem;
   border: 1px solid var(--peg-color-border);
   border-radius: 50%;
-  background-color: var(--peg-color-bg);
-  cursor: inherit;
-  transition: background-color var(--peg-transition-duration) ease, border-color var(--peg-transition-duration) ease;
+  background-color: var(--peg-color-surface);
+  box-shadow: inset 0 1.5px 2.5px color-mix(in srgb, var(--peg-color-text) 9%, transparent);
+  overflow: hidden;
+  pointer-events: none;
+  transition:
+    border-color calc(var(--peg-transition-duration) * 1.65) ease,
+    background-color calc(var(--peg-transition-duration) * 1.65) ease,
+    box-shadow calc(var(--peg-transition-duration) * 1.65) ease,
+    transform calc(var(--peg-transition-duration) * 0.65) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.control:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--peg-color-border) 60%, var(--peg-color-text));
+.wrapper:hover:not(:has(.control:disabled)) .circle {
+  border-color: color-mix(in srgb, var(--peg-color-border) 55%, var(--peg-color-text));
 }
 
-.control:checked {
-  background-color: var(--peg-color-accent);
+.wrapper:active:not(:has(.control:checked)):not(:has(.control:disabled)) .circle {
+  transform: scale(0.92);
+}
+
+.control:focus-visible ~ .circle {
+  outline: 2px solid var(--peg-color-focus);
+  outline-offset: 2px;
+}
+
+.control:checked ~ .circle {
   border-color: var(--peg-color-accent);
+  box-shadow: none;
 }
 
-.control:checked::after {
-  content: '';
+.fill {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background-color: var(--peg-color-accent);
+  box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.16);
+  opacity: 0;
+  transform: scale(0.35);
+  pointer-events: none;
+  transition:
+    transform calc(var(--peg-transition-duration) * 1.8) cubic-bezier(0.28, 0.88, 0.36, 1),
+    opacity calc(var(--peg-transition-duration) * 1.3) ease;
+}
+
+.control:checked ~ .circle .fill {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.dot {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -58,16 +117,139 @@
   height: 0.45rem;
   border-radius: 50%;
   background-color: var(--peg-color-accent-contrast);
-  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.28), 0 0.5px 0.5px rgb(0 0 0 / 0.14);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.2);
+  pointer-events: none;
+  transition:
+    transform calc(var(--peg-transition-duration) * 1.45) cubic-bezier(0.4, 0, 0.6, 1),
+    opacity calc(var(--peg-transition-duration) * 0.85) ease;
 }
 
-.control:focus-visible {
-  outline: 2px solid var(--peg-color-focus);
-  outline-offset: 2px;
+.control:checked ~ .circle .dot {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
 }
 
-.control.is-invalid {
+.dot.is-leaving {
+  animation: peg-impulse-out calc(var(--peg-transition-duration) * 1.6) cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+
+.dot.is-entering {
+  animation: peg-impulse-in calc(var(--peg-transition-duration) * 2.65) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dot.is-entering-center {
+  animation: peg-seat-rise calc(var(--peg-transition-duration) * 2.65) cubic-bezier(0.22, 1, 0.36, 1) calc(var(--peg-transition-duration) * 0.28) both;
+}
+
+@keyframes peg-impulse-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--_ox)), calc(-50% + var(--_oy))) scale(0.45);
+  }
+}
+
+@keyframes peg-impulse-in {
+  0% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--_ix)), calc(-50% + var(--_iy))) scale(0.55);
+  }
+  62% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes peg-seat-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(2px) scale(0.2);
+  }
+  58% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(-0.5px) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(0) scale(1);
+  }
+}
+
+/* Invalid styling and damped horizontal micro-bump (matching <peg-checkbox>). */
+.control.is-invalid:not(:disabled) ~ .circle {
   border-color: var(--peg-color-danger);
+  background-color: color-mix(in srgb, var(--peg-color-danger) 8%, var(--peg-color-bg));
+}
+
+.control.is-invalid:not(:disabled) ~ .circle .fill {
+  background-color: var(--peg-color-danger);
+}
+
+@keyframes peg-bump {
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  55% {
+    transform: translateX(2.5px);
+  }
+  80% {
+    transform: translateX(-1px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.circle.is-bumping {
+  animation: peg-bump calc(var(--peg-transition-duration) * 2.2) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (forced-colors: active) {
+  .circle {
+    border-color: ButtonText;
+    background-color: Canvas;
+    box-shadow: none;
+  }
+
+  .control:checked ~ .circle {
+    border-color: Highlight;
+    background-color: Highlight;
+  }
+
+  .fill {
+    background-color: Highlight;
+    box-shadow: none;
+  }
+
+  .dot {
+    background-color: HighlightText;
+    box-shadow: none;
+  }
+
+  .control:focus-visible ~ .circle {
+    outline: 2px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circle.is-bumping,
+  .dot.is-leaving,
+  .dot.is-entering,
+  .dot.is-entering-center {
+    animation: none;
+  }
 }
 
 .label[hidden] {

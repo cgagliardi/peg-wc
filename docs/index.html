@@ -58,7 +58,7 @@
           </nav>
         </div>
 
-        <div class="global-controls" role="group" aria-label="Global theme controls">
+        <div class="global-controls" role="group" aria-label="Global preview controls">
           <div class="toolbar-field">
             <label for="global-theme">Theme</label>
             <peg-select id="global-theme" value="system">
@@ -110,6 +110,7 @@
           </div>
 
           <peg-toggle id="global-reduced-motion">Reduced motion</peg-toggle>
+          <peg-toggle id="global-rtl">RTL</peg-toggle>
         </div>
       </div>
     </header>
@@ -331,6 +332,7 @@ import 'peg-wc/button';</code></pre>
             <div class="controls-bar">
               <peg-checkbox id="radio-opt-disable-mid">disable middle option</peg-checkbox>
               <peg-checkbox id="radio-opt-required">required</peg-checkbox>
+              <peg-button id="radio-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
             </div>
             <div class="code-block">
               <pre><code id="code-radio"></code></pre>
@@ -576,7 +578,7 @@ import 'peg-wc/button';</code></pre>
             <h2><code>&lt;peg-radio&gt;</code> · <code>PegRadio</code></h2>
             <a class="api-link" href="#demo-radio">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/radio';</code> · Parts: <code>control</code>, <code>label</code> · Events: <code>input</code>, <code>change</code>.</p>
+          <p class="muted">Import: <code>import 'peg-wc/radio';</code> · Parts: <code>circle</code>, <code>control</code>, <code>label</code> · Events: <code>input</code>, <code>change</code>.</p>
           <p class="muted">Radios sharing a <code>name</code> inside the same <code>&lt;form&gt;</code> (or root tree) coordinate mutual exclusion, roving <code>tabindex</code>, wrapping arrow-key navigation (skipping disabled options), and group <code>required</code> validation.</p>
         </article>
 

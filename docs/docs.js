@@ -31,10 +31,11 @@ function routeFromHash() {
 window.addEventListener('hashchange', routeFromHash);
 routeFromHash();
 
-// Global theme, color preset, and reduced-motion controls.
+// Global theme, color preset, reduced-motion, and RTL controls.
 const globalTheme = document.getElementById('global-theme');
 const globalPreset = document.getElementById('global-preset');
 const globalReducedMotion = document.getElementById('global-reduced-motion');
+const globalRtl = document.getElementById('global-rtl');
 const presetLink = document.getElementById('peg-preset-link');
 
 globalTheme.addEventListener('change', () => {
@@ -54,6 +55,14 @@ globalPreset.addEventListener('change', () => {
 
 globalReducedMotion.addEventListener('change', () => {
   document.documentElement.toggleAttribute('data-peg-reduced-motion', globalReducedMotion.checked);
+});
+
+globalRtl.addEventListener('change', () => {
+  if (globalRtl.checked) {
+    document.documentElement.setAttribute('dir', 'rtl');
+  } else {
+    document.documentElement.removeAttribute('dir');
+  }
 });
 
 // Copy buttons.
@@ -421,8 +430,10 @@ syncCheckboxDemo();
 
 // <peg-radio> demo.
 const radioMid = document.getElementById('preview-radio-2');
+const radio3 = document.getElementById('preview-radio-3');
 const radioReq = document.getElementById('radio-opt-required');
 const radioDisableMid = document.getElementById('radio-opt-disable-mid');
+const radioTestInvalid = document.getElementById('radio-opt-invalid');
 const radio1 = document.getElementById('preview-radio-1');
 
 function syncRadioDemo() {
@@ -449,6 +460,16 @@ function syncRadioDemo() {
 for (const el of [radioReq, radioDisableMid]) {
   el.addEventListener('change', syncRadioDemo);
 }
+radioTestInvalid.addEventListener('click', () => {
+  radioReq.checked = true;
+  for (const r of [radio1, radioMid, radio3]) {
+    r.checked = false;
+  }
+  syncRadioDemo();
+  if (!radio1.disabled) {
+    radio1.dispatchEvent(new Event('invalid'));
+  }
+});
 syncRadioDemo();
 
 // <peg-toggle> demo.
