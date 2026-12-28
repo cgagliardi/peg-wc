@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-peg-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -60,14 +60,7 @@
         </div>
 
         <div class="global-controls" role="group" aria-label="Global preview controls">
-          <div class="toolbar-field">
-            <label for="global-theme">Theme</label>
-            <peg-select id="global-theme" value="system">
-              <option value="system">System</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </peg-select>
-          </div>
+          <peg-toggle id="global-rtl" hidden>RTL</peg-toggle>
 
           <div class="toolbar-field">
             <label for="global-preset">Color</label>
@@ -110,8 +103,17 @@
             </peg-select>
           </div>
 
-          <peg-toggle id="global-reduced-motion">Reduced motion</peg-toggle>
-          <peg-toggle id="global-rtl">RTL</peg-toggle>
+          <peg-button
+            id="global-theme"
+            type="button"
+            variant="ghost"
+            aria-label="Switch to dark mode"
+            title="Switch to dark mode"
+          >
+            <svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <use href="/docs/moon.svg#moon"></use>
+            </svg>
+          </peg-button>
         </div>
       </div>
     </header>
@@ -119,25 +121,15 @@
     <main class="container">
       <section id="view-home" aria-label="Overview">
         <div class="home-hero">
-          <h1>peg-wc</h1>
-          <p>
-            Native-feeling, zero-dependency Web Components built on standard web APIs.
-          </p>
+          <h1>Peg Web Components</h1>
           <div class="home-cta">
             <peg-button href="#demo">Explore Demos</peg-button>
             <peg-button href="#api" variant="outline">API Reference</peg-button>
           </div>
         </div>
 
-        <section class="home-features" aria-labelledby="home-features-heading">
-          <div class="card home-features-card">
-            <div class="card-header">
-              <div>
-                <h2 id="home-features-heading">Why peg-wc</h2>
-                <p>Interactive — go ahead, click a box.</p>
-              </div>
-            </div>
-            <div class="feature-grid" role="group" aria-labelledby="home-features-heading">
+        <section class="home-features" aria-label="Highlights">
+          <div class="feature-grid" role="group" aria-label="Highlights">
               <div class="feature-item">
                 <peg-checkbox id="feat-1" checked sparks></peg-checkbox>
                 <div class="feature-copy">
@@ -205,7 +197,6 @@
                   <p class="feature-desc">Tactile micro-interactions and sparks, always respecting reduced motion.</p>
                 </div>
               </div>
-            </div>
           </div>
         </section>
 
@@ -293,8 +284,8 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
         <div class="hero">
           <h1>Component Demos</h1>
           <p>
-            Interactive playground for all 8 <code>peg-wc</code> primitives. Adjust global Theme,
-            Color, Reduced motion, and RTL controls in the bar above.
+            Interactive playground for all 8 <code>peg-wc</code> primitives. Adjust global Color,
+            Theme, and RTL controls in the bar above.
           </p>
         </div>
 

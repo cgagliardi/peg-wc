@@ -36,6 +36,50 @@ const viewHome = document.getElementById('view-home');
 const viewDemo = document.getElementById('view-demo');
 const viewApi = document.getElementById('view-api');
 const brandNameLink = document.querySelector('.brand-name');
+const globalTheme = document.getElementById('global-theme');
+const globalPreset = document.getElementById('global-preset');
+const globalRtl = document.getElementById('global-rtl');
+const presetLink = document.getElementById('peg-preset-link');
+
+let currentThemeMode =
+  document.documentElement.getAttribute('data-peg-theme') === 'dark' ? 'dark' : 'light';
+let currentView = 'home';
+
+function applyThemeMode(mode) {
+  currentThemeMode = mode === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-peg-theme', currentThemeMode);
+  document.documentElement.style.colorScheme = currentThemeMode;
+
+  const isDark = currentThemeMode === 'dark';
+  const nextLabel = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+  globalTheme.setAttribute('variant', isDark ? 'secondary' : 'ghost');
+  globalTheme.setAttribute('aria-label', nextLabel);
+  globalTheme.setAttribute('title', nextLabel);
+}
+
+function syncRtlState(activeView) {
+  const showRtl = activeView === 'demo';
+  globalRtl.hidden = !showRtl;
+  if (showRtl && globalRtl.checked) {
+    document.documentElement.setAttribute('dir', 'rtl');
+  } else {
+    document.documentElement.removeAttribute('dir');
+  }
+}
+
+globalTheme.addEventListener('click', () => {
+  applyThemeMode(currentThemeMode === 'dark' ? 'light' : 'dark');
+});
+
+globalPreset.addEventListener('change', () => {
+  presetLink.href = `/dist/themes/${globalPreset.value}.css`;
+});
+
+globalRtl.addEventListener('change', () => {
+  syncRtlState(currentView);
+});
+
+applyThemeMode('light');
 
 const VIEW_TITLES = {
   home: 'peg-wc — Zero-Dependency Web Components',
@@ -52,9 +96,11 @@ function routeFromHash() {
     active = 'api';
   }
 
+  currentView = active;
   viewHome.hidden = active !== 'home';
   viewDemo.hidden = active !== 'demo';
   viewApi.hidden = active !== 'api';
+  syncRtlState(active);
 
   const navMap = {
     home: navHome,
@@ -163,39 +209,18 @@ installPanels.forEach((panel, index) => {
   });
 });
 
-// Global theme, color preset, reduced-motion, and RTL controls.
-const globalTheme = document.getElementById('global-theme');
-const globalPreset = document.getElementById('global-preset');
-const globalReducedMotion = document.getElementById('global-reduced-motion');
-const globalRtl = document.getElementById('global-rtl');
-const presetLink = document.getElementById('peg-preset-link');
-
-globalTheme.addEventListener('change', () => {
-  const mode = globalTheme.value;
-  if (mode === 'light' || mode === 'dark') {
-    document.documentElement.setAttribute('data-peg-theme', mode);
-    document.documentElement.style.colorScheme = mode;
-  } else {
-    document.documentElement.removeAttribute('data-peg-theme');
-    document.documentElement.style.colorScheme = '';
+// Sync mounted pegboard tile state with each homepage checkbox.
+for (const tile of document.querySelectorAll('.feature-item')) {
+  const checkbox = tile.querySelector('peg-checkbox');
+  if (!checkbox) {
+    continue;
   }
-});
-
-globalPreset.addEventListener('change', () => {
-  presetLink.href = `/dist/themes/${globalPreset.value}.css`;
-});
-
-globalReducedMotion.addEventListener('change', () => {
-  document.documentElement.toggleAttribute('data-peg-reduced-motion', globalReducedMotion.checked);
-});
-
-globalRtl.addEventListener('change', () => {
-  if (globalRtl.checked) {
-    document.documentElement.setAttribute('dir', 'rtl');
-  } else {
-    document.documentElement.removeAttribute('dir');
-  }
-});
+  const syncTile = () => {
+    tile.classList.toggle('is-unchecked', !checkbox.checked);
+  };
+  checkbox.addEventListener('change', syncTile);
+  syncTile();
+}
 
 // Copy buttons.
 for (const btn of document.querySelectorAll('.copy-btn')) {

@@ -21,11 +21,32 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#view-api')).toBeHidden();
     await expect(page.locator('#nav-home')).toHaveAttribute('aria-current', 'page');
 
+    // Defaults to light mode with moon theme toggle; Reduced motion removed; RTL hidden off Demo.
+    await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
+    await expect(page.locator('#global-theme').getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+    await expect(page.locator('#global-reduced-motion')).toHaveCount(0);
+    await expect(page.locator('#global-rtl')).toBeHidden();
+
+    // Hero title and cleaned copy.
+    await expect(page.locator('#view-home h1')).toHaveText('Peg Web Components');
+    await expect(page.locator('#view-home .home-hero p')).toHaveCount(0);
+    await expect(page.locator('#home-features-heading')).toHaveCount(0);
+
+    // Topbar stays on a single row on desktop viewports.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const topbarBoxes = await page.evaluate(() => {
+      const header = document.querySelector('.topbar-inner')!;
+      const nav = document.querySelector('.view-nav')!.getBoundingClientRect();
+      const controls = document.querySelector('.global-controls')!.getBoundingClientRect();
+      return { headerHeight: header.getBoundingClientRect().height, navCenterY: nav.top + nav.height / 2, controlsCenterY: controls.top + controls.height / 2 };
+    });
+    expect(Math.abs(topbarBoxes.navCenterY - topbarBoxes.controlsCenterY)).toBeLessThan(8);
+
     // Verify subtle pegboard background is rendered on body.
     const bgImage = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
     expect(bgImage).toContain('radial-gradient');
 
-    // Verify 9 interactive feature checkboxes are checked by default and toggleable.
+    // Verify 9 interactive feature tiles are checked by default and toggle `.is-unchecked`.
     const featureCheckboxes = page.locator('#view-home .feature-grid peg-checkbox');
     await expect(featureCheckboxes).toHaveCount(9);
     for (let i = 1; i <= 9; i += 1) {
@@ -33,10 +54,14 @@ test.describe('Docs & Interactive Playground', () => {
       await expect(cb).toHaveJSProperty('checked', true);
     }
 
+    const firstTile = page.locator('#view-home .feature-item').first();
+    await expect(firstTile).not.toHaveClass(/is-unchecked/);
     await page.locator('#feat-1').getByRole('checkbox').click();
     await expect(page.locator('#feat-1')).toHaveJSProperty('checked', false);
+    await expect(firstTile).toHaveClass(/is-unchecked/);
     await page.locator('label[for="feat-1"]').click();
     await expect(page.locator('#feat-1')).toHaveJSProperty('checked', true);
+    await expect(firstTile).not.toHaveClass(/is-unchecked/);
 
     // Radix Colors link should not be nested inside the label and should not toggle feat-6.
     const radixLink = page.locator('#view-home .feature-grid').getByRole('link', { name: 'Radix Colors' });
@@ -78,8 +103,7 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(npmTab).toBeFocused();
 
     // Keyboard navigation in RTL flips ArrowLeft/ArrowRight.
-    const rtlToggle = page.getByRole('switch', { name: 'RTL' });
-    await rtlToggle.click();
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
     await npmTab.focus();
     await npmTab.press('ArrowRight');
     await expect(htmlTab).toHaveAttribute('aria-selected', 'true');
@@ -87,7 +111,7 @@ test.describe('Docs & Interactive Playground', () => {
     await htmlTab.press('ArrowLeft');
     await expect(npmTab).toHaveAttribute('aria-selected', 'true');
     await expect(npmTab).toBeFocused();
-    await rtlToggle.click();
+    await page.evaluate(() => document.documentElement.removeAttribute('dir'));
 
     // Hero CTA navigation to Demo and API, returning to hashless Home via nav and brand-name.
     await page.locator('#view-home .home-cta').getByRole('link', { name: 'Explore Demos' }).click();
@@ -140,18 +164,21 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#nav-demo')).toHaveAttribute('aria-current', 'page');
   });
 
-  test('applies global Theme, Color preset, Reduced Motion, and RTL controls live', async ({ page }) => {
+  test('applies global Theme, Color preset, and Demo-scoped RTL controls live', async ({ page }) => {
     await page.goto(`${DOCS_URL}#demo`);
 
-    const themeHost = page.locator('#global-theme');
-    await chooseSelectOption(themeHost, 'Light');
+    const themeBtn = page.locator('#global-theme');
+    await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
     const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-    await chooseSelectOption(themeHost, 'Dark');
+    await themeBtn.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'dark');
+    await expect(themeBtn.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
     const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(darkBg).not.toBe(lightBg);
 
-    await chooseSelectOption(themeHost, 'Light');
+    await themeBtn.getByRole('button', { name: 'Switch to light mode' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
     const defaultAccent = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--peg-color-accent').trim(),
     );
@@ -206,14 +233,8 @@ test.describe('Docs & Interactive Playground', () => {
       .poll(async () => logoPill.evaluate((el) => getComputedStyle(el).fill))
       .not.toBe(defaultLogoFill);
 
-    await page.getByRole('switch', { name: 'Reduced motion' }).click();
-    const duration = await page.evaluate(() => {
-      const btn = document.getElementById('preview-button')?.shadowRoot?.querySelector('.control');
-      return btn ? getComputedStyle(btn).transitionDuration : null;
-    });
-    expect(duration?.split(',').every((part) => part.trim() === '0s')).toBe(true);
-
     const rtlToggle = page.getByRole('switch', { name: 'RTL' });
+    await expect(rtlToggle).toBeVisible();
     await rtlToggle.click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     const rtlState = await page.evaluate(() => ({
@@ -229,15 +250,22 @@ test.describe('Docs & Interactive Playground', () => {
       codeDir: 'ltr',
     });
 
+    // RTL toggle hides and resets direction on API/Home, then restores on Demo.
+    await page.locator('#nav-api').click();
+    await expect(page.locator('#global-rtl')).toBeHidden();
+    await expect(page.locator('html')).not.toHaveAttribute('dir');
+    await expect(
+      page.locator('#api-theming').getByRole('link', { name: 'Radix Colors' }),
+    ).toHaveAttribute('href', 'https://www.radix-ui.com/colors');
+
+    await page.locator('#nav-demo').click();
+    await expect(rtlToggle).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+
     await rtlToggle.click();
     await expect(page.locator('html')).not.toHaveAttribute('dir');
     const ltrDir = await page.evaluate(() => getComputedStyle(document.documentElement).direction);
     expect(ltrDir).toBe('ltr');
-
-    await page.locator('#nav-api').click();
-    await expect(
-      page.locator('#api-theming').getByRole('link', { name: 'Radix Colors' }),
-    ).toHaveAttribute('href', 'https://www.radix-ui.com/colors');
   });
 
   test('serves SVG favicon matching the mounted-pill logo', async ({ page, request }) => {
@@ -442,25 +470,16 @@ test.describe('Docs & Interactive Playground', () => {
 
   test('has no axe accessibility violations on Home, Demo, and API views in light, dark, and RTL modes', async ({ page }) => {
     await page.goto(DOCS_URL);
-    const themeHost = page.locator('#global-theme');
-    const rtlToggle = page.getByRole('switch', { name: 'RTL' });
+    const themeBtn = page.locator('#global-theme');
     const htmlTab = page.getByRole('tab', { name: 'Plain HTML' });
     const npmTab = page.getByRole('tab', { name: 'npm + SCSS + TypeScript' });
 
-    for (const [mode, label] of [
-      ['light', 'Light'],
-      ['dark', 'Dark'],
-    ] as const) {
-      await chooseSelectOption(themeHost, label);
-      await expect(themeHost.getByRole('listbox')).toBeHidden();
-      await expect
-        .poll(() =>
-          page.evaluate(() => {
-            const inner = document.getElementById('global-theme')?.shadowRoot?.querySelector('.inner');
-            return inner ? getComputedStyle(inner).backgroundColor : '';
-          }),
-        )
-        .toBe(await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
+    for (const mode of ['light', 'dark'] as const) {
+      const currentMode = await page.locator('html').getAttribute('data-peg-theme');
+      if (currentMode !== mode) {
+        await themeBtn.getByRole('button').click();
+      }
+      await expect(page.locator('html')).toHaveAttribute('data-peg-theme', mode);
 
       await page.locator('#nav-home').click();
       await htmlTab.click();
@@ -495,11 +514,11 @@ test.describe('Docs & Interactive Playground', () => {
       expect(apiResults.violations, `axe violations on API (${mode})`).toEqual([]);
     }
 
-    await chooseSelectOption(themeHost, 'Light');
-    await expect(themeHost.getByRole('listbox')).toBeHidden();
-    await rtlToggle.click();
+    await themeBtn.getByRole('button').click();
+    await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
 
     await page.locator('#nav-home').click();
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
     await htmlTab.click();
     const rtlHomeHtmlResults = await new AxeBuilder({ page }).analyze();
     expect(rtlHomeHtmlResults.violations, 'axe violations on Home Plain HTML (rtl)').toEqual([]);
@@ -508,12 +527,15 @@ test.describe('Docs & Interactive Playground', () => {
     const rtlHomeNpmResults = await new AxeBuilder({ page }).analyze();
     expect(rtlHomeNpmResults.violations, 'axe violations on Home npm/SCSS/TS (rtl)').toEqual([]);
 
-    await page.locator('#nav-demo').click();
-    const rtlDemoResults = await new AxeBuilder({ page }).analyze();
-    expect(rtlDemoResults.violations, 'axe violations on Demo (rtl)').toEqual([]);
-
     await page.locator('#nav-api').click();
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
     const rtlApiResults = await new AxeBuilder({ page }).analyze();
     expect(rtlApiResults.violations, 'axe violations on API (rtl)').toEqual([]);
+
+    await page.locator('#nav-demo').click();
+    await page.getByRole('switch', { name: 'RTL' }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    const rtlDemoResults = await new AxeBuilder({ page }).analyze();
+    expect(rtlDemoResults.violations, 'axe violations on Demo (rtl)').toEqual([]);
   });
 });
