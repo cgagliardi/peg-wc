@@ -618,12 +618,18 @@ code {
 
 .form-fieldset {
   margin: 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--peg-color-border);
-  border-radius: var(--peg-radius);
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.5rem;
+}
+
+.form-fieldset legend {
+  padding: 0;
+  padding-block-end: 0.5rem;
 }
 
 .form-actions {

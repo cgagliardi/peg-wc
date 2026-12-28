@@ -466,6 +466,66 @@ test.describe('Docs & Interactive Playground', () => {
     expect(toggleCleared).toBe(false);
   });
 
+  test('renders borderless radio group fieldsets with legend aligned above options in LTR and RTL', async ({ page }) => {
+    await page.goto(`${DOCS_URL}#demo`);
+
+    const selectors = ['#demo-radio .form-fieldset', '#demo-form .form-fieldset'];
+
+    for (const selector of selectors) {
+      const ltr = await page.evaluate((sel) => {
+        const fieldset = document.querySelector(sel)!;
+        const legend = fieldset.querySelector('legend')!;
+        const firstRadio = fieldset.querySelector('peg-radio')!;
+        const style = getComputedStyle(fieldset);
+        const legendBox = legend.getBoundingClientRect();
+        const radioBox = firstRadio.getBoundingClientRect();
+        return {
+          borderTopStyle: style.borderTopStyle,
+          borderTopWidth: style.borderTopWidth,
+          legendTop: legendBox.top,
+          legendBottom: legendBox.bottom,
+          legendLeft: legendBox.left,
+          radioTop: radioBox.top,
+          radioLeft: radioBox.left,
+        };
+      }, selector);
+
+      expect(ltr.borderTopStyle, selector).toBe('none');
+      expect(ltr.borderTopWidth, selector).toBe('0px');
+      expect(ltr.legendTop, selector).toBeLessThan(ltr.radioTop);
+      expect(ltr.legendBottom, selector).toBeLessThanOrEqual(ltr.radioTop + 1);
+      expect(Math.abs(ltr.legendLeft - ltr.radioLeft), selector).toBeLessThanOrEqual(1);
+    }
+
+    const rtlToggle = page.getByRole('switch', { name: 'RTL' });
+    await rtlToggle.click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+
+    for (const selector of selectors) {
+      const rtl = await page.evaluate((sel) => {
+        const fieldset = document.querySelector(sel)!;
+        const legend = fieldset.querySelector('legend')!;
+        const firstRadio = fieldset.querySelector('peg-radio')!;
+        const legendBox = legend.getBoundingClientRect();
+        const radioBox = firstRadio.getBoundingClientRect();
+        return {
+          legendTop: legendBox.top,
+          legendBottom: legendBox.bottom,
+          legendRight: legendBox.right,
+          radioTop: radioBox.top,
+          radioRight: radioBox.right,
+        };
+      }, selector);
+
+      expect(rtl.legendTop, selector).toBeLessThan(rtl.radioTop);
+      expect(rtl.legendBottom, selector).toBeLessThanOrEqual(rtl.radioTop + 1);
+      expect(Math.abs(rtl.legendRight - rtl.radioRight), selector).toBeLessThanOrEqual(1);
+    }
+
+    await rtlToggle.click();
+    await expect(page.locator('html')).not.toHaveAttribute('dir');
+  });
+
   test('submits and resets combined FormData JSON demo', async ({ page }) => {
     await page.goto(`${DOCS_URL}#demo`);
 
