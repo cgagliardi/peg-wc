@@ -186,6 +186,94 @@
   }
 }
 
+/* Opt-in `sparks` burst (4C alternating confetti pips, firing as fill lands). */
+.burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 0.1875rem;
+  height: 0.1875rem;
+  border-radius: 50%;
+  --_burst-rot: 0deg;
+  transform: translate(-50%, -50%) rotate(var(--_burst-rot));
+  opacity: 0;
+  pointer-events: none;
+  --_burst-color: var(--peg-color-accent);
+}
+
+.burst.is-bursting-check {
+  animation: peg-burst-check calc(var(--peg-transition-duration) * 2.3) linear calc(var(--peg-transition-duration) * 0.55) forwards;
+}
+
+.burst.is-bursting-indet {
+  animation: peg-burst-indet calc(var(--peg-transition-duration) * 2.2) linear calc(var(--peg-transition-duration) * 0.55) forwards;
+}
+
+@keyframes peg-burst-check {
+  0% {
+    opacity: 0.92;
+    animation-timing-function: cubic-bezier(0.18, 0.85, 0.36, 1);
+    box-shadow:
+      0 -0.58rem 0 0 var(--_burst-color),
+      0.5rem 0.29rem 0 0 var(--_burst-color),
+      -0.5rem 0.29rem 0 0 var(--_burst-color),
+      0.46rem -0.27rem 0 -0.03rem var(--_burst-color),
+      0 0.54rem 0 -0.03rem var(--_burst-color),
+      -0.46rem -0.27rem 0 -0.03rem var(--_burst-color);
+  }
+  45% {
+    opacity: 0.72;
+    animation-timing-function: cubic-bezier(0.32, 0.08, 0.68, 1);
+    box-shadow:
+      0 -0.94rem 0 -0.015rem var(--_burst-color),
+      0.81rem 0.47rem 0 -0.015rem var(--_burst-color),
+      -0.81rem 0.47rem 0 -0.015rem var(--_burst-color),
+      0.71rem -0.41rem 0 -0.04rem var(--_burst-color),
+      0 0.82rem 0 -0.04rem var(--_burst-color),
+      -0.71rem -0.41rem 0 -0.04rem var(--_burst-color);
+  }
+  100% {
+    opacity: 0;
+    box-shadow:
+      0 -1.12rem 0 -0.095rem var(--_burst-color),
+      0.97rem 0.56rem 0 -0.095rem var(--_burst-color),
+      -0.97rem 0.56rem 0 -0.095rem var(--_burst-color),
+      0.85rem -0.49rem 0 -0.095rem var(--_burst-color),
+      0 0.98rem 0 -0.095rem var(--_burst-color),
+      -0.85rem -0.49rem 0 -0.095rem var(--_burst-color);
+  }
+}
+
+@keyframes peg-burst-indet {
+  0% {
+    opacity: 0.92;
+    animation-timing-function: cubic-bezier(0.18, 0.85, 0.36, 1);
+    box-shadow:
+      -0.6rem 0 0 0 var(--_burst-color),
+      0.6rem 0 0 0 var(--_burst-color),
+      -0.56rem -0.21rem 0 -0.035rem var(--_burst-color),
+      0.56rem 0.21rem 0 -0.035rem var(--_burst-color);
+  }
+  45% {
+    opacity: 0.72;
+    animation-timing-function: cubic-bezier(0.32, 0.08, 0.68, 1);
+    box-shadow:
+      -0.94rem 0 0 -0.015rem var(--_burst-color),
+      0.94rem 0 0 -0.015rem var(--_burst-color),
+      -0.82rem -0.31rem 0 -0.045rem var(--_burst-color),
+      0.82rem 0.31rem 0 -0.045rem var(--_burst-color);
+  }
+  100% {
+    opacity: 0;
+    box-shadow:
+      -1.1rem 0 0 -0.095rem var(--_burst-color),
+      1.1rem 0 0 -0.095rem var(--_burst-color),
+      -0.96rem -0.38rem 0 -0.095rem var(--_burst-color),
+      0.96rem 0.38rem 0 -0.095rem var(--_burst-color);
+  }
+}
+
 /* Invalid styling and damped horizontal micro-bump (matching <peg-input>). */
 .control.is-invalid:not(:disabled) ~ .box {
   border-color: var(--peg-color-danger);
@@ -194,6 +282,10 @@
 
 .control.is-invalid:not(:disabled) ~ .box .fill {
   background-color: var(--peg-color-danger);
+}
+
+.control.is-invalid:not(:disabled) ~ .burst {
+  --_burst-color: var(--peg-color-danger);
 }
 
 @keyframes peg-bump {
@@ -250,11 +342,17 @@
   .control:focus-visible ~ .box {
     outline: 2px solid Highlight;
   }
+
+  .burst {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .check.is-rising,
   .dash.is-rising,
+  .burst.is-bursting-check,
+  .burst.is-bursting-indet,
   .box.is-bumping {
     animation: none;
   }

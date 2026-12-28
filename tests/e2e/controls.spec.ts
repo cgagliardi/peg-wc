@@ -326,13 +326,14 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
     expect(errors).toEqual([]);
   });
 
-  test('renders seated 3D squircle checkbox layers and triggers seat-rise without firing on load/uncheck/reset', async ({ page }) => {
+  test('renders seated 3D squircle checkbox layers, triggers seat-rise and opt-in lazy sparks without firing on load/uncheck/reset', async ({ page }) => {
     await page.goto(FIXTURE_URL);
 
-    // Default and pre-checked checkboxes have .hit/.box/.fill/.mark/.check/.dash layers and no idle .is-rising.
+    // Default and pre-checked checkboxes have .hit/.box/.fill/.mark/.check/.dash layers, zero idle .burst, and no idle .is-rising.
     const defaultMeta = await page.evaluate(() => {
       const read = (id: string) => {
         const root = document.getElementById(id)?.shadowRoot;
+        const burst = root?.querySelector('.burst');
         return {
           hasHit: Boolean(root?.querySelector('.hit')),
           hasBox: Boolean(root?.querySelector('.box[part="box"]')),
@@ -342,9 +343,12 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
           hasDash: Boolean(root?.querySelector('.dash')),
           checkRising: root?.querySelector('.check')?.classList.contains('is-rising') ?? false,
           dashRising: root?.querySelector('.dash')?.classList.contains('is-rising') ?? false,
+          hasBurst: Boolean(burst),
+          burstCheck: burst?.classList.contains('is-bursting-check') ?? false,
+          burstIndet: burst?.classList.contains('is-bursting-indet') ?? false,
         };
       };
-      return { terms: read('terms'), prechecked: read('prechecked-cb') };
+      return { terms: read('terms'), prechecked: read('sparks-prechecked') };
     });
     expect(defaultMeta).toEqual({
       terms: {
@@ -356,6 +360,9 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
         hasDash: true,
         checkRising: false,
         dashRising: false,
+        hasBurst: false,
+        burstCheck: false,
+        burstIndet: false,
       },
       prechecked: {
         hasHit: true,
@@ -366,61 +373,117 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
         hasDash: true,
         checkRising: false,
         dashRising: false,
+        hasBurst: false,
+        burstCheck: false,
+        burstIndet: false,
       },
     });
 
-    // Checking triggers .is-rising on .check only.
+    // Checking default checkbox triggers .check.is-rising without creating .burst.
     const termsCb = page.getByRole('checkbox', { name: 'I agree to terms' });
     await termsCb.click();
-    const afterCheck = await page.evaluate(() => {
+    const termsAfterCheck = await page.evaluate(() => {
       const root = document.getElementById('terms')?.shadowRoot;
       return {
         checkRising: root?.querySelector('.check')?.classList.contains('is-rising') ?? false,
         dashRising: root?.querySelector('.dash')?.classList.contains('is-rising') ?? false,
+        hasBurst: Boolean(root?.querySelector('.burst')),
       };
     });
-    expect(afterCheck).toEqual({ checkRising: true, dashRising: false });
+    expect(termsAfterCheck).toEqual({ checkRising: true, dashRising: false, hasBurst: false });
 
-    // Unchecking clears .is-rising without triggering it.
+    // Unchecking default checkbox clears .is-rising.
     await termsCb.click();
-    const afterUncheck = await page.evaluate(() => {
+    const termsAfterUncheck = await page.evaluate(() => {
       const root = document.getElementById('terms')?.shadowRoot;
       return {
         checkRising: root?.querySelector('.check')?.classList.contains('is-rising') ?? false,
         dashRising: root?.querySelector('.dash')?.classList.contains('is-rising') ?? false,
       };
     });
-    expect(afterUncheck).toEqual({ checkRising: false, dashRising: false });
+    expect(termsAfterUncheck).toEqual({ checkRising: false, dashRising: false });
 
-    // Setting indeterminate triggers .is-rising on .dash only.
+    // Checking sparks checkbox lazily creates .burst and triggers both .check.is-rising and .is-bursting-check.
+    const sparksCb = page.getByRole('checkbox', { name: 'Celebrate' });
+    await sparksCb.click();
+    const sparksAfterCheck = await page.evaluate(() => {
+      const root = document.getElementById('sparks-cb')?.shadowRoot;
+      const burst = root?.querySelector('.burst');
+      return {
+        checkRising: root?.querySelector('.check')?.classList.contains('is-rising') ?? false,
+        dashRising: root?.querySelector('.dash')?.classList.contains('is-rising') ?? false,
+        hasBurst: Boolean(burst),
+        burstCheck: burst?.classList.contains('is-bursting-check') ?? false,
+        burstIndet: burst?.classList.contains('is-bursting-indet') ?? false,
+      };
+    });
+    expect(sparksAfterCheck).toEqual({
+      checkRising: true,
+      dashRising: false,
+      hasBurst: true,
+      burstCheck: true,
+      burstIndet: false,
+    });
+
+    // Unchecking sparks checkbox clears both rise and burst classes.
+    await sparksCb.click();
+    const sparksAfterUncheck = await page.evaluate(() => {
+      const root = document.getElementById('sparks-cb')?.shadowRoot;
+      const burst = root?.querySelector('.burst');
+      return {
+        checkRising: root?.querySelector('.check')?.classList.contains('is-rising') ?? false,
+        dashRising: root?.querySelector('.dash')?.classList.contains('is-rising') ?? false,
+        burstCheck: burst?.classList.contains('is-bursting-check') ?? false,
+        burstIndet: burst?.classList.contains('is-bursting-indet') ?? false,
+      };
+    });
+    expect(sparksAfterUncheck).toEqual({
+      checkRising: false,
+      dashRising: false,
+      burstCheck: false,
+      burstIndet: false,
+    });
+
+    // Setting indeterminate triggers .dash.is-rising and .is-bursting-indet.
     await page.evaluate(() => {
-      const el = document.getElementById('indet-checkbox') as unknown as { indeterminate: boolean };
+      const el = document.getElementById('sparks-cb') as unknown as { indeterminate: boolean };
       el.indeterminate = true;
     });
-    const afterIndet = await page.evaluate(() => {
-      const root = document.getElementById('indet-checkbox')?.shadowRoot;
+    const sparksAfterIndet = await page.evaluate(() => {
+      const root = document.getElementById('sparks-cb')?.shadowRoot;
+      const burst = root?.querySelector('.burst');
       return {
         checkRising: root?.querySelector('.check')?.classList.contains('is-rising') ?? false,
         dashRising: root?.querySelector('.dash')?.classList.contains('is-rising') ?? false,
+        burstCheck: burst?.classList.contains('is-bursting-check') ?? false,
+        burstIndet: burst?.classList.contains('is-bursting-indet') ?? false,
       };
     });
-    expect(afterIndet).toEqual({ checkRising: false, dashRising: true });
+    expect(sparksAfterIndet).toEqual({
+      checkRising: false,
+      dashRising: true,
+      burstCheck: false,
+      burstIndet: true,
+    });
 
-    // Form reset must not trigger seat-rise on pre-checked or unchecked checkboxes.
+    // Form reset must not trigger rise or burst on pre-checked or unchecked checkboxes.
     await page.getByRole('button', { name: 'Reset' }).click();
     const afterReset = await page.evaluate(() => {
       const read = (id: string) => {
         const root = document.getElementById(id)?.shadowRoot;
+        const burst = root?.querySelector('.burst');
         return {
           checkRising: root?.querySelector('.check')?.classList.contains('is-rising') ?? false,
           dashRising: root?.querySelector('.dash')?.classList.contains('is-rising') ?? false,
+          burstCheck: burst?.classList.contains('is-bursting-check') ?? false,
+          burstIndet: burst?.classList.contains('is-bursting-indet') ?? false,
         };
       };
-      return { prechecked: read('prechecked-cb'), terms: read('terms') };
+      return { prechecked: read('sparks-prechecked'), cb: read('sparks-cb') };
     });
     expect(afterReset).toEqual({
-      prechecked: { checkRising: false, dashRising: false },
-      terms: { checkRising: false, dashRising: false },
+      prechecked: { checkRising: false, dashRising: false, burstCheck: false, burstIndet: false },
+      cb: { checkRising: false, dashRising: false, burstCheck: false, burstIndet: false },
     });
   });
 
@@ -681,6 +744,16 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
       () => document.getElementById('terms')?.shadowRoot?.querySelector('.check')?.classList.contains('is-rising') ?? false,
     );
     expect(reducedRise).toBe(false);
+
+    await page.getByRole('checkbox', { name: 'Celebrate' }).click();
+    const reducedBurst = await page.evaluate(() => {
+      const burst = document.getElementById('sparks-cb')?.shadowRoot?.querySelector('.burst');
+      return {
+        exists: Boolean(burst),
+        check: burst?.classList.contains('is-bursting-check') ?? false,
+      };
+    });
+    expect(reducedBurst).toEqual({ exists: false, check: false });
 
     await page.getByRole('radio', { name: 'Free' }).click();
     await page.getByRole('radio', { name: 'Team' }).click();
