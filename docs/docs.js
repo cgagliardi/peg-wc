@@ -1,35 +1,167 @@
+import hljs from '/node_modules/@highlightjs/cdn-assets/es/core.min.js';
+import bash from '/node_modules/@highlightjs/cdn-assets/es/languages/bash.min.js';
+import css from '/node_modules/@highlightjs/cdn-assets/es/languages/css.min.js';
+import json from '/node_modules/@highlightjs/cdn-assets/es/languages/json.min.js';
+import scss from '/node_modules/@highlightjs/cdn-assets/es/languages/scss.min.js';
+import typescript from '/node_modules/@highlightjs/cdn-assets/es/languages/typescript.min.js';
+import xml from '/node_modules/@highlightjs/cdn-assets/es/languages/xml.min.js';
+
+hljs.registerLanguage('xml', xml);
+hljs.registerLanguage('css', css);
+hljs.registerLanguage('scss', scss);
+hljs.registerLanguage('typescript', typescript);
+hljs.registerLanguage('bash', bash);
+hljs.registerLanguage('json', json);
+
+function highlightCodeElement(el, language) {
+  if (!el) {
+    return;
+  }
+  const source = el.textContent ?? '';
+  el.innerHTML = hljs.highlight(source, { language }).value;
+  el.classList.add('hljs');
+}
+
+for (const codeEl of document.querySelectorAll('pre code[class*="language-"]')) {
+  const match = /\blanguage-([a-z0-9_-]+)/.exec(codeEl.className);
+  if (match && hljs.getLanguage(match[1])) {
+    highlightCodeElement(codeEl, match[1]);
+  }
+}
+
+const navHome = document.getElementById('nav-home');
 const navDemo = document.getElementById('nav-demo');
 const navApi = document.getElementById('nav-api');
+const viewHome = document.getElementById('view-home');
 const viewDemo = document.getElementById('view-demo');
 const viewApi = document.getElementById('view-api');
+const brandNameLink = document.querySelector('.brand-name');
+
+const VIEW_TITLES = {
+  home: 'peg-wc — Zero-Dependency Web Components',
+  demo: 'Demo | peg-wc',
+  api: 'API Reference | peg-wc',
+};
 
 function routeFromHash() {
   const hash = window.location.hash.replace(/^#/, '');
-  const isApi = hash === 'api' || hash.startsWith('api-');
-
-  viewDemo.hidden = isApi;
-  viewApi.hidden = !isApi;
-
-  if (isApi) {
-    navApi.setAttribute('aria-current', 'page');
-    navDemo.removeAttribute('aria-current');
-  } else {
-    navDemo.setAttribute('aria-current', 'page');
-    navApi.removeAttribute('aria-current');
+  let active = 'home';
+  if (hash === 'demo' || hash.startsWith('demo-')) {
+    active = 'demo';
+  } else if (hash === 'api' || hash.startsWith('api-')) {
+    active = 'api';
   }
+
+  viewHome.hidden = active !== 'home';
+  viewDemo.hidden = active !== 'demo';
+  viewApi.hidden = active !== 'api';
+
+  const navMap = {
+    home: navHome,
+    demo: navDemo,
+    api: navApi,
+  };
+  for (const [key, link] of Object.entries(navMap)) {
+    if (key === active) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  }
+
+  document.title = VIEW_TITLES[active];
 
   if (hash && hash !== 'demo' && hash !== 'api') {
     const target = document.getElementById(hash);
     if (target) {
       target.scrollIntoView({ behavior: 'auto' });
+      return;
     }
-  } else {
-    window.scrollTo(0, 0);
+  }
+  window.scrollTo(0, 0);
+}
+
+function goHomeWithoutHash(event) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  ) {
+    return;
+  }
+  event.preventDefault();
+  if (window.location.hash !== '') {
+    history.pushState(null, '', `${window.location.pathname}${window.location.search}`);
+  }
+  routeFromHash();
+}
+
+navHome.addEventListener('click', goHomeWithoutHash);
+brandNameLink?.addEventListener('click', goHomeWithoutHash);
+window.addEventListener('hashchange', routeFromHash);
+window.addEventListener('popstate', routeFromHash);
+routeFromHash();
+
+// Accessible installation tabs.
+const installTabs = [...document.querySelectorAll('.install-tablist [role="tab"]')];
+const installPanels = [
+  document.getElementById('panel-install-html'),
+  document.getElementById('panel-install-npm'),
+];
+
+function selectInstallTab(nextIndex, { focus = false } = {}) {
+  const clamped = ((nextIndex % installTabs.length) + installTabs.length) % installTabs.length;
+  installTabs.forEach((tab, index) => {
+    const selected = index === clamped;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.setAttribute('tabindex', selected ? '0' : '-1');
+    const panel = installPanels[index];
+    if (panel) {
+      if (selected) {
+        panel.removeAttribute('hidden');
+      } else {
+        panel.setAttribute('hidden', 'until-found');
+      }
+    }
+  });
+  if (focus) {
+    installTabs[clamped]?.focus();
   }
 }
 
-window.addEventListener('hashchange', routeFromHash);
-routeFromHash();
+installTabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => {
+    selectInstallTab(index);
+  });
+
+  tab.addEventListener('keydown', (event) => {
+    const isRtl = getComputedStyle(tab).direction === 'rtl';
+    let targetIndex = null;
+    if (event.key === 'ArrowRight') {
+      targetIndex = isRtl ? index - 1 : index + 1;
+    } else if (event.key === 'ArrowLeft') {
+      targetIndex = isRtl ? index + 1 : index - 1;
+    } else if (event.key === 'Home') {
+      targetIndex = 0;
+    } else if (event.key === 'End') {
+      targetIndex = installTabs.length - 1;
+    }
+
+    if (targetIndex !== null) {
+      event.preventDefault();
+      selectInstallTab(targetIndex, { focus: true });
+    }
+  });
+});
+
+installPanels.forEach((panel, index) => {
+  panel?.addEventListener('beforematch', () => {
+    selectInstallTab(index);
+  });
+});
 
 // Global theme, color preset, reduced-motion, and RTL controls.
 const globalTheme = document.getElementById('global-theme');
@@ -86,8 +218,13 @@ for (const btn of document.querySelectorAll('.copy-btn')) {
   });
 }
 
-function setCode(id, snippet) {
-  document.getElementById(id).textContent = snippet;
+function setCode(id, snippet, language = 'xml') {
+  const el = document.getElementById(id);
+  if (!el) {
+    return;
+  }
+  el.textContent = snippet;
+  highlightCodeElement(el, language);
 }
 
 function formatAttrs(pairs) {
@@ -534,9 +671,11 @@ combinedForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(combinedForm).entries());
   formOutput.textContent = JSON.stringify(data, null, 2);
+  highlightCodeElement(formOutput, 'json');
 });
 
 combinedForm.addEventListener('reset', () => {
+  formOutput.classList.remove('hljs');
   formOutput.textContent = 'Form reset.';
 });
 

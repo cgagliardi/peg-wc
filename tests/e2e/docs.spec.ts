@@ -12,11 +12,109 @@ async function chooseSelectOption(
 }
 
 test.describe('Docs & Interactive Playground', () => {
-  test('switches between Demo and API views via hash links without reloading', async ({ page }) => {
+  test('lands on hashless Home view with 9 interactive feature checkboxes and Install tabs', async ({ page }) => {
     await page.goto(DOCS_URL);
+
+    expect(new URL(page.url()).hash).toBe('');
+    await expect(page.locator('#view-home')).toBeVisible();
+    await expect(page.locator('#view-demo')).toBeHidden();
+    await expect(page.locator('#view-api')).toBeHidden();
+    await expect(page.locator('#nav-home')).toHaveAttribute('aria-current', 'page');
+
+    // Verify subtle pegboard background is rendered on body.
+    const bgImage = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+    expect(bgImage).toContain('radial-gradient');
+
+    // Verify 9 interactive feature checkboxes are checked by default and toggleable.
+    const featureCheckboxes = page.locator('#view-home .feature-grid peg-checkbox');
+    await expect(featureCheckboxes).toHaveCount(9);
+    for (let i = 1; i <= 9; i += 1) {
+      const cb = page.locator(`#feat-${i}`);
+      await expect(cb).toHaveJSProperty('checked', true);
+    }
+
+    await page.locator('#feat-1').getByRole('checkbox').click();
+    await expect(page.locator('#feat-1')).toHaveJSProperty('checked', false);
+    await page.locator('label[for="feat-1"]').click();
+    await expect(page.locator('#feat-1')).toHaveJSProperty('checked', true);
+
+    // Radix Colors link should not be nested inside the label and should not toggle feat-6.
+    const radixLink = page.locator('#view-home .feature-grid').getByRole('link', { name: 'Radix Colors' });
+    await expect(radixLink).toHaveAttribute('href', 'https://www.radix-ui.com/colors');
+    const isLinkInsideLabel = await radixLink.evaluate((el) => el.closest('label') !== null);
+    expect(isLinkInsideLabel).toBe(false);
+
+    // Install tabs: click and keyboard (LTR + RTL), plus syntax highlighting spans.
+    const htmlTab = page.getByRole('tab', { name: 'Plain HTML' });
+    const npmTab = page.getByRole('tab', { name: 'npm + SCSS + TypeScript' });
+    const htmlPanel = page.locator('#panel-install-html');
+    const npmPanel = page.locator('#panel-install-npm');
+
+    await expect(htmlTab).toHaveAttribute('aria-selected', 'true');
+    await expect(npmTab).toHaveAttribute('aria-selected', 'false');
+    await expect(htmlPanel).toBeVisible();
+    await expect(npmPanel).toBeHidden();
+
+    // Check highlight.js spans and raw text preservation on HTML snippet.
+    const htmlHljsCount = await page.locator('#install-html-code .hljs-name, #install-html-code .hljs-attr, #install-html-code .hljs-string').count();
+    expect(htmlHljsCount).toBeGreaterThan(0);
+    await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js');
+    await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js');
+
+    await npmTab.click();
+    await expect(npmTab).toHaveAttribute('aria-selected', 'true');
+    await expect(npmPanel).toBeVisible();
+    await expect(htmlPanel).toBeHidden();
+    expect(await page.locator('#install-npm-scss .hljs-keyword, #install-npm-scss .hljs-string').count()).toBeGreaterThan(0);
+    expect(await page.locator('#install-npm-ts .hljs-keyword, #install-npm-ts .hljs-string').count()).toBeGreaterThan(0);
+
+    // Keyboard navigation in LTR.
+    await npmTab.focus();
+    await npmTab.press('ArrowLeft');
+    await expect(htmlTab).toHaveAttribute('aria-selected', 'true');
+    await expect(htmlTab).toBeFocused();
+    await htmlTab.press('ArrowRight');
+    await expect(npmTab).toHaveAttribute('aria-selected', 'true');
+    await expect(npmTab).toBeFocused();
+
+    // Keyboard navigation in RTL flips ArrowLeft/ArrowRight.
+    const rtlToggle = page.getByRole('switch', { name: 'RTL' });
+    await rtlToggle.click();
+    await npmTab.focus();
+    await npmTab.press('ArrowRight');
+    await expect(htmlTab).toHaveAttribute('aria-selected', 'true');
+    await expect(htmlTab).toBeFocused();
+    await htmlTab.press('ArrowLeft');
+    await expect(npmTab).toHaveAttribute('aria-selected', 'true');
+    await expect(npmTab).toBeFocused();
+    await rtlToggle.click();
+
+    // Hero CTA navigation to Demo and API, returning to hashless Home via nav and brand-name.
+    await page.locator('#view-home .home-cta').getByRole('link', { name: 'Explore Demos' }).click();
+    await expect(page).toHaveURL(/#demo$/);
+    await expect(page.locator('#view-demo')).toBeVisible();
+    await expect(page.locator('#view-home')).toBeHidden();
+
+    await page.locator('#nav-home').click();
+    expect(new URL(page.url()).hash).toBe('');
+    await expect(page.locator('#view-home')).toBeVisible();
+    await expect(page.locator('#nav-home')).toHaveAttribute('aria-current', 'page');
+
+    await page.locator('#view-home .home-cta').getByRole('link', { name: 'API Reference' }).click();
+    await expect(page).toHaveURL(/#api$/);
+    await expect(page.locator('#view-api')).toBeVisible();
+
+    await page.locator('.brand-name').click();
+    expect(new URL(page.url()).hash).toBe('');
+    await expect(page.locator('#view-home')).toBeVisible();
+  });
+
+  test('switches between Demo and API views via hash links without reloading', async ({ page }) => {
+    await page.goto(`${DOCS_URL}#demo`);
 
     await expect(page.locator('#view-demo')).toBeVisible();
     await expect(page.locator('#view-api')).toBeHidden();
+    await expect(page.locator('#view-home')).toBeHidden();
     for (const id of [
       'demo-button',
       'demo-input',
@@ -43,7 +141,7 @@ test.describe('Docs & Interactive Playground', () => {
   });
 
   test('applies global Theme, Color preset, Reduced Motion, and RTL controls live', async ({ page }) => {
-    await page.goto(DOCS_URL);
+    await page.goto(`${DOCS_URL}#demo`);
 
     const themeHost = page.locator('#global-theme');
     await chooseSelectOption(themeHost, 'Light');
@@ -228,12 +326,12 @@ test.describe('Docs & Interactive Playground', () => {
     }
 
     await page.locator('.brand-name').click();
-    await expect(page).toHaveURL(/#demo$/);
-    await expect(page.locator('#view-demo')).toBeVisible();
+    expect(new URL(page.url()).hash).toBe('');
+    await expect(page.locator('#view-home')).toBeVisible();
   });
 
   test('updates live preview and HTML snippet when demo controls change', async ({ page }) => {
-    await page.goto(DOCS_URL);
+    await page.goto(`${DOCS_URL}#demo`);
 
     const btnCard = page.locator('#demo-button');
     for (const label of ['Primary', 'Secondary', 'Outline', 'Ghost']) {
@@ -325,7 +423,7 @@ test.describe('Docs & Interactive Playground', () => {
   });
 
   test('submits and resets combined FormData JSON demo', async ({ page }) => {
-    await page.goto(DOCS_URL);
+    await page.goto(`${DOCS_URL}#demo`);
 
     const form = page.locator('#combined-form');
     await form.getByRole('textbox', { name: 'Email (required)' }).fill('dev@example.com');
@@ -335,16 +433,19 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#form-output')).toContainText('"email": "dev@example.com"');
     await expect(page.locator('#form-output')).toContainText('"updates": "yes"');
     await expect(page.locator('#form-output')).toContainText('"digest": "weekly"');
+    expect(await page.locator('#form-output .hljs-attr, #form-output .hljs-string').count()).toBeGreaterThan(0);
 
     await form.getByRole('button', { name: 'Reset' }).click();
     await expect(page.locator('#form-output')).toHaveText('Form reset.');
     await expect(form.getByRole('textbox', { name: 'Email (required)' })).toHaveValue('');
   });
 
-  test('has no axe accessibility violations on Demo and API views in light and dark modes', async ({ page }) => {
+  test('has no axe accessibility violations on Home, Demo, and API views in light, dark, and RTL modes', async ({ page }) => {
     await page.goto(DOCS_URL);
     const themeHost = page.locator('#global-theme');
     const rtlToggle = page.getByRole('switch', { name: 'RTL' });
+    const htmlTab = page.getByRole('tab', { name: 'Plain HTML' });
+    const npmTab = page.getByRole('tab', { name: 'npm + SCSS + TypeScript' });
 
     for (const [mode, label] of [
       ['light', 'Light'],
@@ -360,6 +461,16 @@ test.describe('Docs & Interactive Playground', () => {
           }),
         )
         .toBe(await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
+
+      await page.locator('#nav-home').click();
+      await htmlTab.click();
+      const homeHtmlResults = await new AxeBuilder({ page }).analyze();
+      expect(homeHtmlResults.violations, `axe violations on Home Plain HTML (${mode})`).toEqual([]);
+
+      await npmTab.click();
+      const homeNpmResults = await new AxeBuilder({ page }).analyze();
+      expect(homeNpmResults.violations, `axe violations on Home npm/SCSS/TS (${mode})`).toEqual([]);
+
       await page.locator('#nav-demo').click();
       const demoResults = await new AxeBuilder({ page }).analyze();
       expect(demoResults.violations, `axe violations on Demo (${mode})`).toEqual([]);
@@ -387,6 +498,16 @@ test.describe('Docs & Interactive Playground', () => {
     await chooseSelectOption(themeHost, 'Light');
     await expect(themeHost.getByRole('listbox')).toBeHidden();
     await rtlToggle.click();
+
+    await page.locator('#nav-home').click();
+    await htmlTab.click();
+    const rtlHomeHtmlResults = await new AxeBuilder({ page }).analyze();
+    expect(rtlHomeHtmlResults.violations, 'axe violations on Home Plain HTML (rtl)').toEqual([]);
+
+    await npmTab.click();
+    const rtlHomeNpmResults = await new AxeBuilder({ page }).analyze();
+    expect(rtlHomeNpmResults.violations, 'axe violations on Home npm/SCSS/TS (rtl)').toEqual([]);
+
     await page.locator('#nav-demo').click();
     const rtlDemoResults = await new AxeBuilder({ page }).analyze();
     expect(rtlDemoResults.violations, 'axe violations on Demo (rtl)').toEqual([]);
