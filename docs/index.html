@@ -223,7 +223,7 @@
             <div id="panel-install-html" role="tabpanel" aria-labelledby="tab-install-html">
               <div class="install-panel-body">
                 <div class="code-block">
-                  <pre><code id="install-html-code" class="language-xml">&lt;!-- 1. Theme CSS (plus any optional preset from dist/themes/) --&gt;
+                  <pre tabindex="0"><code id="install-html-code" class="language-xml">&lt;!-- 1. Theme CSS (plus any optional preset from dist/themes/) --&gt;
 &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" /&gt;
 &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/indigo.css" /&gt;
 
@@ -244,14 +244,14 @@
                 <div class="install-snippet">
                   <div class="install-block-label">Install</div>
                   <div class="code-block">
-                    <pre><code id="install-npm-cmd" class="language-bash">npm install peg-wc</code></pre>
+                    <pre tabindex="0"><code id="install-npm-cmd" class="language-bash">npm install peg-wc</code></pre>
                     <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="install-npm-cmd">Copy</peg-button>
                   </div>
                 </div>
                 <div class="install-snippet">
                   <div class="install-block-label">styles.scss</div>
                   <div class="code-block">
-                    <pre><code id="install-npm-scss" class="language-scss">@use 'peg-wc/theme.css';
+                    <pre tabindex="0"><code id="install-npm-scss" class="language-scss">@use 'peg-wc/theme.css';
 @use 'peg-wc/themes/indigo.css';
 
 // Or override tokens directly:
@@ -264,7 +264,7 @@
                 <div class="install-snippet">
                   <div class="install-block-label">app.ts</div>
                   <div class="code-block">
-                    <pre><code id="install-npm-ts" class="language-typescript">// Import only the components you need
+                    <pre tabindex="0"><code id="install-npm-ts" class="language-typescript">// Import only the components you need
 import 'peg-wc/button';
 import 'peg-wc/input';
 import type { PegButton } from 'peg-wc/button';
@@ -281,6 +281,30 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
       </section>
 
       <section id="view-demo" aria-label="Interactive component demos" hidden>
+        <div class="docs-layout">
+          <nav id="demo-side-nav" class="side-nav" aria-label="Demo sections">
+            <div class="side-nav-group">
+              <div id="demo-nav-components" class="side-nav-heading">Components</div>
+              <ul aria-labelledby="demo-nav-components">
+                <li><a href="#demo-button"><code>&lt;peg-button&gt;</code></a></li>
+                <li><a href="#demo-input"><code>&lt;peg-input&gt;</code></a></li>
+                <li><a href="#demo-textarea"><code>&lt;peg-textarea&gt;</code></a></li>
+                <li><a href="#demo-select"><code>&lt;peg-select&gt;</code></a></li>
+                <li><a href="#demo-checkbox"><code>&lt;peg-checkbox&gt;</code></a></li>
+                <li><a href="#demo-radio"><code>&lt;peg-radio&gt;</code></a></li>
+                <li><a href="#demo-toggle"><code>&lt;peg-toggle&gt;</code></a></li>
+                <li><a href="#demo-slider"><code>&lt;peg-slider&gt;</code></a></li>
+              </ul>
+            </div>
+            <div class="side-nav-group">
+              <div id="demo-nav-examples" class="side-nav-heading">Examples</div>
+              <ul aria-labelledby="demo-nav-examples">
+                <li><a href="#demo-form">Form Integration</a></li>
+              </ul>
+            </div>
+          </nav>
+
+          <div class="docs-content">
         <div class="hero">
           <h1>Component Demos</h1>
           <p>
@@ -291,7 +315,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
 
         <div class="demo-grid">
           <!-- peg-button -->
-          <article id="demo-button" class="card">
+          <article id="demo-button" class="card" tabindex="-1">
             <div class="card-header">
               <div>
                 <h2>&lt;peg-button&gt;</h2>
@@ -320,13 +344,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <peg-checkbox id="btn-opt-blank">target="_blank"</peg-checkbox>
             </div>
             <div class="code-block">
-              <pre><code id="code-button"></code></pre>
+              <pre tabindex="0"><code id="code-button"></code></pre>
               <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-button">Copy</peg-button>
             </div>
           </article>
 
           <!-- peg-input -->
-          <article id="demo-input" class="card">
+          <article id="demo-input" class="card" tabindex="-1">
             <div class="card-header">
               <div>
                 <h2>&lt;peg-input&gt;</h2>
@@ -369,13 +393,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <peg-button id="input-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
             </div>
             <div class="code-block">
-              <pre><code id="code-input"></code></pre>
+              <pre tabindex="0"><code id="code-input"></code></pre>
               <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-input">Copy</peg-button>
             </div>
           </article>
 
           <!-- peg-textarea -->
-          <article id="demo-textarea" class="card">
+          <article id="demo-textarea" class="card" tabindex="-1">
             <div class="card-header">
               <div>
                 <h2>&lt;peg-textarea&gt;</h2>
@@ -400,13 +424,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <peg-button id="textarea-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
             </div>
             <div class="code-block">
-              <pre><code id="code-textarea"></code></pre>
+              <pre tabindex="0"><code id="code-textarea"></code></pre>
               <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-textarea">Copy</peg-button>
             </div>
           </article>
 
           <!-- peg-select -->
-          <article id="demo-select" class="card">
+          <article id="demo-select" class="card" tabindex="-1">
             <div class="card-header">
               <div>
                 <h2>&lt;peg-select&gt;</h2>
@@ -434,13 +458,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <peg-button id="select-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
             </div>
             <div class="code-block">
-              <pre><code id="code-select"></code></pre>
+              <pre tabindex="0"><code id="code-select"></code></pre>
               <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-select">Copy</peg-button>
             </div>
           </article>
 
           <!-- peg-checkbox -->
-          <article id="demo-checkbox" class="card">
+          <article id="demo-checkbox" class="card" tabindex="-1">
             <div class="card-header">
               <div>
                 <h2>&lt;peg-checkbox&gt;</h2>
@@ -459,13 +483,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <peg-button id="cb-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
             </div>
             <div class="code-block">
-              <pre><code id="code-checkbox"></code></pre>
+              <pre tabindex="0"><code id="code-checkbox"></code></pre>
               <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-checkbox">Copy</peg-button>
             </div>
           </article>
 
           <!-- peg-radio -->
-          <article id="demo-radio" class="card">
+          <article id="demo-radio" class="card" tabindex="-1">
             <div class="card-header">
               <div>
                 <h2>&lt;peg-radio&gt;</h2>
@@ -487,13 +511,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <peg-button id="radio-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
             </div>
             <div class="code-block">
-              <pre><code id="code-radio"></code></pre>
+              <pre tabindex="0"><code id="code-radio"></code></pre>
               <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-radio">Copy</peg-button>
             </div>
           </article>
 
           <!-- peg-toggle -->
-          <article id="demo-toggle" class="card">
+          <article id="demo-toggle" class="card" tabindex="-1">
             <div class="card-header">
               <div>
                 <h2>&lt;peg-toggle&gt;</h2>
@@ -511,13 +535,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <peg-button id="toggle-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
             </div>
             <div class="code-block">
-              <pre><code id="code-toggle"></code></pre>
+              <pre tabindex="0"><code id="code-toggle"></code></pre>
               <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-toggle">Copy</peg-button>
             </div>
           </article>
 
           <!-- peg-slider -->
-          <article id="demo-slider" class="card">
+          <article id="demo-slider" class="card" tabindex="-1">
             <div class="card-header">
               <div>
                 <h2>&lt;peg-slider&gt;</h2>
@@ -543,13 +567,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <peg-checkbox id="slider-opt-disabled">disabled</peg-checkbox>
             </div>
             <div class="code-block">
-              <pre><code id="code-slider"></code></pre>
+              <pre tabindex="0"><code id="code-slider"></code></pre>
               <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-slider">Copy</peg-button>
             </div>
           </article>
 
           <!-- Combined form demo -->
-          <article id="demo-form" class="card">
+          <article id="demo-form" class="card" tabindex="-1">
             <div class="card-header">
               <div>
                 <h2>Form Integration</h2>
@@ -588,39 +612,53 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                 <peg-button type="submit">Submit form</peg-button>
                 <peg-button type="reset" variant="secondary">Reset</peg-button>
               </div>
-              <pre id="form-output" class="form-output">Submit the form to inspect FormData JSON.</pre>
+              <pre id="form-output" class="form-output" tabindex="0">Submit the form to inspect FormData JSON.</pre>
             </form>
           </article>
+        </div>
+          </div>
         </div>
       </section>
 
       <section id="view-api" aria-label="API reference" hidden>
+        <div class="docs-layout">
+          <nav id="api-side-nav" class="side-nav" aria-label="API sections">
+            <div class="side-nav-group">
+              <div id="api-nav-components" class="side-nav-heading">Components</div>
+              <ul aria-labelledby="api-nav-components">
+                <li><a href="#api-button"><code>&lt;peg-button&gt;</code></a></li>
+                <li><a href="#api-input"><code>&lt;peg-input&gt;</code></a></li>
+                <li><a href="#api-textarea"><code>&lt;peg-textarea&gt;</code></a></li>
+                <li><a href="#api-select"><code>&lt;peg-select&gt;</code></a></li>
+                <li><a href="#api-checkbox"><code>&lt;peg-checkbox&gt;</code></a></li>
+                <li><a href="#api-radio"><code>&lt;peg-radio&gt;</code></a></li>
+                <li><a href="#api-toggle"><code>&lt;peg-toggle&gt;</code></a></li>
+                <li><a href="#api-slider"><code>&lt;peg-slider&gt;</code></a></li>
+              </ul>
+            </div>
+            <div class="side-nav-group">
+              <div id="api-nav-guides" class="side-nav-heading">Guides</div>
+              <ul aria-labelledby="api-nav-guides">
+                <li><a href="#api-theming">Theming</a></li>
+                <li><a href="#api-validation">Validation</a></li>
+                <li><a href="#api-sass">Sass / SCSS</a></li>
+              </ul>
+            </div>
+          </nav>
+
+          <div class="docs-content">
         <div class="hero">
           <h1>API Reference</h1>
           <p>Attributes, properties, events, parts, validation rules, and theming tokens for <code>peg-wc</code> v0.1.0.</p>
         </div>
 
-        <nav class="api-jump" aria-label="API sections">
-          <a href="#api-button">&lt;peg-button&gt;</a>
-          <a href="#api-input">&lt;peg-input&gt;</a>
-          <a href="#api-textarea">&lt;peg-textarea&gt;</a>
-          <a href="#api-select">&lt;peg-select&gt;</a>
-          <a href="#api-checkbox">&lt;peg-checkbox&gt;</a>
-          <a href="#api-radio">&lt;peg-radio&gt;</a>
-          <a href="#api-toggle">&lt;peg-toggle&gt;</a>
-          <a href="#api-slider">&lt;peg-slider&gt;</a>
-          <a href="#api-theming">Theming</a>
-          <a href="#api-validation">Validation</a>
-          <a href="#api-sass">Sass / SCSS</a>
-        </nav>
-
-        <article id="api-button" class="api-section">
+        <article id="api-button" class="api-section" tabindex="-1">
           <div class="api-section-header">
             <h2><code>&lt;peg-button&gt;</code> · <code>PegButton</code></h2>
             <a class="api-link" href="#demo-button">← Demo</a>
           </div>
           <p class="muted">Import: <code>import 'peg-wc/button';</code> · Part: <code>control</code> · Slots: default (label), <code>icon</code> (leading HTML/SVG icon; auto-circular when default slot is empty).</p>
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0">
             <table>
               <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
               <tbody>
@@ -640,13 +678,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
           <p class="muted">Setting <code>loading</code> applies <code>aria-busy="true"</code> on the inner control and keeps slotted text in the accessibility tree rather than injecting English text like <code>"Loading"</code>, preserving internationalization. Pair <code>loading</code> with <code>disabled</code> when clicks or duplicate form submissions should be prevented while work is in progress. When screen-reader announcements are needed, update an external <code>aria-live="polite"</code> status region (or a localized <code>aria-label</code>) in your app's language.</p>
         </article>
 
-        <article id="api-input" class="api-section">
+        <article id="api-input" class="api-section" tabindex="-1">
           <div class="api-section-header">
             <h2><code>&lt;peg-input&gt;</code> · <code>PegInput</code></h2>
             <a class="api-link" href="#demo-input">← Demo</a>
           </div>
           <p class="muted">Import: <code>import 'peg-wc/input';</code> (also registers <code>&lt;peg-textarea&gt;</code>) · Parts: <code>field</code>, <code>control</code>, <code>start</code>, <code>end</code> · Slots: <code>start</code>, <code>end</code> (RTL-friendly logical slots for icons or clickable <code>&lt;button&gt;</code> elements) · Events: <code>input</code>, <code>change</code> · Methods: <code>select()</code>, <code>setSelectionRange()</code>, <code>checkValidity()</code>, <code>reportValidity()</code>, <code>setCustomValidity()</code>.</p>
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0">
             <table>
               <thead><tr><th>Attribute / Property</th><th>Type</th><th>Notes</th></tr></thead>
               <tbody>
@@ -664,13 +702,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
           <p class="muted">Use <code>slot="start"</code> and <code>slot="end"</code> for RTL-friendly inline-start and inline-end adornments. Mark decorative icons with <code>aria-hidden="true"</code> (clicking them focuses the input). For clickable icons, slot a native <code>&lt;button type="button" aria-label="..."&gt;</code> so keyboard navigation, screen-reader roles, localized labels, and optional <code>type="submit"</code> form submission work natively; buttons appear as minimal bare icons at rest and automatically become <code>inert</code> when <code>&lt;peg-input disabled&gt;</code> is set.</p>
         </article>
 
-        <article id="api-textarea" class="api-section">
+        <article id="api-textarea" class="api-section" tabindex="-1">
           <div class="api-section-header">
             <h2><code>&lt;peg-textarea&gt;</code> · <code>PegTextarea</code></h2>
             <a class="api-link" href="#demo-textarea">← Demo</a>
           </div>
           <p class="muted">Import: <code>import 'peg-wc/input';</code> (bundled with <code>&lt;peg-input&gt;</code>) · Parts: <code>field</code>, <code>control</code> · Events: <code>input</code>, <code>change</code> · Methods: <code>select()</code>, <code>setSelectionRange()</code>, validity methods.</p>
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0">
             <table>
               <thead><tr><th>Attribute / Property</th><th>Type</th><th>Notes</th></tr></thead>
               <tbody>
@@ -685,14 +723,14 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
           <p class="muted">Throws on invalid <code>wrap</code>, non-positive <code>rows</code>/<code>cols</code>, negative lengths, or <code>minlength &gt; maxlength</code>.</p>
         </article>
 
-        <article id="api-select" class="api-section">
+        <article id="api-select" class="api-section" tabindex="-1">
           <div class="api-section-header">
             <h2><code>&lt;peg-select&gt;</code> · <code>PegSelect</code></h2>
             <a class="api-link" href="#demo-select">← Demo</a>
           </div>
           <p class="muted">Import: <code>import 'peg-wc/select';</code> · Parts: <code>control</code>, <code>field</code>, <code>listbox</code> · Children: native <code>&lt;option&gt;</code> (with optional <code>slot="icon"</code> HTML/SVG child) and <code>&lt;optgroup&gt;</code> · Events: <code>input</code>, <code>change</code>.</p>
           <p class="muted">Renders a top-layer popover listbox with a subtle Peg-Pivot 3D hinge, gliding active-option pill, vertical elevator value swap, and full keyboard navigation (<code>ArrowUp</code>/<code>ArrowDown</code>, <code>Home</code>/<code>End</code>, <code>Enter</code>/<code>Space</code>, <code>Escape</code>, and type-ahead).</p>
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0">
             <table>
               <thead><tr><th>Attribute / Property</th><th>Type</th><th>Notes</th></tr></thead>
               <tbody>
@@ -707,13 +745,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
           <p class="muted">Throws when <code>multiple</code> is set (not supported in v1).</p>
         </article>
 
-        <article id="api-checkbox" class="api-section">
+        <article id="api-checkbox" class="api-section" tabindex="-1">
           <div class="api-section-header">
             <h2><code>&lt;peg-checkbox&gt;</code> · <code>PegCheckbox</code></h2>
             <a class="api-link" href="#demo-checkbox">← Demo</a>
           </div>
           <p class="muted">Import: <code>import 'peg-wc/checkbox';</code> · Parts: <code>box</code>, <code>control</code>, <code>label</code> · Default slot: inline label text (or use external <code>&lt;label for&gt;</code>) · Events: <code>input</code>, <code>change</code>.</p>
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0">
             <table>
               <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
               <tbody>
@@ -726,7 +764,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
           </div>
         </article>
 
-        <article id="api-radio" class="api-section">
+        <article id="api-radio" class="api-section" tabindex="-1">
           <div class="api-section-header">
             <h2><code>&lt;peg-radio&gt;</code> · <code>PegRadio</code></h2>
             <a class="api-link" href="#demo-radio">← Demo</a>
@@ -735,7 +773,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
           <p class="muted">Radios sharing a <code>name</code> inside the same <code>&lt;form&gt;</code> (or root tree) coordinate mutual exclusion, roving <code>tabindex</code>, wrapping arrow-key navigation (skipping disabled options), and group <code>required</code> validation.</p>
         </article>
 
-        <article id="api-toggle" class="api-section">
+        <article id="api-toggle" class="api-section" tabindex="-1">
           <div class="api-section-header">
             <h2><code>&lt;peg-toggle&gt;</code> · <code>PegToggle</code></h2>
             <a class="api-link" href="#demo-toggle">← Demo</a>
@@ -744,13 +782,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
           <p class="muted">Same attributes and form participation as <code>&lt;peg-checkbox&gt;</code> (without <code>indeterminate</code>).</p>
         </article>
 
-        <article id="api-slider" class="api-section">
+        <article id="api-slider" class="api-section" tabindex="-1">
           <div class="api-section-header">
             <h2><code>&lt;peg-slider&gt;</code> · <code>PegSlider</code></h2>
             <a class="api-link" href="#demo-slider">← Demo</a>
           </div>
           <p class="muted">Import: <code>import 'peg-wc/slider';</code> · Part: <code>control</code> · Events: <code>input</code>, <code>change</code>.</p>
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0">
             <table>
               <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
               <tbody>
@@ -765,7 +803,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
           <p class="muted">Throws on non-finite <code>min</code>/<code>max</code>, <code>min &gt;= max</code>, or non-positive <code>step</code>.</p>
         </article>
 
-        <article id="api-theming" class="api-section">
+        <article id="api-theming" class="api-section" tabindex="-1">
           <div class="api-section-header"><h2>Theming &amp; Tokens</h2></div>
           <p class="muted">
             Color palettes are powered by
@@ -797,13 +835,14 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
             with a March 2023 fallback via <code>@supports not (color: light-dark(white, black))</code> and optional <code>data-peg-theme="light" | "dark"</code> on <code>&lt;html&gt;</code>.
           </p>
           <div class="code-block standalone">
-            <pre><code class="language-css">:root {
+            <pre tabindex="0"><code class="language-css">:root {
   --peg-font-family: inherit;
   --peg-font-size: 0.875rem;
   --peg-font-weight: inherit;
   --peg-line-height: 1.4;
   --peg-radius: 0.375rem;
-  --peg-transition-duration: 120ms; /* 0s under prefers-reduced-motion or [data-peg-reduced-motion] */
+  /* 0s under prefers-reduced-motion or [data-peg-reduced-motion] */
+  --peg-transition-duration: 120ms;
 
   --peg-color-bg: light-dark(#fbfdfc, #101211);
   --peg-color-surface: light-dark(#f7f9f8, #171918);
@@ -819,17 +858,17 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
           </div>
         </article>
 
-        <article id="api-validation" class="api-section">
+        <article id="api-validation" class="api-section" tabindex="-1">
           <div class="api-section-header"><h2>Validation Lifecycle</h2></div>
           <p class="muted">
             Invalid attribute combinations throw synchronously in <code>connectedCallback()</code> and settle inside <code>queueMicrotask()</code> during <code>attributeChangedCallback()</code> so sequential JS updates never cause false errors.
           </p>
         </article>
 
-        <article id="api-sass" class="api-section">
+        <article id="api-sass" class="api-section" tabindex="-1">
           <div class="api-section-header"><h2>Using with Sass / SCSS</h2></div>
           <div class="code-block standalone">
-            <pre><code class="language-scss">@use 'peg-wc/theme.css';
+            <pre tabindex="0"><code class="language-scss">@use 'peg-wc/theme.css';
 
 $brand-accent: #7c3aed;
 
@@ -838,6 +877,8 @@ $brand-accent: #7c3aed;
 }</code></pre>
           </div>
         </article>
+          </div>
+        </div>
       </section>
     </main>
   </body>

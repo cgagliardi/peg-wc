@@ -87,6 +87,130 @@ const VIEW_TITLES = {
   api: 'API Reference | peg-wc',
 };
 
+const sideNavMap = {
+  demo: document.getElementById('demo-side-nav'),
+  api: document.getElementById('api-side-nav'),
+};
+const supportsScrollTargetGroup = CSS.supports('scroll-target-group: auto');
+let scrollspyRafId = 0;
+let pinnedTargetId = '';
+let pinnedScrollY = -1;
+
+function setActiveSideNavLink(nav, activeLink) {
+  for (const link of nav.querySelectorAll('a[href^="#"]')) {
+    const isActive = link === activeLink;
+    if (!supportsScrollTargetGroup) {
+      link.classList.toggle('target-current', isActive);
+    }
+    if (isActive) {
+      link.setAttribute('aria-current', 'true');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  }
+}
+
+function syncNativeScrollspy(preferredHash = '') {
+  const nav = sideNavMap[currentView];
+  if (!nav) {
+    return;
+  }
+  const links = [...nav.querySelectorAll('a[href^="#"]')];
+  const current =
+    nav.querySelector('a:target-current') ??
+    (preferredHash ? nav.querySelector(`a[href="#${CSS.escape(preferredHash)}"]`) : null) ??
+    links[0] ??
+    null;
+  setActiveSideNavLink(nav, current);
+}
+
+function syncFallbackScrollspy(preferredHash = '') {
+  const nav = sideNavMap[currentView];
+  if (!nav) {
+    return;
+  }
+  const pairs = [...nav.querySelectorAll('a[href^="#"]')]
+    .map((link) => {
+      const id = link.getAttribute('href')?.slice(1) ?? '';
+      return { link, target: id ? document.getElementById(id) : null };
+    })
+    .filter((pair) => pair.target !== null);
+  if (pairs.length === 0) {
+    return;
+  }
+
+  if (preferredHash) {
+    const matched = pairs.find(({ target }) => target.id === preferredHash);
+    if (matched) {
+      pinnedTargetId = preferredHash;
+      pinnedScrollY = window.scrollY;
+      setActiveSideNavLink(nav, matched.link);
+      return;
+    }
+  }
+
+  if (pinnedTargetId) {
+    if (Math.abs(window.scrollY - pinnedScrollY) < 4) {
+      return;
+    }
+    pinnedTargetId = '';
+    pinnedScrollY = -1;
+  }
+
+  const atBottom =
+    window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+  let activePair = pairs[0];
+  if (atBottom) {
+    activePair = pairs[pairs.length - 1];
+  } else {
+    for (const pair of pairs) {
+      if (pair.target.getBoundingClientRect().top <= 112) {
+        activePair = pair;
+      } else {
+        break;
+      }
+    }
+  }
+  setActiveSideNavLink(nav, activePair.link);
+}
+
+function scheduleScrollspySync(preferredHash = '') {
+  if (scrollspyRafId !== 0) {
+    if (!preferredHash) {
+      return;
+    }
+    cancelAnimationFrame(scrollspyRafId);
+    scrollspyRafId = 0;
+  }
+  scrollspyRafId = requestAnimationFrame(() => {
+    if (supportsScrollTargetGroup) {
+      // Wait for Chromium's post-rAF style/layout pass so :target-current is fresh.
+      scrollspyRafId = requestAnimationFrame(() => {
+        scrollspyRafId = 0;
+        syncNativeScrollspy(preferredHash);
+      });
+      return;
+    }
+    scrollspyRafId = 0;
+    syncFallbackScrollspy(preferredHash);
+  });
+}
+
+if (supportsScrollTargetGroup) {
+  document.addEventListener('scrollend', () => scheduleScrollspySync());
+} else {
+  const sectionObserver = new IntersectionObserver(
+    () => {
+      scheduleScrollspySync();
+    },
+    { rootMargin: '-80px 0px -55% 0px', threshold: 0 },
+  );
+  for (const section of document.querySelectorAll('article[id^="demo-"], article[id^="api-"]')) {
+    sectionObserver.observe(section);
+  }
+}
+window.addEventListener('scroll', scheduleScrollspySync, { passive: true });
+
 function routeFromHash() {
   const hash = window.location.hash.replace(/^#/, '');
   let active = 'home';
@@ -121,10 +245,14 @@ function routeFromHash() {
     const target = document.getElementById(hash);
     if (target) {
       target.scrollIntoView({ behavior: 'auto' });
+      scheduleScrollspySync(hash);
       return;
     }
   }
+  pinnedTargetId = '';
+  pinnedScrollY = -1;
   window.scrollTo(0, 0);
+  scheduleScrollspySync(hash);
 }
 
 function goHomeWithoutHash(event) {

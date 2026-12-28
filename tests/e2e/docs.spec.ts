@@ -484,6 +484,99 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(form.getByRole('textbox', { name: 'Email (required)' })).toHaveValue('');
   });
 
+  test('shows sticky left sidebar on Demo and API desktop views and omits it on narrow viewports', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(DOCS_URL);
+
+    // Home view has no sidebar.
+    await expect(page.locator('#demo-side-nav')).toBeHidden();
+    await expect(page.locator('#api-side-nav')).toBeHidden();
+
+    // Demo view shows left sidebar with all 9 links in LTR.
+    await page.locator('#nav-demo').click();
+    const demoNav = page.locator('#demo-side-nav');
+    await expect(demoNav).toBeVisible();
+    await expect(page.locator('#api-side-nav')).toBeHidden();
+    await expect(demoNav.locator('a')).toHaveCount(9);
+
+    const demoLtrBoxes = await page.evaluate(() => ({
+      nav: document.getElementById('demo-side-nav')!.getBoundingClientRect(),
+      card: document.getElementById('demo-button')!.getBoundingClientRect(),
+    }));
+    expect(demoLtrBoxes.nav.right).toBeLessThanOrEqual(demoLtrBoxes.card.left);
+
+    // RTL flips the sidebar to the right (inline-start).
+    await page.getByRole('switch', { name: 'RTL' }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    const demoRtlBoxes = await page.evaluate(() => ({
+      nav: document.getElementById('demo-side-nav')!.getBoundingClientRect(),
+      card: document.getElementById('demo-button')!.getBoundingClientRect(),
+    }));
+    expect(demoRtlBoxes.nav.left).toBeGreaterThanOrEqual(demoRtlBoxes.card.right);
+    await page.getByRole('switch', { name: 'RTL' }).click();
+    await expect(page.locator('html')).not.toHaveAttribute('dir');
+
+    // Clicking a sidebar link jumps and marks aria-current + bold active style.
+    const formNavLink = demoNav.locator('a[href="#demo-form"]');
+    await formNavLink.click();
+    await expect(page).toHaveURL(/#demo-form$/);
+    await expect(formNavLink).toHaveAttribute('aria-current', 'true');
+    const formLinkWeight = await formNavLink.evaluate((el) => Number(getComputedStyle(el).fontWeight));
+    expect(formLinkWeight).toBeGreaterThanOrEqual(600);
+    const formTop = await page.evaluate(() => {
+      const topbar = document.querySelector('.topbar')!.getBoundingClientRect();
+      const card = document.getElementById('demo-form')!.getBoundingClientRect();
+      return { cardTop: card.top, topbarBottom: topbar.bottom };
+    });
+    expect(formTop.cardTop).toBeGreaterThanOrEqual(formTop.topbarBottom - 2);
+
+    // Scrolling back to top updates the active link back to #demo-button.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(demoNav.locator('a[href="#demo-button"]')).toHaveAttribute('aria-current', 'true');
+
+    // API view replaces top .api-jump bar with left sidebar containing all 11 links.
+    await page.locator('#nav-api').click();
+    const apiNav = page.locator('#api-side-nav');
+    await expect(apiNav).toBeVisible();
+    await expect(page.locator('#demo-side-nav')).toBeHidden();
+    await expect(page.locator('.api-jump')).toHaveCount(0);
+    await expect(apiNav.locator('a')).toHaveCount(11);
+
+    const apiLtrBoxes = await page.evaluate(() => ({
+      nav: document.getElementById('api-side-nav')!.getBoundingClientRect(),
+      section: document.getElementById('api-button')!.getBoundingClientRect(),
+    }));
+    expect(apiLtrBoxes.nav.right).toBeLessThanOrEqual(apiLtrBoxes.section.left);
+
+    const sassNavLink = apiNav.locator('a[href="#api-sass"]');
+    await sassNavLink.click();
+    await expect(page).toHaveURL(/#api-sass$/);
+    await expect(sassNavLink).toHaveAttribute('aria-current', 'true');
+
+    // Narrow and mobile viewports omit both sidebars with zero horizontal overflow.
+    for (const viewport of [
+      { width: 768, height: 900 },
+      { width: 375, height: 812 },
+    ]) {
+      await page.setViewportSize(viewport);
+      for (const navId of ['#nav-demo', '#nav-api']) {
+        await page.locator(navId).click();
+        await expect(demoNav).toBeHidden();
+        await expect(apiNav).toBeHidden();
+        const noOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        );
+        expect(noOverflow, `no horizontal overflow on ${navId} at ${viewport.width}px`).toBe(true);
+      }
+    }
+
+    // Mobile axe checks on Demo and API views.
+    await page.locator('#nav-demo').click();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.locator('#nav-api').click();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
   test('has no axe accessibility violations on Home, Demo, and API views in light, dark, and RTL modes', async ({ page }) => {
     await page.goto(DOCS_URL);
     const themeBtn = page.locator('#global-theme');
