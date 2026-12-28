@@ -56,15 +56,27 @@
   width: 1.125rem;
   height: 1.125rem;
   border: 1px solid var(--peg-color-border);
-  border-radius: 0.3125rem;
+  border-radius: var(--peg-radius);
   background-color: var(--peg-color-surface);
-  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--peg-color-text) 6%, transparent);
   overflow: hidden;
   pointer-events: none;
   transition:
-    border-color calc(var(--peg-transition-duration) * 1.15) ease,
-    box-shadow calc(var(--peg-transition-duration) * 1.15) ease,
+    border-color calc(var(--peg-transition-duration) * 1.25) ease,
+    border-radius var(--peg-transition-duration) ease,
+    background-color calc(var(--peg-transition-duration) * 1.25) ease,
     transform calc(var(--peg-transition-duration) * 0.65) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Recessed socket shadow & seated inner lip overlay above .fill, below .mark. */
+.box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 1.5px 2.5px color-mix(in srgb, var(--peg-color-text) 9%, transparent);
+  pointer-events: none;
+  transition: box-shadow calc(var(--peg-transition-duration) * 1.4) ease;
 }
 
 .wrapper:hover:not(:has(.control:disabled)) .box {
@@ -80,144 +92,97 @@
   outline-offset: 2px;
 }
 
-/* Diagonal curtain wipe sweeping bottom-left -> top-right. */
+/* Centered radial accent bloom matching <peg-radio>. */
 .fill {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 175%;
-  height: 175%;
+  inset: -35%;
+  z-index: 1;
+  border-radius: 50%;
   background-color: var(--peg-color-accent);
+  opacity: 0;
+  transform: scale(0.25);
   pointer-events: none;
-  transform: translate(-50%, -50%) rotate(-45deg) translateX(-105%);
-  transition: transform calc(var(--peg-transition-duration) * 1.25) cubic-bezier(0.4, 0, 0.6, 1) calc(var(--peg-transition-duration) * 0.4);
+  transition:
+    transform calc(var(--peg-transition-duration) * 1.45) cubic-bezier(0.4, 0, 0.6, 1),
+    opacity calc(var(--peg-transition-duration) * 1.1) ease,
+    background-color calc(var(--peg-transition-duration) * 1.15) ease;
 }
 
 .control:checked ~ .box,
 .control:indeterminate ~ .box {
   border-color: var(--peg-color-accent);
-  box-shadow: none;
+}
+
+.control:checked ~ .box::after,
+.control:indeterminate ~ .box::after {
+  box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.16);
 }
 
 .control:checked ~ .box .fill,
 .control:indeterminate ~ .box .fill {
-  transform: translate(-50%, -50%) rotate(-45deg) translateX(0);
-  transition: transform calc(var(--peg-transition-duration) * 1.45) cubic-bezier(0.28, 0.88, 0.36, 1) 0s;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    transform calc(var(--peg-transition-duration) * 1.8) cubic-bezier(0.28, 0.88, 0.36, 1),
+    opacity calc(var(--peg-transition-duration) * 1.3) ease,
+    background-color calc(var(--peg-transition-duration) * 1.15) ease;
 }
 
 .mark {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: block;
   width: 100%;
   height: 100%;
   pointer-events: none;
+  filter: drop-shadow(0 1px 1.2px rgb(0 0 0 / 0.28));
 }
 
 .check,
 .dash {
   stroke: var(--peg-color-accent-contrast);
-  stroke-width: 2.15;
   stroke-linecap: round;
   stroke-linejoin: round;
-  /* Slightly exceed pathLength="1" so round caps leave no stray dot at rest. */
-  stroke-dasharray: 1.08;
-  stroke-dashoffset: 1.08;
+  transform-box: fill-box;
+  transform-origin: center;
   opacity: 0;
+  transform: scale(0.25);
   transition:
-    stroke-dashoffset calc(var(--peg-transition-duration) * 0.9) cubic-bezier(0.4, 0, 0.6, 1) 0s,
-    opacity calc(var(--peg-transition-duration) * 0.35) ease calc(var(--peg-transition-duration) * 0.55);
+    transform calc(var(--peg-transition-duration) * 1.1) cubic-bezier(0.4, 0, 0.6, 1),
+    opacity calc(var(--peg-transition-duration) * 0.75) ease;
+}
+
+.check {
+  stroke-width: 2.55;
+}
+
+.dash {
+  stroke-width: 2.6;
 }
 
 .control:checked:not(:indeterminate) ~ .box .check,
 .control:indeterminate ~ .box .dash {
-  stroke-dashoffset: 0;
   opacity: 1;
-  transition:
-    stroke-dashoffset calc(var(--peg-transition-duration) * 1.55) cubic-bezier(0.26, 0.82, 0.3, 1) calc(var(--peg-transition-duration) * 0.35),
-    opacity calc(var(--peg-transition-duration) * 0.3) ease calc(var(--peg-transition-duration) * 0.3);
+  transform: scale(1);
 }
 
-/* Opt-in `sparks` burst (4C alternating confetti pips, firing as wipe lands). */
-.burst {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 2;
-  width: 0.1875rem;
-  height: 0.1875rem;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  opacity: 0;
-  pointer-events: none;
-  --_burst-color: var(--peg-color-accent);
+.check.is-rising,
+.dash.is-rising {
+  animation: peg-seat-rise calc(var(--peg-transition-duration) * 2.35) cubic-bezier(0.22, 1, 0.36, 1) calc(var(--peg-transition-duration) * 0.28) both;
 }
 
-.burst.is-bursting-check {
-  animation: peg-burst-check calc(var(--peg-transition-duration) * 3) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--peg-transition-duration) * 0.6) forwards;
-}
-
-.burst.is-bursting-indet {
-  animation: peg-burst-indet calc(var(--peg-transition-duration) * 2.9) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--peg-transition-duration) * 0.6) forwards;
-}
-
-@keyframes peg-burst-check {
+@keyframes peg-seat-rise {
   0% {
-    opacity: 0.9;
-    box-shadow:
-      0 -0.6rem 0 0 var(--_burst-color),
-      0.52rem 0.3rem 0 0 var(--_burst-color),
-      -0.52rem 0.3rem 0 0 var(--_burst-color),
-      0.48rem -0.28rem 0 -0.03rem var(--_burst-color),
-      0 0.56rem 0 -0.03rem var(--_burst-color),
-      -0.48rem -0.28rem 0 -0.03rem var(--_burst-color);
+    opacity: 0;
+    transform: translateY(2.5px) scale(0.35);
   }
-  42% {
-    opacity: 0.78;
-    box-shadow:
-      0 -0.98rem 0 0 var(--_burst-color),
-      0.85rem 0.49rem 0 0 var(--_burst-color),
-      -0.85rem 0.49rem 0 0 var(--_burst-color),
-      0.73rem -0.42rem 0 -0.03rem var(--_burst-color),
-      0 0.84rem 0 -0.03rem var(--_burst-color),
-      -0.73rem -0.42rem 0 -0.03rem var(--_burst-color);
+  60% {
+    opacity: 1;
+    transform: translateY(-0.5px) scale(1.08);
   }
   100% {
-    opacity: 0;
-    box-shadow:
-      0 -1.12rem 0 -0.085rem var(--_burst-color),
-      0.97rem 0.56rem 0 -0.085rem var(--_burst-color),
-      -0.97rem 0.56rem 0 -0.085rem var(--_burst-color),
-      0.85rem -0.49rem 0 -0.085rem var(--_burst-color),
-      0 0.98rem 0 -0.085rem var(--_burst-color),
-      -0.85rem -0.49rem 0 -0.085rem var(--_burst-color);
-  }
-}
-
-@keyframes peg-burst-indet {
-  0% {
-    opacity: 0.9;
-    box-shadow:
-      -0.62rem 0 0 0 var(--_burst-color),
-      0.62rem 0 0 0 var(--_burst-color),
-      -0.58rem -0.22rem 0 -0.035rem var(--_burst-color),
-      0.58rem 0.22rem 0 -0.035rem var(--_burst-color);
-  }
-  42% {
-    opacity: 0.78;
-    box-shadow:
-      -0.96rem 0 0 0 var(--_burst-color),
-      0.96rem 0 0 0 var(--_burst-color),
-      -0.84rem -0.32rem 0 -0.035rem var(--_burst-color),
-      0.84rem 0.32rem 0 -0.035rem var(--_burst-color);
-  }
-  100% {
-    opacity: 0;
-    box-shadow:
-      -1.1rem 0 0 -0.085rem var(--_burst-color),
-      1.1rem 0 0 -0.085rem var(--_burst-color),
-      -0.96rem -0.38rem 0 -0.085rem var(--_burst-color),
-      0.96rem 0.38rem 0 -0.085rem var(--_burst-color);
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -229,10 +194,6 @@
 
 .control.is-invalid:not(:disabled) ~ .box .fill {
   background-color: var(--peg-color-danger);
-}
-
-.control.is-invalid:not(:disabled) ~ .burst {
-  --_burst-color: var(--peg-color-danger);
 }
 
 @keyframes peg-bump {
@@ -261,7 +222,14 @@
   .box {
     border-color: ButtonText;
     background-color: Canvas;
+  }
+
+  .box::after {
     box-shadow: none;
+  }
+
+  .mark {
+    filter: none;
   }
 
   .control:checked ~ .box,
@@ -282,17 +250,17 @@
   .control:focus-visible ~ .box {
     outline: 2px solid Highlight;
   }
-
-  .burst {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .burst.is-bursting-check,
-  .burst.is-bursting-indet,
+  .check.is-rising,
+  .dash.is-rising,
   .box.is-bumping {
     animation: none;
+  }
+
+  .wrapper:active:not(:has(.control:disabled)) .box {
+    transform: none;
   }
 }
 

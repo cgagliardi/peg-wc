@@ -307,9 +307,17 @@ test.describe('Docs & Interactive Playground', () => {
     expect(selectIsInvalid).toBe(true);
 
     const cbCard = page.locator('#demo-checkbox');
-    await cbCard.getByRole('checkbox', { name: 'sparks' }).click();
-    await expect(page.locator('#preview-checkbox')).toHaveAttribute('sparks', '');
-    await expect(page.locator('#code-checkbox')).toContainText('sparks');
+    await cbCard.getByRole('button', { name: 'Test invalid' }).click();
+    const cbIsInvalid = await page.evaluate(
+      () => document.getElementById('preview-checkbox')?.shadowRoot?.querySelector('.control')?.classList.contains('is-invalid') ?? false,
+    );
+    expect(cbIsInvalid).toBe(true);
+    await cbCard.getByRole('checkbox', { name: 'Accept terms' }).click();
+    const cbCleared = await page.evaluate(
+      () => document.getElementById('preview-checkbox')?.shadowRoot?.querySelector('.control')?.classList.contains('is-invalid') ?? false,
+    );
+    expect(cbCleared).toBe(false);
+    await expect(page.locator('#code-checkbox')).toContainText('checked');
 
     const radioCard = page.locator('#demo-radio');
     await radioCard.getByRole('button', { name: 'Test invalid' }).click();

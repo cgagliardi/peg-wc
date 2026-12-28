@@ -10,7 +10,6 @@ type CheckboxVisualState = 'unchecked' | 'checked' | 'indeterminate';
 function createSvgPath(className: string, d: string): SVGPathElement {
   const path = document.createElementNS(SVG_NS, 'path');
   path.setAttribute('class', className);
-  path.setAttribute('pathLength', '1');
   path.setAttribute('d', d);
   return path;
 }
@@ -18,6 +17,8 @@ function createSvgPath(className: string, d: string): SVGPathElement {
 function ensureCheckboxLayers(control: HTMLInputElement): {
   hit: HTMLSpanElement;
   box: HTMLSpanElement;
+  check: SVGPathElement | null;
+  dash: SVGPathElement | null;
 } {
   let hit =
     control.parentElement instanceof HTMLSpanElement &&
@@ -47,25 +48,31 @@ function ensureCheckboxLayers(control: HTMLInputElement): {
     box.prepend(fill);
   }
 
-  if (!box.querySelector('.mark')) {
-    const svg = document.createElementNS(SVG_NS, 'svg');
+  let svg = box.querySelector<SVGSVGElement>('.mark');
+  if (!svg) {
+    svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'mark');
     svg.setAttribute('viewBox', '0 0 16 16');
     svg.setAttribute('fill', 'none');
     svg.append(
-      createSvgPath('check', 'M3.5 8.4L6.6 11.5L12.5 4.8'),
-      createSvgPath('dash', 'M4 8H12'),
+      createSvgPath('check', 'M3.6 8.3L6.6 11.3L12.4 4.9'),
+      createSvgPath('dash', 'M4.2 8H11.8'),
     );
     box.append(svg);
   }
 
-  return { hit, box };
+  return {
+    hit,
+    box,
+    check: svg.querySelector<SVGPathElement>('.check'),
+    dash: svg.querySelector<SVGPathElement>('.dash'),
+  };
 }
 
 /**
  * Form-associated checkbox supporting both inline slotted label text and external
- * `<label for="...">` associations, the `indeterminate` JS state, and opt-in
- * `sparks` burst feedback on check/indeterminate transitions.
+ * `<label for="...">` associations, the `indeterminate` JS state, and seated 3D
+ * squircle radial-bloom feedback on check/indeterminate transitions.
  */
 export class PegCheckbox extends PegCheckableElement {
   static observedAttributes = [
@@ -74,34 +81,24 @@ export class PegCheckbox extends PegCheckableElement {
     'checked',
     'disabled',
     'required',
-    'sparks',
     'aria-label',
   ] as const;
 
   protected readonly inputType = 'checkbox';
   #indeterminate = false;
-  #hit: HTMLSpanElement | null = null;
   #box: HTMLSpanElement | null = null;
-  #burst: HTMLSpanElement | null = null;
+  #check: SVGPathElement | null = null;
+  #dash: SVGPathElement | null = null;
   #mounted = false;
   #lastVisualState: CheckboxVisualState = 'unchecked';
   #wasInvalid = false;
-  #suppressSparks = false;
+  #suppressMotion = false;
 
   constructor() {
     super(styles);
     this.addEventListener('invalid', () => {
       this.#triggerBump();
     });
-  }
-
-  /** Enables the opt-in peg-dot confetti burst when checked or set indeterminate. */
-  get sparks(): boolean {
-    return this.hasAttribute('sparks');
-  }
-
-  set sparks(value: boolean) {
-    this.reflectBooleanAttr('sparks', value);
   }
 
   /** Visual indeterminate state (cleared automatically on user toggle). */
@@ -131,53 +128,42 @@ export class PegCheckbox extends PegCheckableElement {
   /** Clears transient animation state when detached. */
   disconnectedCallback(): void {
     this.#mounted = false;
-    this.#clearBurst();
+    this.#clearRise();
     this.#box?.classList.remove('is-bumping');
-  }
-
-  override attributeChangedCallback(
-    name: string,
-    oldValue: string | null,
-    newValue: string | null,
-  ): void {
-    super.attributeChangedCallback(name, oldValue, newValue);
-    if (name === 'sparks' && !this.sparks) {
-      this.#clearBurst();
-    }
   }
 
   override formDisabledCallback(disabled: boolean): void {
     super.formDisabledCallback(disabled);
     if (disabled) {
-      this.#clearBurst();
+      this.#clearRise();
       this.#box?.classList.remove('is-bumping');
     }
   }
 
   override formResetCallback(): void {
-    this.#suppressSparks = true;
+    this.#suppressMotion = true;
     try {
       this.#indeterminate = false;
       const control = this.getInputControl();
       if (control) {
         control.indeterminate = false;
       }
-      this.#clearBurst();
+      this.#clearRise();
       this.#box?.classList.remove('is-bumping');
       super.formResetCallback();
       this.#lastVisualState = this.#getVisualState();
     } finally {
-      this.#suppressSparks = false;
+      this.#suppressMotion = false;
     }
   }
 
   protected override onControlCreated(control: HTMLInputElement): void {
-    const { hit, box } = ensureCheckboxLayers(control);
+    const { hit, box, check, dash } = ensureCheckboxLayers(control);
     control.indeterminate = this.#indeterminate;
     hit.addEventListener('animationend', this.#handleAnimationEnd);
-    this.#hit = hit;
     this.#box = box;
-    this.#burst = hit.querySelector<HTMLSpanElement>('.burst');
+    this.#check = check;
+    this.#dash = dash;
   }
 
   protected override activateFromHostClick(): void {
@@ -220,20 +206,18 @@ export class PegCheckbox extends PegCheckableElement {
       return;
     }
     this.#lastVisualState = next;
-    if (!this.#mounted || this.#suppressSparks) {
+    if (!this.#mounted || this.#suppressMotion) {
       return;
     }
-    if (next === 'unchecked') {
-      this.#clearBurst();
-      return;
-    }
-    if (this.sparks) {
-      this.#triggerBurst(next);
+    this.#clearRise();
+    if (next === 'checked' || next === 'indeterminate') {
+      this.#triggerRise(next);
     }
   }
 
-  #clearBurst(): void {
-    this.#burst?.classList.remove('is-bursting-check', 'is-bursting-indet');
+  #clearRise(): void {
+    this.#check?.classList.remove('is-rising');
+    this.#dash?.classList.remove('is-rising');
   }
 
   #isReducedMotion(): boolean {
@@ -247,27 +231,14 @@ export class PegCheckbox extends PegCheckableElement {
     return duration === '0s' || duration === '0ms' || duration === '0';
   }
 
-  #triggerBurst(state: 'checked' | 'indeterminate'): void {
-    if (!this.#hit || this.isEffectivelyDisabled() || this.#isReducedMotion()) {
+  #triggerRise(state: 'checked' | 'indeterminate'): void {
+    const target = state === 'indeterminate' ? this.#dash : this.#check;
+    if (!target || this.isEffectivelyDisabled() || this.#isReducedMotion()) {
       return;
     }
-    if (!this.#burst) {
-      const burst = document.createElement('span');
-      burst.className = 'burst';
-      burst.setAttribute('aria-hidden', 'true');
-      const control = this.getInputControl();
-      if (control) {
-        control.after(burst);
-      } else {
-        this.#hit.prepend(burst);
-      }
-      this.#burst = burst;
-    }
-    this.#burst.classList.remove('is-bursting-check', 'is-bursting-indet');
-    void this.#burst.offsetWidth;
-    this.#burst.classList.add(
-      state === 'indeterminate' ? 'is-bursting-indet' : 'is-bursting-check',
-    );
+    // Force reflow so rapid check/indeterminate swaps cleanly restart the rise animation.
+    void target.getBoundingClientRect();
+    target.classList.add('is-rising');
   }
 
   #triggerBump(): void {
@@ -281,8 +252,8 @@ export class PegCheckbox extends PegCheckableElement {
   }
 
   #handleAnimationEnd = (event: AnimationEvent): void => {
-    if (event.animationName === 'peg-burst-check' || event.animationName === 'peg-burst-indet') {
-      this.#clearBurst();
+    if (event.animationName === 'peg-seat-rise') {
+      this.#clearRise();
     } else if (event.animationName === 'peg-bump') {
       this.#box?.classList.remove('is-bumping');
     }
