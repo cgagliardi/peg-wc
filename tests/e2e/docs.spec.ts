@@ -3,6 +3,14 @@ import { expect, test } from '@playwright/test';
 
 const DOCS_URL = '/docs/';
 
+async function chooseSelectOption(
+  host: import('@playwright/test').Locator,
+  optionName: string,
+): Promise<void> {
+  await host.getByRole('combobox').click();
+  await host.getByRole('option', { name: optionName, exact: true }).click();
+}
+
 test.describe('Docs & Interactive Playground', () => {
   test('switches between Demo and API views via hash links without reloading', async ({ page }) => {
     await page.goto(DOCS_URL);
@@ -37,15 +45,15 @@ test.describe('Docs & Interactive Playground', () => {
   test('applies global Theme, Color preset, and Reduced Motion controls live', async ({ page }) => {
     await page.goto(DOCS_URL);
 
-    const themeSelect = page.getByRole('combobox', { name: 'Theme' });
-    await themeSelect.selectOption('light');
+    const themeHost = page.locator('#global-theme');
+    await chooseSelectOption(themeHost, 'Light');
     const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-    await themeSelect.selectOption('dark');
+    await chooseSelectOption(themeHost, 'Dark');
     const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(darkBg).not.toBe(lightBg);
 
-    await themeSelect.selectOption('light');
+    await chooseSelectOption(themeHost, 'Light');
     const defaultAccent = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--peg-color-accent').trim(),
     );
@@ -56,25 +64,38 @@ test.describe('Docs & Interactive Playground', () => {
     const defaultLogoFill = await logoPill.evaluate((el) => getComputedStyle(el).fill);
     expect(defaultLogoFill).toBe('rgb(33, 131, 88)');
 
-    const presetSelect = page.getByRole('combobox', { name: 'Color' });
-    await expect(presetSelect).toHaveValue('green');
-    const presetMeta = await presetSelect.evaluate((el) => {
-      const select = el as HTMLSelectElement;
-      const groups = [...select.querySelectorAll('optgroup')].map((g) => ({
+    const presetHost = page.locator('#global-preset');
+    const presetValue = await presetHost.evaluate(
+      (el) => (el as HTMLElement & { value: string }).value,
+    );
+    expect(presetValue).toBe('green');
+    const presetMeta = await presetHost.evaluate((el) => {
+      const groups = [...el.querySelectorAll('optgroup')].map((g) => ({
         label: g.label,
         count: g.querySelectorAll('option').length,
       }));
-      const values = [...select.options].map((o) => o.value);
-      return { groups, total: select.options.length, hasDefault: values.includes('default') };
+      const options = [...el.querySelectorAll('option')];
+      const values = options.map((o) => o.value);
+      const swatchCount = options.filter((o) => o.querySelector('[slot="icon"]')).length;
+      const renderedSwatchCount = el.shadowRoot?.querySelectorAll('.option .icon').length ?? 0;
+      return {
+        groups,
+        total: options.length,
+        swatchCount,
+        renderedSwatchCount,
+        hasDefault: values.includes('default'),
+      };
     });
     expect(presetMeta.hasDefault).toBe(false);
     expect(presetMeta.total).toBe(31);
+    expect(presetMeta.swatchCount).toBe(31);
+    expect(presetMeta.renderedSwatchCount).toBe(31);
     expect(presetMeta.groups).toEqual([
       { label: 'Colors', count: 25 },
       { label: 'Neutrals', count: 6 },
     ]);
 
-    await presetSelect.selectOption('blue');
+    await chooseSelectOption(presetHost, 'Blue');
     await expect(page.locator('#peg-preset-link')).toHaveAttribute('href', '/dist/themes/blue.css');
     await expect
       .poll(async () =>
@@ -201,7 +222,7 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#code-button')).toContainText('variant="outline"');
     await expect(page.locator('#code-button')).toContainText('variant="ghost"');
 
-    await btnCard.getByRole('combobox', { name: 'icon' }).selectOption('only');
+    await chooseSelectOption(btnCard.locator('#btn-opt-icon'), 'icon-only');
     await expect(page.locator('#preview-button')).toHaveAttribute('aria-label', 'Primary');
     await expect(page.locator('#code-button')).toContainText('slot="icon"');
     await expect(page.locator('#code-button')).toContainText('aria-label="Primary"');
@@ -234,6 +255,21 @@ test.describe('Docs & Interactive Playground', () => {
     await page.locator('#nav-api').click();
     await expect(page.locator('#api-button')).toContainText('loading');
     await expect(page.locator('#api-button').getByRole('heading', { name: 'Accessibility' })).toBeVisible();
+
+    await page.locator('#nav-demo').click();
+    const selectCard = page.locator('#demo-select');
+    await selectCard.getByRole('checkbox', { name: 'icons' }).click();
+    await expect(page.locator('#code-select')).toContainText('slot="icon"');
+    const previewHasIcons = await page.evaluate(
+      () => (document.getElementById('preview-select')?.shadowRoot?.querySelectorAll('.option .icon').length ?? 0) === 3,
+    );
+    expect(previewHasIcons).toBe(true);
+
+    await selectCard.getByRole('button', { name: 'Test invalid' }).click();
+    const selectIsInvalid = await page.evaluate(
+      () => document.getElementById('preview-select')?.shadowRoot?.querySelector('.field')?.classList.contains('is-invalid') ?? false,
+    );
+    expect(selectIsInvalid).toBe(true);
   });
 
   test('submits and resets combined FormData JSON demo', async ({ page }) => {
@@ -255,13 +291,40 @@ test.describe('Docs & Interactive Playground', () => {
 
   test('has no axe accessibility violations on Demo and API views in light and dark modes', async ({ page }) => {
     await page.goto(DOCS_URL);
-    const themeSelect = page.getByRole('combobox', { name: 'Theme' });
+    const themeHost = page.locator('#global-theme');
 
-    for (const mode of ['light', 'dark'] as const) {
-      await themeSelect.selectOption(mode);
+    for (const [mode, label] of [
+      ['light', 'Light'],
+      ['dark', 'Dark'],
+    ] as const) {
+      await chooseSelectOption(themeHost, label);
+      await expect(themeHost.getByRole('listbox')).toBeHidden();
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const inner = document.getElementById('global-theme')?.shadowRoot?.querySelector('.inner');
+            return inner ? getComputedStyle(inner).backgroundColor : '';
+          }),
+        )
+        .toBe(await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
       await page.locator('#nav-demo').click();
       const demoResults = await new AxeBuilder({ page }).analyze();
       expect(demoResults.violations, `axe violations on Demo (${mode})`).toEqual([]);
+
+      await page.locator('#global-preset').getByRole('combobox').click();
+      await expect(page.locator('#global-preset').getByRole('listbox')).toBeVisible();
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const menu = document.getElementById('global-preset')?.shadowRoot?.querySelector('.menu');
+            return menu ? getComputedStyle(menu).opacity : '0';
+          }),
+        )
+        .toBe('1');
+      const openPresetResults = await new AxeBuilder({ page }).analyze();
+      expect(openPresetResults.violations, `axe violations on open Color selector (${mode})`).toEqual([]);
+      await page.locator('#global-preset').getByRole('combobox').press('Escape');
+      await expect(page.locator('#global-preset').getByRole('listbox')).toBeHidden();
 
       await page.locator('#nav-api').click();
       const apiResults = await new AxeBuilder({ page }).analyze();
