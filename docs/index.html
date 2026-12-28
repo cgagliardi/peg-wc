@@ -202,12 +202,13 @@
 
         <section class="home-install" aria-labelledby="home-install-heading">
           <h2 id="home-install-heading">Installation</h2>
-          <div class="card install-card">
+          <div class="card install-card" data-sync-tabs="code-mode">
             <div class="install-tablist" role="tablist" aria-label="Installation method">
               <button
                 type="button"
                 role="tab"
                 id="tab-install-html"
+                data-tab-mode="html"
                 aria-selected="true"
                 tabindex="0"
               >Plain HTML</button>
@@ -215,12 +216,13 @@
                 type="button"
                 role="tab"
                 id="tab-install-npm"
+                data-tab-mode="ts"
                 aria-selected="false"
                 tabindex="-1"
-              >npm + SCSS + TypeScript</button>
+              >npm / TypeScript</button>
             </div>
 
-            <div id="panel-install-html" role="tabpanel" aria-labelledby="tab-install-html">
+            <div id="panel-install-html" role="tabpanel" aria-labelledby="tab-install-html" data-tab-panel="html">
               <div class="install-panel-body">
                 <div class="code-block">
                   <pre tabindex="0"><code id="install-html-code" class="language-xml">&lt;!-- 1. Theme CSS (plus any optional preset from dist/themes/) --&gt;
@@ -239,7 +241,7 @@
               </div>
             </div>
 
-            <div id="panel-install-npm" role="tabpanel" aria-labelledby="tab-install-npm" hidden="until-found">
+            <div id="panel-install-npm" role="tabpanel" aria-labelledby="tab-install-npm" data-tab-panel="ts" hidden="until-found">
               <div class="install-panel-body install-stack">
                 <div class="install-snippet">
                   <div class="install-block-label">Install</div>
@@ -796,6 +798,12 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
           <nav id="api-side-nav" class="side-nav" aria-label="API sections">
             <span class="side-nav-indicator" aria-hidden="true"></span>
             <div class="side-nav-group">
+              <div id="api-nav-start" class="side-nav-heading">Getting Started</div>
+              <ul aria-labelledby="api-nav-start">
+                <li><a href="#api-install">Installation</a></li>
+              </ul>
+            </div>
+            <div class="side-nav-group">
               <div id="api-nav-components" class="side-nav-heading">Components</div>
               <ul aria-labelledby="api-nav-components">
                 <li><a href="#api-button"><code>&lt;peg-button&gt;</code></a></li>
@@ -821,23 +829,163 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
           <div class="docs-content">
         <div class="hero">
           <h1>API Reference</h1>
-          <p>Attributes, properties, events, parts, validation rules, and theming tokens for <code>peg-wc</code> v0.1.0.</p>
+          <p>Installation, attributes, properties, events, parts, validation rules, and theming tokens for <code>peg-wc</code> v0.1.0.</p>
         </div>
+
+        <article id="api-install" class="api-section" tabindex="-1">
+          <div class="api-section-header">
+            <h2>Installation</h2>
+          </div>
+          <p class="muted">
+            <code>peg-wc</code> ships as a single zero-dependency ESM package with granular subpath
+            exports. Switching tabs below toggles import examples across the entire page.
+          </p>
+          <div class="card install-card" data-sync-tabs="code-mode">
+            <div class="install-tablist" role="tablist" aria-label="API installation method">
+              <button
+                type="button"
+                role="tab"
+                id="tab-api-install-html"
+                data-tab-mode="html"
+                aria-selected="true"
+                tabindex="0"
+              >Plain HTML</button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-api-install-npm"
+                data-tab-mode="ts"
+                aria-selected="false"
+                tabindex="-1"
+              >npm / TypeScript</button>
+            </div>
+
+            <div id="panel-api-install-html" role="tabpanel" aria-labelledby="tab-api-install-html" data-tab-panel="html">
+              <div class="install-panel-body install-stack">
+                <div class="install-snippet">
+                  <div class="install-block-label">Theme &amp; Optional Preset</div>
+                  <div class="code-block">
+                    <pre tabindex="0"><code id="api-install-html-theme" class="language-xml">&lt;!-- Required base tokens (default: green) --&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" /&gt;
+&lt;!-- Optional Radix Colors preset --&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/indigo.css" /&gt;</code></pre>
+                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-html-theme">Copy</peg-button>
+                  </div>
+                </div>
+                <div class="install-snippet">
+                  <div class="install-block-label">Load Components</div>
+                  <div class="code-block">
+                    <pre tabindex="0"><code id="api-install-html-scripts" class="language-xml">&lt;!-- Full bundle (registers all 8 primitives) --&gt;
+&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js"&gt;&lt;/script&gt;
+
+&lt;!-- Or load only the primitives you use --&gt;
+&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"&gt;&lt;/script&gt;
+&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/input.js"&gt;&lt;/script&gt;</code></pre>
+                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-html-scripts">Copy</peg-button>
+                  </div>
+                </div>
+                <div class="install-snippet">
+                  <div class="install-block-label">FOUC Mitigation (optional)</div>
+                  <div class="code-block">
+                    <pre tabindex="0"><code id="api-install-html-fouc" class="language-css">:not(:defined) {
+  visibility: hidden;
+}</code></pre>
+                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-html-fouc">Copy</peg-button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="panel-api-install-npm" role="tabpanel" aria-labelledby="tab-api-install-npm" data-tab-panel="ts" hidden="until-found">
+              <div class="install-panel-body install-stack">
+                <div class="install-snippet">
+                  <div class="install-block-label">Install</div>
+                  <div class="code-block">
+                    <pre tabindex="0"><code id="api-install-npm-cmd" class="language-bash">npm install peg-wc</code></pre>
+                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-npm-cmd">Copy</peg-button>
+                  </div>
+                </div>
+                <div class="install-snippet">
+                  <div class="install-block-label">Theme CSS / SCSS</div>
+                  <div class="code-block">
+                    <pre tabindex="0"><code id="api-install-npm-scss" class="language-scss">@use 'peg-wc/theme.css';
+@use 'peg-wc/themes/indigo.css';
+
+// Override any global token directly:
+:root {
+  --peg-color-accent: #7c3aed;
+}</code></pre>
+                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-npm-scss">Copy</peg-button>
+                  </div>
+                </div>
+                <div class="install-snippet">
+                  <div class="install-block-label">Import Components</div>
+                  <div class="code-block">
+                    <pre tabindex="0"><code id="api-install-npm-ts" class="language-typescript">// À la carte subpath imports (tree-friendly)
+import 'peg-wc/button';
+import 'peg-wc/input'; // also registers &lt;peg-textarea&gt;
+import type { PegButton } from 'peg-wc/button';
+
+// Or register all 8 primitives at once:
+// import 'peg-wc';</code></pre>
+                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-npm-ts">Copy</peg-button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <ul class="api-list">
+            <li><strong>Required base theme:</strong> Load <code>theme.css</code> once (or define all global <code>--peg-*</code> tokens). Component CSS contains no hardcoded <code>var()</code> fallbacks.</li>
+            <li><strong>À la carte bundles:</strong> Import <code>peg-wc/&lt;name&gt;</code> to ship only the primitives you use. <code>&lt;peg-textarea&gt;</code> is bundled directly with <code>peg-wc/input</code>.</li>
+            <li><strong>Browser baseline &amp; SSR:</strong> Targets March 2023+ evergreen browsers (Safari 16.4+, Chrome/Edge 111+, Firefox 113+) with built-in Declarative Shadow DOM hydration.</li>
+          </ul>
+        </article>
 
         <article id="api-button" class="api-section" tabindex="-1">
           <div class="api-section-header">
-            <h2><code>&lt;peg-button&gt;</code> · <code>PegButton</code></h2>
+            <div class="api-title-group">
+              <h2><code>&lt;peg-button&gt;</code></h2>
+              <code class="api-class-name">PegButton</code>
+            </div>
             <a class="api-link" href="#demo-button">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/button';</code> · Part: <code>control</code> · Slots: default (label), <code>icon</code> (leading HTML/SVG icon; auto-circular when default slot is empty).</p>
-          <div class="table-wrap" tabindex="0">
+          <div class="card api-import-card" data-sync-tabs="code-mode">
+            <div class="install-tablist" role="tablist" aria-label="peg-button import method">
+              <button type="button" role="tab" id="tab-api-button-html" data-tab-mode="html" aria-selected="true" tabindex="0">Plain HTML</button>
+              <button type="button" role="tab" id="tab-api-button-ts" data-tab-mode="ts" aria-selected="false" tabindex="-1">TypeScript</button>
+            </div>
+            <div id="panel-api-button-html" role="tabpanel" aria-labelledby="tab-api-button-html" data-tab-panel="html">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-button-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"&gt;&lt;/script&gt;</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-button-html">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+            <div id="panel-api-button-ts" role="tabpanel" aria-labelledby="tab-api-button-ts" data-tab-panel="ts" hidden="until-found">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-button-ts" class="language-typescript">import 'peg-wc/button';
+import type { PegButton } from 'peg-wc/button';</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-button-ts">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="api-meta">
+            <dt>Parts</dt>
+            <dd><code>control</code></dd>
+            <dt>Slots</dt>
+            <dd>default (label), <code>icon</code> (leading HTML/SVG; auto-circular when default slot is empty)</dd>
+          </dl>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="peg-button attributes and properties">
             <table>
-              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
+              <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
                 <tr><td><code>variant</code></td><td><code>'primary' | 'secondary' | 'outline' | 'ghost'</code></td><td><code>'primary'</code></td><td>Pill-shaped; derives colors from <code>--peg-color-accent</code> and <code>--peg-color-accent-text</code>.</td></tr>
                 <tr><td><code>type</code></td><td><code>'submit' | 'button' | 'reset'</code></td><td><code>'submit'</code></td><td>No-op outside a <code>&lt;form&gt;</code>.</td></tr>
                 <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Also respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
-                <tr><td><code>loading</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Visually hides slot content while preserving button size, shows the loading indicator, sets <code>aria-busy="true"</code>, and does not automatically disable the button.</td></tr>
+                <tr><td><code>loading</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Visually hides slot content while preserving size, shows the loading indicator, sets <code>aria-busy="true"</code>, and does not force <code>disabled</code>.</td></tr>
                 <tr><td><code>href</code></td><td><code>string | null</code></td><td><code>null</code></td><td>Switches inner element to <code>&lt;a&gt;</code>.</td></tr>
                 <tr><td><code>target</code> / <code>rel</code></td><td><code>string | null</code></td><td><code>null</code></td><td>Auto-sets <code>rel="noopener noreferrer"</code> for <code>target="_blank"</code>.</td></tr>
                 <tr><td><code>name</code> / <code>value</code></td><td><code>string</code></td><td><code>''</code></td><td>Temporarily included in <code>FormData</code> on submit when <code>name</code> is set.</td></tr>
@@ -845,126 +993,439 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
             </table>
           </div>
           <h3>Validation Rules</h3>
-          <p class="muted">Throws on invalid <code>type</code>, invalid <code>variant</code>, <code>href</code> + <code>type="submit" | "reset"</code>, or <code>href</code> + <code>disabled</code>.</p>
+          <ul class="api-list">
+            <li>Throws on invalid <code>type</code> values.</li>
+            <li>Throws on invalid <code>variant</code> values.</li>
+            <li>Throws when <code>href</code> is combined with <code>type="submit"</code> or <code>type="reset"</code>.</li>
+            <li>Throws when <code>href</code> is combined with <code>disabled</code>.</li>
+          </ul>
           <h3>Accessibility</h3>
-          <p class="muted">Setting <code>loading</code> applies <code>aria-busy="true"</code> on the inner control and keeps slotted text in the accessibility tree rather than injecting English text like <code>"Loading"</code>, preserving internationalization. Pair <code>loading</code> with <code>disabled</code> when clicks or duplicate form submissions should be prevented while work is in progress. When screen-reader announcements are needed, update an external <code>aria-live="polite"</code> status region (or a localized <code>aria-label</code>) in your app's language.</p>
+          <ul class="api-list">
+            <li><strong>i18n-safe loading:</strong> <code>loading</code> sets <code>aria-busy="true"</code> on the inner control and keeps slotted text in the accessibility tree instead of injecting English text like <code>"Loading"</code>.</li>
+            <li><strong>Blocking duplicate submits:</strong> Pair <code>loading</code> with <code>disabled</code> when clicks or repeat submissions should be prevented during async work.</li>
+            <li><strong>Status announcements:</strong> Update an external localized <code>aria-live="polite"</code> region (or localized <code>aria-label</code>) when screen-reader announcements are needed.</li>
+          </ul>
         </article>
 
         <article id="api-input" class="api-section" tabindex="-1">
           <div class="api-section-header">
-            <h2><code>&lt;peg-input&gt;</code> · <code>PegInput</code></h2>
+            <div class="api-title-group">
+              <h2><code>&lt;peg-input&gt;</code></h2>
+              <code class="api-class-name">PegInput</code>
+            </div>
             <a class="api-link" href="#demo-input">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/input';</code> (also registers <code>&lt;peg-textarea&gt;</code>) · Parts: <code>field</code>, <code>control</code>, <code>start</code>, <code>end</code> · Slots: <code>start</code>, <code>end</code> (RTL-friendly logical slots for icons or clickable <code>&lt;button&gt;</code> elements) · Events: <code>input</code>, <code>change</code> · Methods: <code>select()</code>, <code>setSelectionRange()</code>, <code>checkValidity()</code>, <code>reportValidity()</code>, <code>setCustomValidity()</code>.</p>
-          <div class="table-wrap" tabindex="0">
+          <div class="card api-import-card" data-sync-tabs="code-mode">
+            <div class="install-tablist" role="tablist" aria-label="peg-input import method">
+              <button type="button" role="tab" id="tab-api-input-html" data-tab-mode="html" aria-selected="true" tabindex="0">Plain HTML</button>
+              <button type="button" role="tab" id="tab-api-input-ts" data-tab-mode="ts" aria-selected="false" tabindex="-1">TypeScript</button>
+            </div>
+            <div id="panel-api-input-html" role="tabpanel" aria-labelledby="tab-api-input-html" data-tab-panel="html">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-input-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/input.js"&gt;&lt;/script&gt;</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-input-html">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+            <div id="panel-api-input-ts" role="tabpanel" aria-labelledby="tab-api-input-ts" data-tab-panel="ts" hidden="until-found">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-input-ts" class="language-typescript">import 'peg-wc/input'; // also registers &lt;peg-textarea&gt;
+import type { PegInput } from 'peg-wc/input';</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-input-ts">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="api-meta">
+            <dt>Parts</dt>
+            <dd><code>field</code>, <code>control</code>, <code>start</code>, <code>end</code></dd>
+            <dt>Slots</dt>
+            <dd><code>start</code>, <code>end</code> (RTL-friendly logical slots for icons or clickable <code>&lt;button&gt;</code> elements)</dd>
+            <dt>Events</dt>
+            <dd><code>input</code>, <code>change</code></dd>
+            <dt>Methods</dt>
+            <dd><code>select()</code>, <code>setSelectionRange()</code>, <code>checkValidity()</code>, <code>reportValidity()</code>, <code>setCustomValidity()</code></dd>
+          </dl>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="peg-input attributes and properties">
             <table>
-              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Notes</th></tr></thead>
+              <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
-                <tr><td><code>type</code></td><td><code>'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number' | 'date' | 'time' | 'datetime-local' | 'month' | 'week'</code></td><td>Text/value entry only (defaults to <code>'text'</code>).</td></tr>
-                <tr><td><code>name</code>, <code>value</code>, <code>defaultValue</code></td><td><code>string</code></td><td>IME-safe <code>Enter</code> submits owning <code>&lt;form&gt;</code>.</td></tr>
-                <tr><td><code>placeholder</code>, <code>autocomplete</code>, <code>inputmode</code>, <code>enterkeyhint</code>, <code>pattern</code></td><td><code>string</code></td><td>Forwarded to inner native <code>&lt;input&gt;</code>.</td></tr>
-                <tr><td><code>disabled</code>, <code>readonly</code>, <code>required</code></td><td><code>boolean</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
-                <tr><td><code>minlength</code>, <code>maxlength</code>, <code>min</code>, <code>max</code>, <code>step</code></td><td><code>number | string</code></td><td>Constraint validation forwarded via <code>ElementInternals</code>.</td></tr>
+                <tr><td><code>type</code></td><td><code>'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number' | 'date' | 'time' | 'datetime-local' | 'month' | 'week'</code></td><td><code>'text'</code></td><td>Text and value entry types only.</td></tr>
+                <tr><td><code>name</code>, <code>value</code>, <code>defaultValue</code></td><td><code>string</code></td><td><code>''</code></td><td>IME-safe <code>Enter</code> submits owning <code>&lt;form&gt;</code>.</td></tr>
+                <tr><td><code>placeholder</code>, <code>autocomplete</code>, <code>inputmode</code>, <code>enterkeyhint</code>, <code>pattern</code></td><td><code>string</code></td><td><code>''</code></td><td>Forwarded to inner native <code>&lt;input&gt;</code>.</td></tr>
+                <tr><td><code>disabled</code>, <code>readonly</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>minlength</code>, <code>maxlength</code>, <code>min</code>, <code>max</code>, <code>step</code></td><td><code>number | string</code></td><td>—</td><td>Constraint validation forwarded via <code>ElementInternals</code>.</td></tr>
               </tbody>
             </table>
           </div>
           <h3>Validation Rules</h3>
-          <p class="muted">Throws on unsupported <code>type</code> (pointing to <code>&lt;peg-checkbox&gt;</code>, <code>&lt;peg-radio&gt;</code>, <code>&lt;peg-slider&gt;</code>, or <code>&lt;peg-button&gt;</code>), negative/non-integer lengths, <code>minlength &gt; maxlength</code>, numeric <code>min &gt; max</code>, or non-positive <code>step</code>.</p>
-          <h3>Icons &amp; Accessibility</h3>
-          <p class="muted">Use <code>slot="start"</code> and <code>slot="end"</code> for RTL-friendly inline-start and inline-end adornments. Mark decorative icons with <code>aria-hidden="true"</code> (clicking them focuses the input). For clickable icons, slot a native <code>&lt;button type="button" aria-label="..."&gt;</code> so keyboard navigation, screen-reader roles, localized labels, and optional <code>type="submit"</code> form submission work natively; buttons appear as minimal bare icons at rest and automatically become <code>inert</code> when <code>&lt;peg-input disabled&gt;</code> is set.</p>
+          <ul class="api-list">
+            <li>Throws on unsupported <code>type</code> (hints point to <code>&lt;peg-checkbox&gt;</code>, <code>&lt;peg-radio&gt;</code>, <code>&lt;peg-slider&gt;</code>, or <code>&lt;peg-button&gt;</code>).</li>
+            <li>Throws on negative or non-integer <code>minlength</code> / <code>maxlength</code>, or when <code>minlength &gt; maxlength</code>.</li>
+            <li>Throws when numeric <code>min &gt; max</code>.</li>
+            <li>Throws on non-positive <code>step</code>.</li>
+          </ul>
+          <h3>Accessibility</h3>
+          <ul class="api-list">
+            <li><strong>RTL-friendly slots:</strong> <code>slot="start"</code> and <code>slot="end"</code> automatically mirror between inline-start and inline-end.</li>
+            <li><strong>Decorative icons:</strong> Mark non-interactive icons with <code>aria-hidden="true"</code>; clicking them focuses the inner input.</li>
+            <li><strong>Clickable actions:</strong> Slot a native <code>&lt;button type="button" aria-label="..."&gt;</code> for keyboard navigation, screen-reader roles, localized labels, and optional <code>type="submit"</code>; buttons render as bare icons at rest and automatically become <code>inert</code> when disabled.</li>
+          </ul>
         </article>
 
         <article id="api-textarea" class="api-section" tabindex="-1">
           <div class="api-section-header">
-            <h2><code>&lt;peg-textarea&gt;</code> · <code>PegTextarea</code></h2>
+            <div class="api-title-group">
+              <h2><code>&lt;peg-textarea&gt;</code></h2>
+              <code class="api-class-name">PegTextarea</code>
+            </div>
             <a class="api-link" href="#demo-textarea">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/input';</code> (bundled with <code>&lt;peg-input&gt;</code>) · Parts: <code>field</code>, <code>control</code> · Events: <code>input</code>, <code>change</code> · Methods: <code>select()</code>, <code>setSelectionRange()</code>, validity methods.</p>
-          <div class="table-wrap" tabindex="0">
+          <div class="card api-import-card" data-sync-tabs="code-mode">
+            <div class="install-tablist" role="tablist" aria-label="peg-textarea import method">
+              <button type="button" role="tab" id="tab-api-textarea-html" data-tab-mode="html" aria-selected="true" tabindex="0">Plain HTML</button>
+              <button type="button" role="tab" id="tab-api-textarea-ts" data-tab-mode="ts" aria-selected="false" tabindex="-1">TypeScript</button>
+            </div>
+            <div id="panel-api-textarea-html" role="tabpanel" aria-labelledby="tab-api-textarea-html" data-tab-panel="html">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-textarea-html" class="language-xml">&lt;!-- Bundled with &lt;peg-input&gt; --&gt;
+&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/input.js"&gt;&lt;/script&gt;</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-textarea-html">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+            <div id="panel-api-textarea-ts" role="tabpanel" aria-labelledby="tab-api-textarea-ts" data-tab-panel="ts" hidden="until-found">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-textarea-ts" class="language-typescript">import 'peg-wc/input'; // also registers &lt;peg-textarea&gt;
+import type { PegTextarea } from 'peg-wc/input';</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-textarea-ts">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="api-meta">
+            <dt>Parts</dt>
+            <dd><code>field</code>, <code>control</code></dd>
+            <dt>Events</dt>
+            <dd><code>input</code>, <code>change</code></dd>
+            <dt>Methods</dt>
+            <dd><code>select()</code>, <code>setSelectionRange()</code>, <code>checkValidity()</code>, <code>reportValidity()</code>, <code>setCustomValidity()</code></dd>
+          </dl>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="peg-textarea attributes and properties">
             <table>
-              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Notes</th></tr></thead>
+              <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
-                <tr><td><code>name</code>, <code>value</code>, <code>defaultValue</code></td><td><code>string</code></td><td>Uses <code>value</code> attribute or initial light-DOM text content as default.</td></tr>
-                <tr><td><code>rows</code>, <code>cols</code>, <code>minlength</code>, <code>maxlength</code></td><td><code>number</code></td><td>Validated as positive (<code>rows</code>/<code>cols</code>) or non-negative integers.</td></tr>
-                <tr><td><code>wrap</code></td><td><code>'soft' | 'hard'</code></td><td>Defaults to <code>'soft'</code>.</td></tr>
-                <tr><td><code>disabled</code>, <code>readonly</code>, <code>required</code></td><td><code>boolean</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>name</code>, <code>value</code>, <code>defaultValue</code></td><td><code>string</code></td><td><code>''</code></td><td>Uses <code>value</code> attribute or initial light-DOM text content as default.</td></tr>
+                <tr><td><code>rows</code>, <code>cols</code>, <code>minlength</code>, <code>maxlength</code></td><td><code>number</code></td><td>—</td><td>Validated as positive (<code>rows</code>/<code>cols</code>) or non-negative integers.</td></tr>
+                <tr><td><code>wrap</code></td><td><code>'soft' | 'hard'</code></td><td><code>'soft'</code></td><td>Controls line wrapping on submission.</td></tr>
+                <tr><td><code>disabled</code>, <code>readonly</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
               </tbody>
             </table>
           </div>
           <h3>Validation Rules</h3>
-          <p class="muted">Throws on invalid <code>wrap</code>, non-positive <code>rows</code>/<code>cols</code>, negative lengths, or <code>minlength &gt; maxlength</code>.</p>
+          <ul class="api-list">
+            <li>Throws on invalid <code>wrap</code> values.</li>
+            <li>Throws on non-positive <code>rows</code> or <code>cols</code>.</li>
+            <li>Throws on negative <code>minlength</code> / <code>maxlength</code>, or when <code>minlength &gt; maxlength</code>.</li>
+          </ul>
+          <h3>Accessibility</h3>
+          <ul class="api-list">
+            <li>Pair with an external <code>&lt;label for="..."&gt;</code> or <code>aria-label</code>.</li>
+            <li>Resizing via <code>--peg-textarea-resize: vertical</code> preserves keyboard focus and recomputes blur-retract geometry cleanly.</li>
+          </ul>
         </article>
 
         <article id="api-select" class="api-section" tabindex="-1">
           <div class="api-section-header">
-            <h2><code>&lt;peg-select&gt;</code> · <code>PegSelect</code></h2>
+            <div class="api-title-group">
+              <h2><code>&lt;peg-select&gt;</code></h2>
+              <code class="api-class-name">PegSelect</code>
+            </div>
             <a class="api-link" href="#demo-select">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/select';</code> · Parts: <code>control</code>, <code>field</code>, <code>listbox</code> · Children: native <code>&lt;option&gt;</code> (with optional <code>slot="icon"</code> HTML/SVG child) and <code>&lt;optgroup&gt;</code> · Events: <code>input</code>, <code>change</code>.</p>
-          <p class="muted">Renders a top-layer popover listbox with a subtle Peg-Pivot 3D hinge, gliding active-option pill, vertical elevator value swap, and full keyboard navigation (<code>ArrowUp</code>/<code>ArrowDown</code>, <code>Home</code>/<code>End</code>, <code>Enter</code>/<code>Space</code>, <code>Escape</code>, and type-ahead).</p>
-          <div class="table-wrap" tabindex="0">
-            <table>
-              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Notes</th></tr></thead>
-              <tbody>
-                <tr><td><code>name</code>, <code>value</code>, <code>autocomplete</code></td><td><code>string</code></td><td>Mirrors light-DOM options and <code>slot="icon"</code> children dynamically via <code>MutationObserver</code>.</td></tr>
-                <tr><td><code>selectedIndex</code></td><td><code>number</code></td><td>Read/write selected option index.</td></tr>
-                <tr><td><code>options</code></td><td><code>HTMLOptionsCollection | null</code></td><td>Readonly mirrored options collection.</td></tr>
-                <tr><td><code>disabled</code>, <code>required</code></td><td><code>boolean</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
-              </tbody>
-            </table>
+          <div class="card api-import-card" data-sync-tabs="code-mode">
+            <div class="install-tablist" role="tablist" aria-label="peg-select import method">
+              <button type="button" role="tab" id="tab-api-select-html" data-tab-mode="html" aria-selected="true" tabindex="0">Plain HTML</button>
+              <button type="button" role="tab" id="tab-api-select-ts" data-tab-mode="ts" aria-selected="false" tabindex="-1">TypeScript</button>
+            </div>
+            <div id="panel-api-select-html" role="tabpanel" aria-labelledby="tab-api-select-html" data-tab-panel="html">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-select-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/select.js"&gt;&lt;/script&gt;</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-select-html">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+            <div id="panel-api-select-ts" role="tabpanel" aria-labelledby="tab-api-select-ts" data-tab-panel="ts" hidden="until-found">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-select-ts" class="language-typescript">import 'peg-wc/select';
+import type { PegSelect } from 'peg-wc/select';</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-select-ts">Copy</peg-button>
+                </div>
+              </div>
+            </div>
           </div>
-          <h3>Validation Rules</h3>
-          <p class="muted">Throws when <code>multiple</code> is set (not supported in v1).</p>
-        </article>
-
-        <article id="api-checkbox" class="api-section" tabindex="-1">
-          <div class="api-section-header">
-            <h2><code>&lt;peg-checkbox&gt;</code> · <code>PegCheckbox</code></h2>
-            <a class="api-link" href="#demo-checkbox">← Demo</a>
-          </div>
-          <p class="muted">Import: <code>import 'peg-wc/checkbox';</code> · Parts: <code>box</code>, <code>control</code>, <code>label</code> · Default slot: inline label text (or use external <code>&lt;label for&gt;</code>) · Events: <code>input</code>, <code>change</code>.</p>
-          <div class="table-wrap" tabindex="0">
+          <dl class="api-meta">
+            <dt>Parts</dt>
+            <dd><code>control</code>, <code>field</code>, <code>listbox</code></dd>
+            <dt>Children</dt>
+            <dd>native <code>&lt;option&gt;</code> (with optional <code>slot="icon"</code> HTML/SVG child) and <code>&lt;optgroup&gt;</code></dd>
+            <dt>Events</dt>
+            <dd><code>input</code>, <code>change</code></dd>
+            <dt>Methods</dt>
+            <dd><code>checkValidity()</code>, <code>reportValidity()</code>, <code>setCustomValidity()</code></dd>
+          </dl>
+          <p class="muted">Renders a top-layer popover listbox with a subtle Peg-Pivot 3D hinge, gliding active-option pill, and vertical elevator value swap.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="peg-select attributes and properties">
             <table>
-              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
+              <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
-                <tr><td><code>value</code></td><td><code>string</code></td><td><code>'on'</code></td><td>Submitted only when <code>checked</code>.</td></tr>
-                <tr><td><code>checked</code> / <code>defaultChecked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Restored on form reset.</td></tr>
-                <tr><td><code>indeterminate</code></td><td><code>boolean</code></td><td><code>false</code></td><td>JS property; clears automatically on user toggle.</td></tr>
-                <tr><td><code>sparks</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Opt-in peg-dot confetti burst on check/indeterminate transitions; skipped under reduced motion.</td></tr>
+                <tr><td><code>name</code>, <code>value</code>, <code>autocomplete</code></td><td><code>string</code></td><td><code>''</code></td><td>Mirrors light-DOM options and <code>slot="icon"</code> children dynamically via <code>MutationObserver</code>.</td></tr>
+                <tr><td><code>selectedIndex</code></td><td><code>number</code></td><td>first option</td><td>Read/write selected option index (<code>-1</code> when no options exist).</td></tr>
+                <tr><td><code>options</code></td><td><code>HTMLOptionsCollection | null</code></td><td><code>null</code></td><td>Readonly mirrored options collection before connect.</td></tr>
                 <tr><td><code>disabled</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
               </tbody>
             </table>
           </div>
+          <h3>Validation Rules</h3>
+          <ul class="api-list">
+            <li>Throws when <code>multiple</code> is set (not supported in v1).</li>
+          </ul>
+          <h3>Accessibility</h3>
+          <ul class="api-list">
+            <li><strong>Keyboard support:</strong> ARIA combobox + top-layer listbox supporting <code>ArrowUp</code> / <code>ArrowDown</code>, <code>Home</code> / <code>End</code>, <code>Enter</code> / <code>Space</code>, <code>Escape</code>, and type-ahead.</li>
+            <li><strong>Cloned icons:</strong> Direct <code>[slot="icon"]</code> children inside <code>&lt;option&gt;</code> are cloned with <code>id</code> stripped and <code>aria-hidden="true"</code>.</li>
+            <li><strong>Motion &amp; RTL:</strong> Respects <code>prefers-reduced-motion</code> and anchors the popover to the inline-start edge in RTL.</li>
+          </ul>
+        </article>
+
+        <article id="api-checkbox" class="api-section" tabindex="-1">
+          <div class="api-section-header">
+            <div class="api-title-group">
+              <h2><code>&lt;peg-checkbox&gt;</code></h2>
+              <code class="api-class-name">PegCheckbox</code>
+            </div>
+            <a class="api-link" href="#demo-checkbox">← Demo</a>
+          </div>
+          <div class="card api-import-card" data-sync-tabs="code-mode">
+            <div class="install-tablist" role="tablist" aria-label="peg-checkbox import method">
+              <button type="button" role="tab" id="tab-api-checkbox-html" data-tab-mode="html" aria-selected="true" tabindex="0">Plain HTML</button>
+              <button type="button" role="tab" id="tab-api-checkbox-ts" data-tab-mode="ts" aria-selected="false" tabindex="-1">TypeScript</button>
+            </div>
+            <div id="panel-api-checkbox-html" role="tabpanel" aria-labelledby="tab-api-checkbox-html" data-tab-panel="html">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-checkbox-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/checkbox.js"&gt;&lt;/script&gt;</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-checkbox-html">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+            <div id="panel-api-checkbox-ts" role="tabpanel" aria-labelledby="tab-api-checkbox-ts" data-tab-panel="ts" hidden="until-found">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-checkbox-ts" class="language-typescript">import 'peg-wc/checkbox';
+import type { PegCheckbox } from 'peg-wc/checkbox';</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-checkbox-ts">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="api-meta">
+            <dt>Parts</dt>
+            <dd><code>box</code>, <code>control</code>, <code>label</code></dd>
+            <dt>Slots</dt>
+            <dd>default (inline label text, or use external <code>&lt;label for&gt;</code>)</dd>
+            <dt>Events</dt>
+            <dd><code>input</code>, <code>change</code></dd>
+          </dl>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="peg-checkbox attributes and properties">
+            <table>
+              <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>name</code></td><td><code>string</code></td><td><code>''</code></td><td>Field name used in <code>FormData</code>.</td></tr>
+                <tr><td><code>value</code></td><td><code>string</code></td><td><code>'on'</code></td><td>Submitted only when <code>checked</code>.</td></tr>
+                <tr><td><code>checked</code> / <code>defaultChecked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Restored on form reset.</td></tr>
+                <tr><td><code>indeterminate</code></td><td><code>boolean</code></td><td><code>false</code></td><td>JS property; clears automatically on user toggle.</td></tr>
+                <tr><td><code>sparks</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Opt-in peg-dot confetti burst on check/indeterminate transitions.</td></tr>
+                <tr><td><code>disabled</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Accessibility</h3>
+          <ul class="api-list">
+            <li><strong>Dual labeling:</strong> Supports inline slotted text or an external <code>&lt;label for="..."&gt;</code>.</li>
+            <li><strong>Indeterminate semantics:</strong> Visually takes precedence over <code>checked</code> and clears only on user activation or form reset.</li>
+            <li><strong>Reduced motion:</strong> Seat-rise and opt-in <code>sparks</code> animations are suppressed under <code>prefers-reduced-motion</code> and <code>data-peg-reduced-motion</code>.</li>
+          </ul>
         </article>
 
         <article id="api-radio" class="api-section" tabindex="-1">
           <div class="api-section-header">
-            <h2><code>&lt;peg-radio&gt;</code> · <code>PegRadio</code></h2>
+            <div class="api-title-group">
+              <h2><code>&lt;peg-radio&gt;</code></h2>
+              <code class="api-class-name">PegRadio</code>
+            </div>
             <a class="api-link" href="#demo-radio">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/radio';</code> · Parts: <code>circle</code>, <code>control</code>, <code>label</code> · Events: <code>input</code>, <code>change</code>.</p>
-          <p class="muted">Radios sharing a <code>name</code> inside the same <code>&lt;form&gt;</code> (or root tree) coordinate mutual exclusion, roving <code>tabindex</code>, wrapping arrow-key navigation (skipping disabled options), and group <code>required</code> validation.</p>
+          <div class="card api-import-card" data-sync-tabs="code-mode">
+            <div class="install-tablist" role="tablist" aria-label="peg-radio import method">
+              <button type="button" role="tab" id="tab-api-radio-html" data-tab-mode="html" aria-selected="true" tabindex="0">Plain HTML</button>
+              <button type="button" role="tab" id="tab-api-radio-ts" data-tab-mode="ts" aria-selected="false" tabindex="-1">TypeScript</button>
+            </div>
+            <div id="panel-api-radio-html" role="tabpanel" aria-labelledby="tab-api-radio-html" data-tab-panel="html">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-radio-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/radio.js"&gt;&lt;/script&gt;</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-radio-html">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+            <div id="panel-api-radio-ts" role="tabpanel" aria-labelledby="tab-api-radio-ts" data-tab-panel="ts" hidden="until-found">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-radio-ts" class="language-typescript">import 'peg-wc/radio';
+import type { PegRadio } from 'peg-wc/radio';</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-radio-ts">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="api-meta">
+            <dt>Parts</dt>
+            <dd><code>circle</code>, <code>control</code>, <code>label</code></dd>
+            <dt>Slots</dt>
+            <dd>default (inline label text, or use external <code>&lt;label for&gt;</code>)</dd>
+            <dt>Events</dt>
+            <dd><code>input</code>, <code>change</code></dd>
+          </dl>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="peg-radio attributes and properties">
+            <table>
+              <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>name</code></td><td><code>string</code></td><td><code>''</code></td><td>Groups radios across shadow roots for mutual exclusion.</td></tr>
+                <tr><td><code>value</code></td><td><code>string</code></td><td><code>'on'</code></td><td>Submitted when this option is selected.</td></tr>
+                <tr><td><code>checked</code> / <code>defaultChecked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Only one radio per group stays checked; restored on form reset.</td></tr>
+                <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Skipped during arrow-key navigation; respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Applies group-level required constraint validation.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Accessibility</h3>
+          <ul class="api-list">
+            <li><strong>Group coordination:</strong> Radios sharing a <code>name</code> inside the same <code>&lt;form&gt;</code> (or root tree) coordinate mutual exclusion and group <code>required</code> validation.</li>
+            <li><strong>Keyboard navigation:</strong> Uses roving <code>tabindex</code> with wrapping arrow keys that respect RTL direction and skip disabled options.</li>
+            <li><strong>Fieldset labeling:</strong> Wrap related options in a <code>&lt;fieldset&gt;</code> with a <code>&lt;legend&gt;</code>.</li>
+          </ul>
         </article>
 
         <article id="api-toggle" class="api-section" tabindex="-1">
           <div class="api-section-header">
-            <h2><code>&lt;peg-toggle&gt;</code> · <code>PegToggle</code></h2>
+            <div class="api-title-group">
+              <h2><code>&lt;peg-toggle&gt;</code></h2>
+              <code class="api-class-name">PegToggle</code>
+            </div>
             <a class="api-link" href="#demo-toggle">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/toggle';</code> · Parts: <code>track</code>, <code>thumb</code>, <code>control</code>, <code>label</code> · Role: <code>switch</code> · Events: <code>input</code>, <code>change</code>.</p>
-          <p class="muted">Same attributes and form participation as <code>&lt;peg-checkbox&gt;</code> (without <code>indeterminate</code>).</p>
+          <div class="card api-import-card" data-sync-tabs="code-mode">
+            <div class="install-tablist" role="tablist" aria-label="peg-toggle import method">
+              <button type="button" role="tab" id="tab-api-toggle-html" data-tab-mode="html" aria-selected="true" tabindex="0">Plain HTML</button>
+              <button type="button" role="tab" id="tab-api-toggle-ts" data-tab-mode="ts" aria-selected="false" tabindex="-1">TypeScript</button>
+            </div>
+            <div id="panel-api-toggle-html" role="tabpanel" aria-labelledby="tab-api-toggle-html" data-tab-panel="html">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-toggle-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/toggle.js"&gt;&lt;/script&gt;</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-toggle-html">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+            <div id="panel-api-toggle-ts" role="tabpanel" aria-labelledby="tab-api-toggle-ts" data-tab-panel="ts" hidden="until-found">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-toggle-ts" class="language-typescript">import 'peg-wc/toggle';
+import type { PegToggle } from 'peg-wc/toggle';</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-toggle-ts">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="api-meta">
+            <dt>Parts</dt>
+            <dd><code>track</code>, <code>thumb</code>, <code>control</code>, <code>label</code></dd>
+            <dt>Role</dt>
+            <dd><code>switch</code></dd>
+            <dt>Slots</dt>
+            <dd>default (inline label text, or use external <code>&lt;label for&gt;</code>)</dd>
+            <dt>Events</dt>
+            <dd><code>input</code>, <code>change</code></dd>
+          </dl>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="peg-toggle attributes and properties">
+            <table>
+              <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>name</code></td><td><code>string</code></td><td><code>''</code></td><td>Field name used in <code>FormData</code>.</td></tr>
+                <tr><td><code>value</code></td><td><code>string</code></td><td><code>'on'</code></td><td>Submitted only when <code>checked</code>.</td></tr>
+                <tr><td><code>checked</code> / <code>defaultChecked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Restored on form reset.</td></tr>
+                <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Participates in native constraint validation.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Accessibility</h3>
+          <ul class="api-list">
+            <li><strong>Switch semantics:</strong> Built on native checkbox semantics with <code>role="switch"</code> for cross-browser compatibility.</li>
+            <li><strong>Dual labeling:</strong> Supports inline slotted text or an external <code>&lt;label for="..."&gt;</code>.</li>
+            <li><strong>Motion &amp; RTL:</strong> Thumb glide uses logical <code>inset-inline-start</code> and respects <code>prefers-reduced-motion</code> and <code>data-peg-reduced-motion</code>.</li>
+          </ul>
         </article>
 
         <article id="api-slider" class="api-section" tabindex="-1">
           <div class="api-section-header">
-            <h2><code>&lt;peg-slider&gt;</code> · <code>PegSlider</code></h2>
+            <div class="api-title-group">
+              <h2><code>&lt;peg-slider&gt;</code></h2>
+              <code class="api-class-name">PegSlider</code>
+            </div>
             <a class="api-link" href="#demo-slider">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/slider';</code> · Part: <code>control</code> · Events: <code>input</code>, <code>change</code>.</p>
-          <div class="table-wrap" tabindex="0">
+          <div class="card api-import-card" data-sync-tabs="code-mode">
+            <div class="install-tablist" role="tablist" aria-label="peg-slider import method">
+              <button type="button" role="tab" id="tab-api-slider-html" data-tab-mode="html" aria-selected="true" tabindex="0">Plain HTML</button>
+              <button type="button" role="tab" id="tab-api-slider-ts" data-tab-mode="ts" aria-selected="false" tabindex="-1">TypeScript</button>
+            </div>
+            <div id="panel-api-slider-html" role="tabpanel" aria-labelledby="tab-api-slider-html" data-tab-panel="html">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-slider-html" class="language-xml">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/slider.js"&gt;&lt;/script&gt;</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-slider-html">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+            <div id="panel-api-slider-ts" role="tabpanel" aria-labelledby="tab-api-slider-ts" data-tab-panel="ts" hidden="until-found">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-slider-ts" class="language-typescript">import 'peg-wc/slider';
+import type { PegSlider } from 'peg-wc/slider';</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-slider-ts">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="api-meta">
+            <dt>Parts</dt>
+            <dd><code>control</code></dd>
+            <dt>Events</dt>
+            <dd><code>input</code>, <code>change</code></dd>
+          </dl>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="peg-slider attributes and properties">
             <table>
-              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
+              <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
+                <tr><td><code>name</code></td><td><code>string</code></td><td><code>''</code></td><td>Field name used in <code>FormData</code>.</td></tr>
                 <tr><td><code>min</code> / <code>max</code></td><td><code>string</code></td><td><code>'0'</code> / <code>'100'</code></td><td>Must be finite numbers with <code>min &lt; max</code>.</td></tr>
                 <tr><td><code>step</code></td><td><code>string</code></td><td><code>'1'</code></td><td>Positive number or <code>'any'</code>.</td></tr>
                 <tr><td><code>value</code> / <code>valueAsNumber</code></td><td><code>string</code> / <code>number</code></td><td>midpoint</td><td>Clamped and snapped to <code>step</code>.</td></tr>
@@ -973,23 +1434,32 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
             </table>
           </div>
           <h3>Validation Rules</h3>
-          <p class="muted">Throws on non-finite <code>min</code>/<code>max</code>, <code>min &gt;= max</code>, or non-positive <code>step</code>.</p>
+          <ul class="api-list">
+            <li>Throws on non-finite <code>min</code> or <code>max</code> values.</li>
+            <li>Throws when <code>min &gt;= max</code>.</li>
+            <li>Throws on non-positive <code>step</code> values.</li>
+          </ul>
+          <h3>Accessibility</h3>
+          <ul class="api-list">
+            <li>Pair with an external <code>&lt;label for="..."&gt;</code> or <code>aria-label</code>.</li>
+            <li>Supports native keyboard step increments and an RTL-aware progress fill anchored via <code>inset-inline-start</code>.</li>
+          </ul>
         </article>
 
         <article id="api-theming" class="api-section" tabindex="-1">
           <div class="api-section-header"><h2>Theming &amp; Tokens</h2></div>
-          <p class="muted">
-            Color palettes are powered by
-            <a href="https://www.radix-ui.com/colors" target="_blank" rel="noopener noreferrer">Radix Colors</a>
-            (MIT License, WorkOS), generated at build time so <code>peg-wc</code> stays strictly zero-dependency
-            and ships zero extra bytes when you load a single theme.
-          </p>
-          <p class="muted">
-            Import <code>peg-wc/theme.css</code> (required for global token defaults, generated from Radix Colors
-            <code>sage</code> + <code>green</code> + <code>red</code>), plus an optional standalone preset from
-            <code>peg-wc/themes/&lt;name&gt;.css</code> covering all 31 Radix Colors scales:
-          </p>
-          <ul class="muted">
+          <ul class="api-list">
+            <li>
+              <strong>Radix Colors presets:</strong> Palettes are generated at build time from
+              <a href="https://www.radix-ui.com/colors" target="_blank" rel="noopener noreferrer">Radix Colors</a>
+              (MIT License, WorkOS), keeping <code>peg-wc</code> zero-dependency with zero extra bytes for single-theme usage.
+            </li>
+            <li>
+              <strong>Base theme (required):</strong> Load <code>peg-wc/theme.css</code> (default: <code>sage</code> + <code>green</code> + <code>red</code>).
+            </li>
+            <li>
+              <strong>Light &amp; dark mode:</strong> Controlled via CSS <code>color-scheme: light | dark</code> (<code>light-dark()</code>), with a March 2023 <code>@supports</code> fallback and optional <code>data-peg-theme="light" | "dark"</code> on <code>&lt;html&gt;</code>.
+            </li>
             <li>
               <strong>Colors (25):</strong>
               <code>tomato</code>, <code>red</code>, <code>ruby</code>, <code>crimson</code>, <code>pink</code>,
@@ -1003,12 +1473,8 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <code>gray</code>, <code>mauve</code>, <code>slate</code>, <code>sage</code>, <code>olive</code>, <code>sand</code>
             </li>
           </ul>
-          <p class="muted">
-            Light/dark switching works via pure CSS <code>color-scheme: light | dark</code> on May 2024+ browsers (<code>light-dark()</code>),
-            with a March 2023 fallback via <code>@supports not (color: light-dark(white, black))</code> and optional <code>data-peg-theme="light" | "dark"</code> on <code>&lt;html&gt;</code>.
-          </p>
           <div class="code-block standalone">
-            <pre tabindex="0"><code class="language-css">:root {
+            <pre tabindex="0"><code id="code-api-tokens" class="language-css">:root {
   --peg-font-family: inherit;
   --peg-font-size: 0.875rem;
   --peg-font-weight: inherit;
@@ -1028,26 +1494,31 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
   --peg-color-focus: light-dark(#5bb98b, #2f7c57);
   --peg-color-danger: light-dark(#ce2c31, #ec5d5e);
 }</code></pre>
+            <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-api-tokens">Copy</peg-button>
           </div>
         </article>
 
         <article id="api-validation" class="api-section" tabindex="-1">
           <div class="api-section-header"><h2>Validation Lifecycle</h2></div>
-          <p class="muted">
-            Invalid attribute combinations throw synchronously in <code>connectedCallback()</code> and settle inside <code>queueMicrotask()</code> during <code>attributeChangedCallback()</code> so sequential JS updates never cause false errors.
-          </p>
+          <ul class="api-list">
+            <li><strong>Initial connect:</strong> Invalid attribute combinations throw synchronously inside <code>connectedCallback()</code> so bad markup fails fast.</li>
+            <li><strong>Dynamic mutations:</strong> Checks settle inside <code>queueMicrotask()</code> during <code>attributeChangedCallback()</code> so sequential JS updates never cause false errors.</li>
+            <li><strong>Pure rules:</strong> Attribute checks are isolated as pure functions in <code>src/base/validators.ts</code>.</li>
+          </ul>
         </article>
 
         <article id="api-sass" class="api-section" tabindex="-1">
           <div class="api-section-header"><h2>Using with Sass / SCSS</h2></div>
+          <p class="muted">No custom Sass mixins or functions are required — shadow-encapsulated styling happens through global <code>--peg-*</code> custom properties with standard <code>#{...}</code> interpolation.</p>
           <div class="code-block standalone">
-            <pre tabindex="0"><code class="language-scss">@use 'peg-wc/theme.css';
+            <pre tabindex="0"><code id="code-api-sass" class="language-scss">@use 'peg-wc/theme.css';
 
 $brand-accent: #7c3aed;
 
 :root {
   --peg-color-accent: #{$brand-accent};
 }</code></pre>
+            <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-api-sass">Copy</peg-button>
           </div>
         </article>
           </div>

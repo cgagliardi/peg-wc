@@ -350,63 +350,82 @@ window.addEventListener('hashchange', routeFromHash);
 window.addEventListener('popstate', routeFromHash);
 routeFromHash();
 
-// Accessible installation tabs.
-const installTabs = [...document.querySelectorAll('.install-tablist [role="tab"]')];
-const installPanels = [
-  document.getElementById('panel-install-html'),
-  document.getElementById('panel-install-npm'),
-];
+// Globally synced Plain HTML / TypeScript tabs across Home and API views.
+const codeTabGroups = [...document.querySelectorAll('[data-sync-tabs="code-mode"]')];
 
-function selectInstallTab(nextIndex, { focus = false } = {}) {
-  const clamped = ((nextIndex % installTabs.length) + installTabs.length) % installTabs.length;
-  installTabs.forEach((tab, index) => {
-    const selected = index === clamped;
-    tab.setAttribute('aria-selected', String(selected));
-    tab.setAttribute('tabindex', selected ? '0' : '-1');
-    const panel = installPanels[index];
-    if (panel) {
-      if (selected) {
+function selectCodeMode(mode, { anchorTab = null, focusTab = null } = {}) {
+  const beforeTop = anchorTab ? anchorTab.getBoundingClientRect().top : null;
+
+  for (const group of codeTabGroups) {
+    for (const tab of group.querySelectorAll('[role="tab"]')) {
+      const selected = tab.dataset.tabMode === mode;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.setAttribute('tabindex', selected ? '0' : '-1');
+    }
+    for (const panel of group.querySelectorAll('[role="tabpanel"]')) {
+      if (panel.dataset.tabPanel === mode) {
         panel.removeAttribute('hidden');
       } else {
         panel.setAttribute('hidden', 'until-found');
       }
     }
-  });
-  if (focus) {
-    installTabs[clamped]?.focus();
   }
+
+  if (anchorTab && beforeTop !== null) {
+    const deltaY = anchorTab.getBoundingClientRect().top - beforeTop;
+    if (Math.abs(deltaY) > 0.5) {
+      window.scrollBy(0, deltaY);
+    }
+  }
+
+  scheduleScrollspySync('', { instant: true });
+  focusTab?.focus();
 }
 
-installTabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => {
-    selectInstallTab(index);
+for (const group of codeTabGroups) {
+  const tabs = [...group.querySelectorAll('[role="tab"]')];
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => {
+      const mode = tab.dataset.tabMode;
+      if (mode) {
+        selectCodeMode(mode, { anchorTab: tab });
+      }
+    });
+
+    tab.addEventListener('keydown', (event) => {
+      const isRtl = getComputedStyle(tab).direction === 'rtl';
+      let targetIndex = null;
+      if (event.key === 'ArrowRight') {
+        targetIndex = isRtl ? index - 1 : index + 1;
+      } else if (event.key === 'ArrowLeft') {
+        targetIndex = isRtl ? index + 1 : index - 1;
+      } else if (event.key === 'Home') {
+        targetIndex = 0;
+      } else if (event.key === 'End') {
+        targetIndex = tabs.length - 1;
+      }
+
+      if (targetIndex !== null) {
+        event.preventDefault();
+        const clamped = ((targetIndex % tabs.length) + tabs.length) % tabs.length;
+        const nextTab = tabs[clamped];
+        const mode = nextTab?.dataset.tabMode;
+        if (nextTab && mode) {
+          selectCodeMode(mode, { anchorTab: nextTab, focusTab: nextTab });
+        }
+      }
+    });
   });
 
-  tab.addEventListener('keydown', (event) => {
-    const isRtl = getComputedStyle(tab).direction === 'rtl';
-    let targetIndex = null;
-    if (event.key === 'ArrowRight') {
-      targetIndex = isRtl ? index - 1 : index + 1;
-    } else if (event.key === 'ArrowLeft') {
-      targetIndex = isRtl ? index + 1 : index - 1;
-    } else if (event.key === 'Home') {
-      targetIndex = 0;
-    } else if (event.key === 'End') {
-      targetIndex = installTabs.length - 1;
-    }
-
-    if (targetIndex !== null) {
-      event.preventDefault();
-      selectInstallTab(targetIndex, { focus: true });
-    }
-  });
-});
-
-installPanels.forEach((panel, index) => {
-  panel?.addEventListener('beforematch', () => {
-    selectInstallTab(index);
-  });
-});
+  for (const panel of group.querySelectorAll('[role="tabpanel"]')) {
+    panel.addEventListener('beforematch', () => {
+      const mode = panel.dataset.tabPanel;
+      if (mode) {
+        selectCodeMode(mode);
+      }
+    });
+  }
+}
 
 // Demo / HTML stage toggles.
 for (const pane of document.querySelectorAll('.demo-pane')) {
