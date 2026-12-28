@@ -129,6 +129,11 @@ export abstract class PegFormElement extends PegElement {
   /** Returns the internal native control once created, or `null`. */
   protected abstract getFormControl(): FormControlElement | null;
 
+  /** Returns the visible element validation bubbles and invalid classes attach to. */
+  protected getValidityAnchor(): HTMLElement | null {
+    return this.getFormControl();
+  }
+
   /** Returns true when disabled by either the host attribute or an ancestor `<fieldset>`. */
   protected isEffectivelyDisabled(): boolean {
     return this.disabled || this.#fieldsetDisabled;
@@ -154,6 +159,7 @@ export abstract class PegFormElement extends PegElement {
     control.setCustomValidity(this.#customValidityMessage);
     const disabled = this.isEffectivelyDisabled();
     const isValid = disabled || control.validity.valid;
+    const anchor = this.getValidityAnchor();
 
     if (this.internals) {
       if (isValid) {
@@ -162,7 +168,7 @@ export abstract class PegFormElement extends PegElement {
         this.internals.setValidity(
           copyValidityFlags(control.validity),
           control.validationMessage,
-          control,
+          anchor ?? undefined,
         );
       }
     }
@@ -174,13 +180,21 @@ export abstract class PegFormElement extends PegElement {
     } else {
       control.removeAttribute('aria-invalid');
     }
+    if (anchor && anchor !== control) {
+      anchor.classList.toggle('is-invalid', showInvalid);
+      if (showInvalid) {
+        anchor.setAttribute('aria-invalid', 'true');
+      } else {
+        anchor.removeAttribute('aria-invalid');
+      }
+    }
   }
 
   /**
    * Bridges host `aria-label` or external `<label for="...">` elements to the
-   * internal native control across the Shadow DOM boundary.
+   * internal control across the Shadow DOM boundary.
    */
-  protected syncAccessibleName(root: ShadowRoot, control: FormControlElement): void {
+  protected syncAccessibleName(root: ShadowRoot, control: HTMLElement): void {
     if ('referenceTarget' in root) {
       (root as ShadowRootWithRefTarget).referenceTarget = control.id || 'control';
     }
@@ -205,11 +219,10 @@ export abstract class PegFormElement extends PegElement {
       .map((label) => label.textContent?.trim() ?? '')
       .filter(Boolean)
       .join(' ');
-    const el = control as FormControlElement;
     if (labelText) {
-      el.setAttribute('aria-label', labelText);
+      control.setAttribute('aria-label', labelText);
     } else {
-      el.removeAttribute('aria-label');
+      control.removeAttribute('aria-label');
     }
   }
 

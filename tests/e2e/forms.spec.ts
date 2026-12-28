@@ -3,6 +3,24 @@ import { expect, test } from '@playwright/test';
 
 const FIXTURE_URL = '/tests/e2e/fixtures/forms.html';
 
+async function chooseSelectOption(
+  host: import('@playwright/test').Locator,
+  optionName: string,
+): Promise<void> {
+  await host.getByRole('combobox').click();
+  await host.getByRole('option', { name: optionName, exact: true }).click();
+}
+
+async function readSelectValue(
+  page: import('@playwright/test').Page,
+  id: string,
+): Promise<string> {
+  return page.evaluate(
+    (elId) => (document.getElementById(elId) as (HTMLElement & { value: string }) | null)?.value ?? '',
+    id,
+  );
+}
+
 test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
   test('exposes external <label for="..."> accessible names and forwards focus', async ({ page }) => {
     await page.goto(FIXTURE_URL);
@@ -69,7 +87,7 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
     await page.getByRole('textbox', { name: 'Username' }).fill('alice_dev');
     await page.getByRole('spinbutton', { name: 'Age' }).fill('34');
     await page.getByRole('textbox', { name: 'Bio' }).fill('Web components fan');
-    await page.getByRole('combobox', { name: 'Country' }).selectOption('ca');
+    await chooseSelectOption(page.locator('#country'), 'Canada');
 
     await page.getByRole('textbox', { name: 'Username' }).press('Enter');
     submissions = await page.evaluate(
@@ -108,7 +126,7 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
     await expect(page.getByRole('textbox', { name: 'Email' })).toHaveValue('');
     await expect(page.getByRole('textbox', { name: 'Username' })).toHaveValue('alice');
     await expect(page.getByRole('textbox', { name: 'Bio' })).toHaveValue('Hello');
-    await expect(page.getByRole('combobox', { name: 'Country' })).toHaveValue('');
+    expect(await readSelectValue(page, 'country')).toBe('');
   });
 
   test('dispatches input and composed change events from host elements', async ({ page }) => {
@@ -127,7 +145,7 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
     await page.getByRole('textbox', { name: 'Username' }).blur();
     await page.getByRole('textbox', { name: 'Bio' }).fill('Updated bio');
     await page.getByRole('textbox', { name: 'Bio' }).blur();
-    await page.getByRole('combobox', { name: 'Country' }).selectOption('jp');
+    await chooseSelectOption(page.locator('#country'), 'Japan');
 
     const events = await page.evaluate(
       () => (window as unknown as { __events: string[] }).__events,
@@ -141,7 +159,7 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
 
   test('mirrors dynamically added and removed light-DOM options in <peg-select>', async ({ page }) => {
     await page.goto(FIXTURE_URL);
-    const select = page.getByRole('combobox', { name: 'Country' });
+    const selectHost = page.locator('#country');
 
     await page.evaluate(() => {
       const host = document.getElementById('country')!;
@@ -150,13 +168,14 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
       opt.textContent = 'Germany';
       host.appendChild(opt);
     });
-    await select.selectOption('de');
-    await expect(select).toHaveValue('de');
+    await chooseSelectOption(selectHost, 'Germany');
+    expect(await readSelectValue(page, 'country')).toBe('de');
 
     await page.evaluate(() => {
       document.querySelector('#country option[value="de"]')?.remove();
     });
-    await expect(select.locator('option[value="de"]')).toHaveCount(0);
+    await selectHost.getByRole('combobox').click();
+    await expect(selectHost.getByRole('option', { name: 'Germany' })).toHaveCount(0);
   });
 
   test('respects <fieldset disabled> without mutating host disabled attributes', async ({ page }) => {
@@ -351,6 +370,95 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
     expect(isReadonly).toBe(true);
   });
 
+  test('supports animated dropdown, gliding pill, keyboard navigation, disabled option skip, icons, and outside dismiss', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    const iconSelect = page.locator('#icon-select');
+    const trigger = iconSelect.getByRole('combobox', { name: 'Accent' });
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(trigger).toContainText('Green');
+
+    // Icon renders inside the trigger.
+    const triggerHasIcon = await page.evaluate(
+      () => Boolean(document.getElementById('icon-select')?.shadowRoot?.querySelector('.value .icon span')),
+    );
+    expect(triggerHasIcon).toBe(true);
+
+    // Open with ArrowDown and verify gliding pill + disabled option skip.
+    await trigger.focus();
+    await trigger.press('ArrowDown');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    const pillVisible = await page.evaluate(
+      () =>
+        document
+          .getElementById('icon-select')
+          ?.shadowRoot?.querySelector('.glide-pill')
+          ?.classList.contains('is-visible') ?? false,
+    );
+    expect(pillVisible).toBe(true);
+
+    await expect(iconSelect.getByRole('option', { name: 'Green' })).toHaveCount(1);
+    await expect(iconSelect.getByRole('option', { name: 'Blue' })).toHaveCount(1);
+
+    // Blue -> skips disabled Locked -> lands on Amber.
+    await trigger.press('ArrowDown');
+    await expect(trigger).toHaveAttribute('aria-activedescendant', 'opt-1');
+    await trigger.press('ArrowDown');
+    await expect(trigger).toHaveAttribute('aria-activedescendant', 'opt-3');
+
+    // Home/End navigation.
+    await trigger.press('Home');
+    await expect(trigger).toHaveAttribute('aria-activedescendant', 'opt-0');
+    await trigger.press('End');
+    await expect(trigger).toHaveAttribute('aria-activedescendant', 'opt-3');
+
+    // Enter selects Amber, clones swatch icon, and closes.
+    await trigger.press('Enter');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(await readSelectValue(page, 'icon-select')).toBe('amber');
+    await expect(trigger).toContainText('Amber');
+
+    // Type-ahead jumps to Blue.
+    await trigger.press('b');
+    expect(await readSelectValue(page, 'icon-select')).toBe('blue');
+    const hasSvgIcon = await page.evaluate(
+      () => Boolean(document.getElementById('icon-select')?.shadowRoot?.querySelector('.value .icon svg')),
+    );
+    expect(hasSvgIcon).toBe(true);
+
+    // Escape closes without changing value and keeps focus on trigger.
+    await trigger.press('Enter');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await trigger.press('ArrowUp');
+    await trigger.press('Escape');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(await readSelectValue(page, 'icon-select')).toBe('blue');
+
+    // Clicking outside dismisses the open dropdown.
+    await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await page.locator('h1').click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    // Invalid state triggers bump on <peg-select>.
+    await page.evaluate(() => {
+      const el = document.getElementById('country') as HTMLElement & {
+        setCustomValidity: (m: string) => void;
+      };
+      el.setCustomValidity('Please pick a country');
+      el.dispatchEvent(new Event('invalid'));
+    });
+    const selectInvalid = await page.evaluate(() => {
+      const field = document.getElementById('country')?.shadowRoot?.querySelector('.field');
+      return {
+        isInvalid: field?.classList.contains('is-invalid') ?? false,
+        isBumping: field?.classList.contains('is-bumping') ?? false,
+      };
+    });
+    expect(selectInvalid).toEqual({ isInvalid: true, isBumping: true });
+  });
+
   test('skips sweep, retract, and bump animations under prefers-reduced-motion: reduce', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(FIXTURE_URL);
@@ -374,40 +482,81 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
       };
       el.setCustomValidity('Invalid value');
       el.dispatchEvent(new Event('invalid'));
+
+      const select = document.getElementById('country') as HTMLElement & {
+        setCustomValidity: (m: string) => void;
+      };
+      select.setCustomValidity('Invalid select');
+      select.dispatchEvent(new Event('invalid'));
     });
     const afterInvalid = await page.evaluate(() => {
       const field = document.getElementById('username')?.shadowRoot?.querySelector('.field');
+      const selectField = document.getElementById('country')?.shadowRoot?.querySelector('.field');
       return {
         isInvalid: field?.classList.contains('is-invalid') ?? false,
         isBumping: field?.classList.contains('is-bumping') ?? true,
+        selectInvalid: selectField?.classList.contains('is-invalid') ?? false,
+        selectBumping: selectField?.classList.contains('is-bumping') ?? true,
       };
     });
-    expect(afterInvalid).toEqual({ isInvalid: true, isBumping: false });
+    expect(afterInvalid).toEqual({
+      isInvalid: true,
+      isBumping: false,
+      selectInvalid: true,
+      selectBumping: false,
+    });
   });
 
-  test('hydrates Declarative Shadow DOM <peg-input> into .field without duplicating control', async ({ page }) => {
+  test('hydrates Declarative Shadow DOM <peg-input> and <peg-select> without duplicating controls', async ({ page }) => {
     await page.goto(FIXTURE_URL);
     await expect(page.getByRole('textbox', { name: 'DSD Input' })).toHaveValue('dsd');
+    await expect(page.getByRole('combobox', { name: 'DSD Select' })).toContainText('Two');
 
     const state = await page.evaluate(() => {
-      const root = document.getElementById('dsd-input')?.shadowRoot;
-      const control = root?.querySelector('[part="control"]');
+      const inputRoot = document.getElementById('dsd-input')?.shadowRoot;
+      const inputControl = inputRoot?.querySelector('[part="control"]');
+      const selectRoot = document.getElementById('dsd-select')?.shadowRoot;
+      const selectControl = selectRoot?.querySelector('[part="control"]');
       return {
-        controlCount: root?.querySelectorAll('[part="control"]').length ?? 0,
-        hasField: Boolean(control?.closest('.field')),
-        hasRing: Boolean(root?.querySelector('.ring .ring-fill')),
-        hasInner: Boolean(root?.querySelector('.inner')),
+        controlCount: inputRoot?.querySelectorAll('[part="control"]').length ?? 0,
+        hasField: Boolean(inputControl?.closest('.field')),
+        hasRing: Boolean(inputRoot?.querySelector('.ring .ring-fill')),
+        hasInner: Boolean(inputRoot?.querySelector('.inner')),
+        selectControlCount: selectRoot?.querySelectorAll('[part="control"]').length ?? 0,
+        selectHasField: Boolean(selectControl?.closest('.field')),
+        selectHasListbox: Boolean(selectRoot?.querySelector('[part="listbox"]')),
       };
     });
-    expect(state).toEqual({ controlCount: 1, hasField: true, hasRing: true, hasInner: true });
+    expect(state).toEqual({
+      controlCount: 1,
+      hasField: true,
+      hasRing: true,
+      hasInner: true,
+      selectControlCount: 1,
+      selectHasField: true,
+      selectHasListbox: true,
+    });
   });
 
-  test('has no axe accessibility violations in light and dark modes', async ({ page }) => {
+  test('has no axe accessibility violations in light and dark modes (including open select)', async ({ page }) => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
       await page.goto(FIXTURE_URL);
-      const results = await new AxeBuilder({ page }).analyze();
-      expect(results.violations, `axe violations in ${colorScheme} mode`).toEqual([]);
+      const closedResults = await new AxeBuilder({ page }).analyze();
+      expect(closedResults.violations, `axe violations in ${colorScheme} mode (closed)`).toEqual([]);
+
+      await page.locator('#icon-select').getByRole('combobox').click();
+      await expect(page.locator('#icon-select').getByRole('listbox')).toBeVisible();
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const menu = document.getElementById('icon-select')?.shadowRoot?.querySelector('.menu');
+            return menu ? getComputedStyle(menu).opacity : '0';
+          }),
+        )
+        .toBe('1');
+      const openResults = await new AxeBuilder({ page }).analyze();
+      expect(openResults.violations, `axe violations in ${colorScheme} mode (open)`).toEqual([]);
     }
   });
 });

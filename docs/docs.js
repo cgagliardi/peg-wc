@@ -279,27 +279,63 @@ syncTextareaDemo();
 
 // <peg-select> demo.
 const previewSelect = document.getElementById('preview-select');
+const selectIcons = document.getElementById('select-opt-icons');
 const selectDisabled = document.getElementById('select-opt-disabled');
 const selectRequired = document.getElementById('select-opt-required');
+const selectTestInvalid = document.getElementById('select-opt-invalid');
+
+const SELECT_ICON_MARKUP = {
+  html: '<span slot="icon" style="background:#f76b15;border-radius:0.25rem;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--peg-color-text) 18%,transparent)" aria-hidden="true"></span>',
+  wc: '<svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+  other: '<span slot="icon" style="background:#8b8d98;border-radius:0.25rem;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--peg-color-text) 18%,transparent)" aria-hidden="true"></span>',
+};
 
 function syncSelectDemo() {
+  const showIcons = selectIcons.checked;
   previewSelect.toggleAttribute('disabled', selectDisabled.checked);
   previewSelect.toggleAttribute('required', selectRequired.checked);
+
+  for (const option of previewSelect.querySelectorAll('option')) {
+    const existing = option.querySelector('[slot="icon"]');
+    if (existing) {
+      existing.remove();
+    }
+    const markup = showIcons ? SELECT_ICON_MARKUP[option.value] : '';
+    if (markup) {
+      option.insertAdjacentHTML('afterbegin', markup);
+    }
+  }
 
   const attrs = formatAttrs([
     ['id', 'framework'],
     ['disabled', selectDisabled.checked],
     ['required', selectRequired.checked],
   ]);
-  setCode(
-    'code-select',
-    `<label for="framework">Framework</label>\n<peg-select${attrs}>\n  <option value="">Choose one</option>\n  <optgroup label="Standard">\n    <option value="html">Vanilla HTML</option>\n    <option value="wc">Web Components</option>\n  </optgroup>\n  <option value="other">Other</option>\n</peg-select>`,
-  );
+  if (showIcons) {
+    setCode(
+      'code-select',
+      `<label for="framework">Framework</label>\n<peg-select${attrs}>\n  <option value="">Choose one</option>\n  <optgroup label="Standard">\n    <option value="html">\n      <span slot="icon" style="background:#f76b15;border-radius:0.25rem" aria-hidden="true"></span>\n      Vanilla HTML\n    </option>\n    <option value="wc">\n      <svg slot="icon" viewBox="0 0 24 24" aria-hidden="true">...</svg>\n      Web Components\n    </option>\n  </optgroup>\n  <option value="other">\n    <span slot="icon" style="background:#8b8d98;border-radius:0.25rem" aria-hidden="true"></span>\n    Other\n  </option>\n</peg-select>`,
+    );
+  } else {
+    setCode(
+      'code-select',
+      `<label for="framework">Framework</label>\n<peg-select${attrs}>\n  <option value="">Choose one</option>\n  <optgroup label="Standard">\n    <option value="html">Vanilla HTML</option>\n    <option value="wc">Web Components</option>\n  </optgroup>\n  <option value="other">Other</option>\n</peg-select>`,
+    );
+  }
 }
 
-for (const el of [selectDisabled, selectRequired]) {
+for (const el of [selectIcons, selectDisabled, selectRequired]) {
   el.addEventListener('change', syncSelectDemo);
 }
+previewSelect.addEventListener('change', () => {
+  previewSelect.setCustomValidity('');
+});
+selectTestInvalid.addEventListener('click', () => {
+  if (!previewSelect.disabled) {
+    previewSelect.setCustomValidity('Please choose a framework');
+    previewSelect.dispatchEvent(new Event('invalid'));
+  }
+});
 syncSelectDemo();
 
 // <peg-checkbox> demo.
