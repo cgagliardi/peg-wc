@@ -270,6 +270,11 @@ test.describe('Docs & Interactive Playground', () => {
       () => document.getElementById('preview-select')?.shadowRoot?.querySelector('.field')?.classList.contains('is-invalid') ?? false,
     );
     expect(selectIsInvalid).toBe(true);
+
+    const cbCard = page.locator('#demo-checkbox');
+    await cbCard.getByRole('checkbox', { name: 'sparks' }).click();
+    await expect(page.locator('#preview-checkbox')).toHaveAttribute('sparks', '');
+    await expect(page.locator('#code-checkbox')).toContainText('sparks');
   });
 
   test('submits and resets combined FormData JSON demo', async ({ page }) => {

@@ -223,21 +223,160 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
     expect(errors).toEqual([]);
   });
 
+  test('renders diagonal wipe SVG layers and opt-in lazy sparks without firing on load/uncheck/reset', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    // Default checkbox has .hit/.box/.fill/.mark SVG layers and zero idle .burst node.
+    const defaultMeta = await page.evaluate(() => {
+      const root = document.getElementById('terms')?.shadowRoot;
+      return {
+        hasHit: Boolean(root?.querySelector('.hit')),
+        hasBox: Boolean(root?.querySelector('.box[part="box"]')),
+        hasFill: Boolean(root?.querySelector('.fill')),
+        checkPathLength: root?.querySelector('.check')?.getAttribute('pathLength'),
+        dashPathLength: root?.querySelector('.dash')?.getAttribute('pathLength'),
+        hasBurst: Boolean(root?.querySelector('.burst')),
+      };
+    });
+    expect(defaultMeta).toEqual({
+      hasHit: true,
+      hasBox: true,
+      hasFill: true,
+      checkPathLength: '1',
+      dashPathLength: '1',
+      hasBurst: false,
+    });
+
+    // Pre-checked sparks checkbox must not burst on initial render.
+    const precheckedBurst = await page.evaluate(() => {
+      const burst = document.getElementById('sparks-prechecked')?.shadowRoot?.querySelector('.burst');
+      return {
+        exists: Boolean(burst),
+        check: burst?.classList.contains('is-bursting-check') ?? false,
+        indet: burst?.classList.contains('is-bursting-indet') ?? false,
+      };
+    });
+    expect(precheckedBurst).toEqual({ exists: false, check: false, indet: false });
+
+    // Checking sparks checkbox lazily creates .burst and triggers check burst.
+    const sparksCb = page.getByRole('checkbox', { name: 'Celebrate' });
+    await sparksCb.click();
+    const afterCheck = await page.evaluate(() => {
+      const burst = document.getElementById('sparks-cb')?.shadowRoot?.querySelector('.burst');
+      return {
+        exists: Boolean(burst),
+        check: burst?.classList.contains('is-bursting-check') ?? false,
+        indet: burst?.classList.contains('is-bursting-indet') ?? false,
+      };
+    });
+    expect(afterCheck).toEqual({ exists: true, check: true, indet: false });
+
+    // Unchecking must not trigger sparks and clears active burst classes.
+    await sparksCb.click();
+    const afterUncheck = await page.evaluate(() => {
+      const burst = document.getElementById('sparks-cb')?.shadowRoot?.querySelector('.burst');
+      return {
+        check: burst?.classList.contains('is-bursting-check') ?? false,
+        indet: burst?.classList.contains('is-bursting-indet') ?? false,
+      };
+    });
+    expect(afterUncheck).toEqual({ check: false, indet: false });
+
+    // Setting indeterminate triggers indeterminate burst.
+    await page.evaluate(() => {
+      const el = document.getElementById('sparks-cb') as unknown as { indeterminate: boolean };
+      el.indeterminate = true;
+    });
+    const afterIndet = await page.evaluate(() => {
+      const burst = document.getElementById('sparks-cb')?.shadowRoot?.querySelector('.burst');
+      return {
+        check: burst?.classList.contains('is-bursting-check') ?? false,
+        indet: burst?.classList.contains('is-bursting-indet') ?? false,
+      };
+    });
+    expect(afterIndet).toEqual({ check: false, indet: true });
+
+    // Form reset must not burst pre-checked sparks checkbox.
+    await page.getByRole('button', { name: 'Reset' }).click();
+    const afterReset = await page.evaluate(() => {
+      const pre = document.getElementById('sparks-prechecked')?.shadowRoot?.querySelector('.burst');
+      const cb = document.getElementById('sparks-cb')?.shadowRoot?.querySelector('.burst');
+      return {
+        preCheck: pre?.classList.contains('is-bursting-check') ?? false,
+        cbCheck: cb?.classList.contains('is-bursting-check') ?? false,
+        cbIndet: cb?.classList.contains('is-bursting-indet') ?? false,
+      };
+    });
+    expect(afterReset).toEqual({ preCheck: false, cbCheck: false, cbIndet: false });
+  });
+
+  test('upgrades Declarative Shadow DOM checkbox without duplicating control', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+    const meta = await page.evaluate(() => {
+      const tpl = document.createElement('template');
+      tpl.innerHTML =
+        '<peg-checkbox id="dsd-cb"><template shadowrootmode="open"><label class="wrapper"><input part="control" class="control" type="checkbox"><span class="label" part="label"><slot></slot></span></label></template>DSD Check</peg-checkbox>';
+      document.getElementById('dynamic-mount')!.appendChild(tpl.content.cloneNode(true));
+      const root = document.getElementById('dsd-cb')?.shadowRoot;
+      return {
+        controls: root?.querySelectorAll('[part="control"]').length ?? 0,
+        hasHit: Boolean(root?.querySelector('.hit')),
+        hasBox: Boolean(root?.querySelector('.box[part="box"]')),
+        hasMark: Boolean(root?.querySelector('.mark')),
+      };
+    });
+    expect(meta).toEqual({ controls: 1, hasHit: true, hasBox: true, hasMark: true });
+  });
+
+  test('marks invalid required checkbox and triggers bump animation', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+    await page.getByRole('button', { name: 'Submit' }).click();
+
+    const invalidState = await page.evaluate(() => {
+      const root = document.getElementById('terms')?.shadowRoot;
+      const control = root?.querySelector('.control');
+      const box = root?.querySelector('.box');
+      return {
+        isInvalid: control?.classList.contains('is-invalid') ?? false,
+        ariaInvalid: control?.getAttribute('aria-invalid') ?? null,
+        isBumping: box?.classList.contains('is-bumping') ?? false,
+      };
+    });
+    expect(invalidState).toEqual({ isInvalid: true, ariaInvalid: 'true', isBumping: true });
+  });
+
   test('respects prefers-reduced-motion: reduce', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(FIXTURE_URL);
 
-    const durations = await page.evaluate(() =>
-      ['terms', 'notify', 'plan-free'].map((id) => {
+    const durations = await page.evaluate(() => {
+      const values: Array<string | null> = [];
+      for (const id of ['terms', 'notify', 'plan-free']) {
         const control = document.getElementById(id)?.shadowRoot?.querySelector('.control');
-        return control ? getComputedStyle(control).transitionDuration : null;
-      }),
-    );
+        values.push(control ? getComputedStyle(control).transitionDuration : null);
+      }
+      const cbRoot = document.getElementById('terms')?.shadowRoot;
+      for (const selector of ['.box', '.fill', '.check', '.dash']) {
+        const el = cbRoot?.querySelector(selector);
+        values.push(el ? getComputedStyle(el).transitionDuration : null);
+      }
+      return values;
+    });
     expect(
       durations.every(
         (value) => value !== null && value.split(',').every((part) => part.trim() === '0s'),
       ),
     ).toBe(true);
+
+    await page.getByRole('checkbox', { name: 'Celebrate' }).click();
+    const reducedBurst = await page.evaluate(() => {
+      const burst = document.getElementById('sparks-cb')?.shadowRoot?.querySelector('.burst');
+      return {
+        exists: Boolean(burst),
+        check: burst?.classList.contains('is-bursting-check') ?? false,
+      };
+    });
+    expect(reducedBurst).toEqual({ exists: false, check: false });
   });
 
   test('has no axe accessibility violations in light and dark modes', async ({ page }) => {
