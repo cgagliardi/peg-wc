@@ -408,7 +408,35 @@ installPanels.forEach((panel, index) => {
   });
 });
 
+// Demo / HTML stage toggles.
+for (const pane of document.querySelectorAll('.demo-pane')) {
+  const toggleBtn = pane.querySelector('.code-toggle-btn');
+  const copyBtn = pane.querySelector('.copy-btn');
+  const stage = pane.querySelector('.stage');
+  const codePanel = pane.querySelector('.demo-code');
+  if (!toggleBtn || !copyBtn || !stage || !codePanel) {
+    continue;
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    const showCode = !pane.classList.contains('is-code-view');
+    if (showCode) {
+      const height = pane.getBoundingClientRect().height;
+      pane.style.blockSize = `${height}px`;
+    } else {
+      pane.style.blockSize = '';
+    }
+    pane.classList.toggle('is-code-view', showCode);
+    stage.hidden = showCode;
+    codePanel.hidden = !showCode;
+    copyBtn.hidden = !showCode;
+    toggleBtn.textContent = showCode ? 'Demo' : 'HTML';
+    toggleBtn.setAttribute('aria-expanded', String(showCode));
+  });
+}
+
 // Copy buttons.
+const copyTimers = new WeakMap();
 for (const btn of document.querySelectorAll('.copy-btn')) {
   btn.addEventListener('click', async () => {
     const targetId = btn.getAttribute('data-copy-target');
@@ -418,11 +446,16 @@ for (const btn of document.querySelectorAll('.copy-btn')) {
     }
     try {
       await navigator.clipboard.writeText(code.textContent ?? '');
-      const original = btn.textContent;
+      const original = (btn.dataset.copyLabel ??= btn.textContent ?? 'Copy');
+      window.clearTimeout(copyTimers.get(btn));
       btn.textContent = 'Copied';
-      setTimeout(() => {
-        btn.textContent = original;
-      }, 1200);
+      copyTimers.set(
+        btn,
+        window.setTimeout(() => {
+          btn.textContent = original;
+          copyTimers.delete(btn);
+        }, 1200),
+      );
     } catch {
       // Clipboard API may be unavailable in restricted contexts.
     }
@@ -742,10 +775,18 @@ const cbDisabled = document.getElementById('cb-opt-disabled');
 const cbRequired = document.getElementById('cb-opt-required');
 const cbTestInvalid = document.getElementById('cb-opt-invalid');
 
+let cbSparksReplayTimer = null;
+
+function clearCbSparksReplay() {
+  window.clearTimeout(cbSparksReplayTimer);
+  cbSparksReplayTimer = null;
+}
+
 function syncCheckboxDemo() {
+  // Set sparks before checked/indeterminate so <peg-checkbox> sees it during the transition.
+  previewCb.toggleAttribute('sparks', cbSparks.checked);
   previewCb.checked = cbChecked.checked;
   previewCb.indeterminate = cbIndet.checked;
-  previewCb.toggleAttribute('sparks', cbSparks.checked);
   previewCb.toggleAttribute('disabled', cbDisabled.checked);
   previewCb.toggleAttribute('required', cbRequired.checked);
 
@@ -759,10 +800,36 @@ function syncCheckboxDemo() {
   setCode('code-checkbox', `<peg-checkbox${attrs}>Accept terms</peg-checkbox>${note}`);
 }
 
-for (const el of [cbChecked, cbIndet, cbSparks, cbDisabled, cbRequired]) {
-  el.addEventListener('change', syncCheckboxDemo);
+for (const el of [cbChecked, cbIndet, cbDisabled, cbRequired]) {
+  el.addEventListener('change', () => {
+    if (el === cbChecked || el === cbIndet) {
+      clearCbSparksReplay();
+    }
+    syncCheckboxDemo();
+  });
 }
+cbSparks.addEventListener('change', () => {
+  clearCbSparksReplay();
+  if (!cbSparks.checked) {
+    syncCheckboxDemo();
+    return;
+  }
+  cbIndet.checked = false;
+  if (cbChecked.checked) {
+    cbChecked.checked = false;
+    syncCheckboxDemo();
+    cbSparksReplayTimer = window.setTimeout(() => {
+      cbSparksReplayTimer = null;
+      cbChecked.checked = true;
+      syncCheckboxDemo();
+    }, 180);
+  } else {
+    cbChecked.checked = true;
+    syncCheckboxDemo();
+  }
+});
 previewCb.addEventListener('change', () => {
+  clearCbSparksReplay();
   previewCb.setCustomValidity('');
   cbChecked.checked = previewCb.checked;
   cbIndet.checked = previewCb.indeterminate;
