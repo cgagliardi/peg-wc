@@ -475,6 +475,11 @@ code {
   background-color: var(--peg-color-bg);
 }
 
+.code-block + .install-options {
+  border-block-start: 1px solid var(--peg-color-border);
+  border-block-end: 0;
+}
+
 .install-radio-group {
   margin: 0;
   padding: 0;

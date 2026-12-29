@@ -946,6 +946,23 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#api-install-html-scripts')).toContainText('peg-wc.iife.js');
     await expect(page.locator('#api-install')).not.toContainText('visibility: hidden');
 
+    const loadComponentsLayout = await page.evaluate(() => {
+      const codeBlock = document.getElementById('api-install-html-scripts')!.closest('.code-block')!;
+      const options = document.querySelector('#panel-api-install-html .install-options')!;
+      const codeRect = codeBlock.getBoundingClientRect();
+      const optionsRect = options.getBoundingClientRect();
+      const optionsStyle = getComputedStyle(options);
+      return {
+        optionsTop: optionsRect.top,
+        codeBottom: codeRect.bottom,
+        borderBlockStartWidth: optionsStyle.borderBlockStartWidth,
+        borderBlockEndWidth: optionsStyle.borderBlockEndWidth,
+      };
+    });
+    expect(loadComponentsLayout.optionsTop).toBeGreaterThanOrEqual(loadComponentsLayout.codeBottom - 1);
+    expect(loadComponentsLayout.borderBlockStartWidth).toBe('1px');
+    expect(loadComponentsLayout.borderBlockEndWidth).toBe('0px');
+
     // Every Copy button in #api-install fits inside its card without clipping on desktop and mobile.
     for (const viewport of [
       { width: 1280, height: 720 },
