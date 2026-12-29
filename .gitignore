@@ -32,3 +32,6 @@ yarn-debug.log*
 
 # Git worktrees
 .worktrees/
+
+# Local persistent agent memory
+.agents/memory/

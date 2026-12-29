@@ -15,7 +15,7 @@ than guessing up front.
 
 ## Phase 1 — Divergent Text Ideation (Before Coding)
 
-1. Inspect the target component files and `.agents/memory/DECISIONS.md` to
+1. Inspect the target component files and `.agents/memory/DECISIONS.md` (local-only, gitignored; create it if missing) to
    respect settled guardrails:
    - Strictly zero runtime dependencies
    - March 2023+ evergreen browser baseline
@@ -67,9 +67,11 @@ than guessing up front.
    - Implement the winning option cleanly in `src/`, update `docs/` and E2E/axe
      tests, and run the `verify-and-build` pipeline before committing
    - When the user asks to commit or merge the winner to `main`, also update
-     `.agents/memory/DECISIONS.md` (append a new `ADR-NNN` — when on a topic
-     branch, check `git show main:.agents/memory/DECISIONS.md` first so the ADR
-     number does not collide with `main`) and `.agents/memory/STATE.md` (phase
-     summary, test counts, and build sizes) following `session-handoff`, and
-     commit the memory update. Only defer memory edits on intermediate parallel
-     worktree checkpoints prior to finalization.
+     `.agents/memory/DECISIONS.md` (append a new `ADR-NNN`; create the file if
+     not already present) and `.agents/memory/STATE.md` (phase summary, test
+     counts, and build sizes) following `session-handoff`. Because
+     `.agents/memory/` is gitignored, leave those updates uncommitted locally.
+     Only defer memory edits on intermediate parallel worktree checkpoints
+     prior to finalization.
+   - After merging to `main`, remove any temporary branch or worktree created
+     for the session (`git worktree remove <path>` and `git branch -d <branch>`).

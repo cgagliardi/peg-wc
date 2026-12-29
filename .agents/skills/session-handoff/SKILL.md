@@ -12,7 +12,9 @@ Keep persistent agent memory accurate and concise across sessions.
 
 ## Procedure
 
-> **Parallel Worktrees:** On non-`main` parallel topic-branch worktrees, skip editing `.agents/memory/STATE.md` and `.agents/memory/DECISIONS.md` to avoid merge conflicts. Summarize proposed memory updates in your final handoff response and apply them on `main` after merging.
+> **Local & Gitignored:** `.agents/memory/` is gitignored and local-only. If `STATE.md`, `DECISIONS.md`, or `SCRATCH.md` are not already present, create them. Never stage or commit files under `.agents/memory/`.
+>
+> **Parallel Worktrees:** On non-`main` parallel topic-branch worktrees, skip editing `.agents/memory/STATE.md` and `.agents/memory/DECISIONS.md` to avoid overwriting local state. Summarize proposed memory updates in your final handoff response and apply them on `main` after merging.
 
 1. **Update `.agents/memory/STATE.md`:**
    - Update `Last updated` date and `Current phase`.
@@ -26,6 +28,7 @@ Keep persistent agent memory accurate and concise across sessions.
    - Move durable facts out to `STATE.md` or `DECISIONS.md`.
    - Keep only active investigation notes or browser quirk tables.
    - Verify no secrets (`.env`, API keys, npm tokens) or personal/sensitive data were written into memory files.
-4. **Check Git Status & Checkpoint:**
-   - Run `git status` to ensure no ignored/sensitive files (`.env`, `data/`, `*.db`, `dist/`) are untracked or staged.
+4. **Check Git Status, Checkpoint & Cleanup:**
+   - Run `git status` to ensure no ignored/sensitive files (`.env`, `data/`, `*.db`, `dist/`, `.agents/memory/`) are untracked or staged.
    - If changes represent a clean, verified checkpoint or logical slice, make a small, focused commit with a concise descriptive message.
+   - If a temporary branch or worktree was created for this session and has been merged into `main`, remove it (`git worktree remove <path>` and `git branch -d <branch>`).

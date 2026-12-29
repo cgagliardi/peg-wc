@@ -41,4 +41,4 @@ npm run test:e2e
 ## Project Layout
 
 - `AGENTS.md` — Collaboration rules, guardrails, and verification gates for coding agents
-- `.agents/` — Persistent agent memory (`STATE.md`, `DECISIONS.md`, `SCRATCH.md`) and project skills
+- `.agents/` — Project skills for coding agents
