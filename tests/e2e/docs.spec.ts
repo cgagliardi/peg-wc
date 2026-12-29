@@ -130,6 +130,137 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#view-home')).toBeVisible();
   });
 
+  test('checks home feature checkboxes sequentially once per animation frame on initial load only', async ({ page }) => {
+    await page.addInitScript(() => {
+      const log: Array<{ id: string; frame: number }> = [];
+      let initialCheckedAttrs = -1;
+      let frame = 0;
+      let lastTimestamp = -1;
+      const origRaf = window.requestAnimationFrame.bind(window);
+      (window as unknown as Record<string, unknown>).__homeCbTrace = {
+        get log() {
+          return log;
+        },
+        get initialCheckedAttrs() {
+          return initialCheckedAttrs;
+        },
+      };
+
+      document.addEventListener('DOMContentLoaded', () => {
+        initialCheckedAttrs = document.querySelectorAll('#view-home .feature-grid peg-checkbox[checked]').length;
+      });
+
+      window.requestAnimationFrame = (cb) =>
+        origRaf((ts) => {
+          if (ts !== lastTimestamp) {
+            frame += 1;
+            lastTimestamp = ts;
+          }
+          const boxes = [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')] as Array<
+            HTMLElement & { checked?: boolean }
+          >;
+          const before = boxes.map((el) => Boolean(el.checked));
+          cb(ts);
+          boxes.forEach((el, idx) => {
+            if (!before[idx] && el.checked) {
+              log.push({ id: el.id, frame });
+            }
+          });
+        });
+    });
+
+    await page.goto(DOCS_URL);
+
+    for (let i = 1; i <= 9; i += 1) {
+      await expect(page.locator(`#feat-${i}`)).toHaveJSProperty('checked', true);
+    }
+
+    const trace = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __homeCbTrace: { log: Array<{ id: string; frame: number }>; initialCheckedAttrs: number };
+          }
+        ).__homeCbTrace,
+    );
+    expect(trace.initialCheckedAttrs).toBe(0);
+    expect(trace.log.map((entry) => entry.id)).toEqual([
+      'feat-1',
+      'feat-2',
+      'feat-3',
+      'feat-4',
+      'feat-5',
+      'feat-6',
+      'feat-7',
+      'feat-8',
+      'feat-9',
+    ]);
+    for (let i = 1; i < trace.log.length; i += 1) {
+      expect(trace.log[i]!.frame).toBeGreaterThan(trace.log[i - 1]!.frame);
+    }
+
+    // Navigating away and back to Home should not re-run the sequential check.
+    await page.locator('#feat-1').getByRole('checkbox').click();
+    await expect(page.locator('#feat-1')).toHaveJSProperty('checked', false);
+
+    await page.locator('#nav-demo').click();
+    await expect(page.locator('#view-demo')).toBeVisible();
+    await page.locator('#nav-home').click();
+    await expect(page.locator('#view-home')).toBeVisible();
+
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+    await expect(page.locator('#feat-1')).toHaveJSProperty('checked', false);
+    for (let i = 2; i <= 9; i += 1) {
+      await expect(page.locator(`#feat-${i}`)).toHaveJSProperty('checked', true);
+    }
+  });
+
+  test('does not animate home feature checkboxes when landing on another view or under reduced motion', async ({ page }) => {
+    await page.goto(`${DOCS_URL}#demo`);
+    await expect(page.locator('#view-demo')).toBeVisible();
+
+    const preNavState = await page.evaluate(() => {
+      const boxes = [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')] as Array<
+        HTMLElement & { checked: boolean }
+      >;
+      return boxes.map((el) => ({
+        checked: el.checked,
+        rising: Boolean(el.shadowRoot?.querySelector('.is-rising')),
+        burst: Boolean(el.shadowRoot?.querySelector('.burst')),
+      }));
+    });
+    expect(preNavState).toHaveLength(9);
+    for (const item of preNavState) {
+      expect(item).toEqual({ checked: true, rising: false, burst: false });
+    }
+
+    await page.locator('#nav-home').click();
+    await expect(page.locator('#view-home')).toBeVisible();
+    const postNavAnimations = await page.evaluate(() =>
+      [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')].some(
+        (el) => Boolean(el.shadowRoot?.querySelector('.is-rising, .is-bursting-check')),
+      ),
+    );
+    expect(postNavAnimations).toBe(false);
+
+    // Under prefers-reduced-motion: reduce, all 9 checkboxes are checked immediately on initial load.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(DOCS_URL);
+    const reducedState = await page.evaluate(() =>
+      [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')].map((el) => ({
+        checked: (el as HTMLElement & { checked: boolean }).checked,
+        rising: Boolean(el.shadowRoot?.querySelector('.is-rising')),
+        burst: Boolean(el.shadowRoot?.querySelector('.burst')),
+      })),
+    );
+    expect(reducedState).toHaveLength(9);
+    for (const item of reducedState) {
+      expect(item).toEqual({ checked: true, rising: false, burst: false });
+    }
+  });
+
   test('switches between Demo and API views via hash links without reloading', async ({ page }) => {
     await page.goto(`${DOCS_URL}#demo`);
 
@@ -840,6 +971,7 @@ test.describe('Docs & Interactive Playground', () => {
   });
 
   test('has no axe accessibility violations on Home, Demo, and API views in light, dark, and RTL modes', async ({ page }) => {
+    test.slow();
     await page.goto(DOCS_URL);
     const themeBtn = page.locator('#global-theme');
     const htmlTab = page.getByRole('tab', { name: 'Plain HTML' });

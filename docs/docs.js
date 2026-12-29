@@ -276,6 +276,101 @@ window.matchMedia('(min-width: 56rem)').addEventListener('change', () => {
   scheduleScrollspySync('', { instant: true });
 });
 
+function isReducedMotion() {
+  return (
+    document.documentElement.hasAttribute('data-peg-reduced-motion') ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+const homeFeatureCheckboxes = [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')];
+const userInteractedHomeCheckboxes = new WeakSet();
+let homeCheckboxRafId = 0;
+let homeCheckboxIndex = 0;
+let homeCheckboxAbortController = null;
+
+function checkCheckboxSilently(cb) {
+  if (cb.checked) {
+    return;
+  }
+  // Zeroing --peg-transition-duration suppresses <peg-checkbox> rise/burst classes while hidden.
+  cb.style.setProperty('--peg-transition-duration', '0s');
+  cb.checked = true;
+  cb.style.removeProperty('--peg-transition-duration');
+}
+
+function finishHomeCheckboxesSilently() {
+  if (homeCheckboxRafId !== 0) {
+    cancelAnimationFrame(homeCheckboxRafId);
+    homeCheckboxRafId = 0;
+  }
+  while (homeCheckboxIndex < homeFeatureCheckboxes.length) {
+    const cb = homeFeatureCheckboxes[homeCheckboxIndex];
+    homeCheckboxIndex += 1;
+    if (!userInteractedHomeCheckboxes.has(cb)) {
+      checkCheckboxSilently(cb);
+    }
+  }
+  homeCheckboxAbortController?.abort();
+  homeCheckboxAbortController = null;
+}
+
+function runInitialHomeCheckboxSequence() {
+  if (homeFeatureCheckboxes.length === 0) {
+    return;
+  }
+  if (currentView !== 'home' || isReducedMotion()) {
+    finishHomeCheckboxesSilently();
+    return;
+  }
+
+  homeCheckboxAbortController = new AbortController();
+  const { signal } = homeCheckboxAbortController;
+  for (const cb of homeFeatureCheckboxes) {
+    cb.addEventListener(
+      'change',
+      () => {
+        userInteractedHomeCheckboxes.add(cb);
+      },
+      { signal },
+    );
+  }
+
+  const step = () => {
+    homeCheckboxRafId = 0;
+    if (currentView !== 'home' || isReducedMotion()) {
+      finishHomeCheckboxesSilently();
+      return;
+    }
+
+    while (homeCheckboxIndex < homeFeatureCheckboxes.length) {
+      const cb = homeFeatureCheckboxes[homeCheckboxIndex];
+      homeCheckboxIndex += 1;
+      if (!userInteractedHomeCheckboxes.has(cb) && !cb.checked) {
+        cb.checked = true;
+        break;
+      }
+    }
+
+    if (homeCheckboxIndex < homeFeatureCheckboxes.length) {
+      homeCheckboxRafId = requestAnimationFrame(step);
+    } else {
+      homeCheckboxAbortController?.abort();
+      homeCheckboxAbortController = null;
+    }
+  };
+
+  // Let the initial unchecked state paint once so the first checkbox animates identically to the rest.
+  homeCheckboxRafId = requestAnimationFrame(() => {
+    homeCheckboxRafId = 0;
+    if (currentView !== 'home' || isReducedMotion()) {
+      finishHomeCheckboxesSilently();
+      return;
+    }
+    homeCheckboxRafId = requestAnimationFrame(step);
+  });
+}
+
 function routeFromHash() {
   const hash = window.location.hash.replace(/^#/, '');
   let active = 'home';
@@ -292,6 +387,9 @@ function routeFromHash() {
   }
 
   currentView = active;
+  if (active !== 'home' && homeCheckboxRafId !== 0) {
+    finishHomeCheckboxesSilently();
+  }
   viewHome.hidden = active !== 'home';
   viewDemo.hidden = active !== 'demo';
   viewApi.hidden = active !== 'api';
@@ -349,6 +447,11 @@ brandNameLink?.addEventListener('click', goHomeWithoutHash);
 window.addEventListener('hashchange', routeFromHash);
 window.addEventListener('popstate', routeFromHash);
 routeFromHash();
+if (customElements.get('peg-checkbox')) {
+  runInitialHomeCheckboxSequence();
+} else {
+  customElements.whenDefined('peg-checkbox').then(runInitialHomeCheckboxSequence);
+}
 
 // Accessible installation tabs.
 const installTabs = [...document.querySelectorAll('.install-tablist [role="tab"]')];
@@ -1064,13 +1167,6 @@ function createPegElement(item, index, animate) {
   }
 
   return el;
-}
-
-function isReducedMotion() {
-  return (
-    document.documentElement.hasAttribute('data-peg-reduced-motion') ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
 }
 
 if (logoShuffleBtn && logoPegsGroup) {
