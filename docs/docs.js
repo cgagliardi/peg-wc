@@ -516,33 +516,6 @@ for (const group of codeTabGroups) {
   }
 }
 
-// Demo / HTML stage toggles.
-for (const pane of document.querySelectorAll('.demo-pane')) {
-  const toggleBtn = pane.querySelector('.code-toggle-btn');
-  const copyBtn = pane.querySelector('.copy-btn');
-  const stage = pane.querySelector('.stage');
-  const codePanel = pane.querySelector('.demo-code');
-  if (!toggleBtn || !copyBtn || !stage || !codePanel) {
-    continue;
-  }
-
-  toggleBtn.addEventListener('click', () => {
-    const showCode = !pane.classList.contains('is-code-view');
-    if (showCode) {
-      const height = pane.getBoundingClientRect().height;
-      pane.style.blockSize = `${height}px`;
-    } else {
-      pane.style.blockSize = '';
-    }
-    pane.classList.toggle('is-code-view', showCode);
-    stage.hidden = showCode;
-    codePanel.hidden = !showCode;
-    copyBtn.hidden = !showCode;
-    toggleBtn.textContent = showCode ? 'Demo' : 'HTML';
-    toggleBtn.setAttribute('aria-expanded', String(showCode));
-  });
-}
-
 // Copy buttons.
 const copyTimers = new WeakMap();
 for (const btn of document.querySelectorAll('.copy-btn')) {

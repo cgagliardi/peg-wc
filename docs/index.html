@@ -367,32 +367,15 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                 <peg-checkbox id="btn-opt-href">href</peg-checkbox>
                 <peg-checkbox id="btn-opt-blank">target="_blank"</peg-checkbox>
               </div>
-              <div class="demo-pane">
-                <div class="stage-actions">
-                  <peg-button
-                    class="code-toggle-btn"
-                    type="button"
-                    variant="ghost"
-                    aria-expanded="false"
-                    aria-controls="panel-code-button"
-                  >HTML</peg-button>
-                  <peg-button
-                    class="copy-btn"
-                    type="button"
-                    variant="ghost"
-                    data-copy-target="code-button"
-                    hidden
-                  >Copy</peg-button>
-                </div>
-                <div class="stage stage-stack">
-                  <peg-button id="preview-button" data-preview-button data-label="Primary">Primary</peg-button>
-                  <peg-button variant="secondary" data-preview-button data-label="Secondary">Secondary</peg-button>
-                  <peg-button variant="outline" data-preview-button data-label="Outline">Outline</peg-button>
-                  <peg-button variant="ghost" data-preview-button data-label="Ghost">Ghost</peg-button>
-                </div>
-                <div id="panel-code-button" class="code-block demo-code" hidden>
-                  <pre tabindex="0"><code id="code-button"></code></pre>
-                </div>
+              <div class="stage stage-stack">
+                <peg-button id="preview-button" data-preview-button data-label="Primary">Primary</peg-button>
+                <peg-button variant="secondary" data-preview-button data-label="Secondary">Secondary</peg-button>
+                <peg-button variant="outline" data-preview-button data-label="Outline">Outline</peg-button>
+                <peg-button variant="ghost" data-preview-button data-label="Ghost">Ghost</peg-button>
+              </div>
+              <div class="code-block">
+                <pre tabindex="0"><code id="code-button"></code></pre>
+                <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-button">Copy</peg-button>
               </div>
             </div>
           </article>
@@ -420,30 +403,13 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                 <peg-checkbox id="tb-opt-pressed">pressed</peg-checkbox>
                 <peg-checkbox id="tb-opt-disabled">disabled</peg-checkbox>
               </div>
-              <div class="demo-pane">
-                <div class="stage-actions">
-                  <peg-button
-                    class="code-toggle-btn"
-                    type="button"
-                    variant="ghost"
-                    aria-expanded="false"
-                    aria-controls="panel-code-toggle-button"
-                  >HTML</peg-button>
-                  <peg-button
-                    class="copy-btn"
-                    type="button"
-                    variant="ghost"
-                    data-copy-target="code-toggle-button"
-                    hidden
-                  >Copy</peg-button>
-                </div>
-                <div class="stage stage-stack">
-                  <peg-toggle-button data-preview-toggle-button data-label="Outline">Outline</peg-toggle-button>
-                  <peg-toggle-button variant="ghost" data-preview-toggle-button data-label="Ghost">Ghost</peg-toggle-button>
-                </div>
-                <div id="panel-code-toggle-button" class="code-block demo-code" hidden>
-                  <pre tabindex="0"><code id="code-toggle-button"></code></pre>
-                </div>
+              <div class="stage stage-stack">
+                <peg-toggle-button data-preview-toggle-button data-label="Outline">Outline</peg-toggle-button>
+                <peg-toggle-button variant="ghost" data-preview-toggle-button data-label="Ghost">Ghost</peg-toggle-button>
+              </div>
+              <div class="code-block">
+                <pre tabindex="0"><code id="code-toggle-button"></code></pre>
+                <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-toggle-button">Copy</peg-button>
               </div>
             </div>
           </article>
@@ -487,33 +453,16 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                   <peg-button id="input-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
                 </div>
               </div>
-              <div class="demo-pane">
-                <div class="stage-actions">
-                  <peg-button
-                    class="code-toggle-btn"
-                    type="button"
-                    variant="ghost"
-                    aria-expanded="false"
-                    aria-controls="panel-code-input"
-                  >HTML</peg-button>
-                  <peg-button
-                    class="copy-btn"
-                    type="button"
-                    variant="ghost"
-                    data-copy-target="code-input"
-                    hidden
-                  >Copy</peg-button>
+              <div class="stage">
+                <div class="stage-col">
+                  <label for="preview-input">Field label</label>
+                  <peg-input id="preview-input" placeholder="Click anywhere or Tab in..."></peg-input>
+                  <p id="input-icon-status" class="muted" role="status" hidden></p>
                 </div>
-                <div class="stage">
-                  <div class="stage-col">
-                    <label for="preview-input">Field label</label>
-                    <peg-input id="preview-input" placeholder="Click anywhere or Tab in..."></peg-input>
-                    <p id="input-icon-status" class="muted" role="status" hidden></p>
-                  </div>
-                </div>
-                <div id="panel-code-input" class="code-block demo-code" hidden>
-                  <pre tabindex="0"><code id="code-input"></code></pre>
-                </div>
+              </div>
+              <div class="code-block">
+                <pre tabindex="0"><code id="code-input"></code></pre>
+                <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-input">Copy</peg-button>
               </div>
             </div>
           </article>
@@ -540,32 +489,15 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                   <peg-button id="textarea-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
                 </div>
               </div>
-              <div class="demo-pane">
-                <div class="stage-actions">
-                  <peg-button
-                    class="code-toggle-btn"
-                    type="button"
-                    variant="ghost"
-                    aria-expanded="false"
-                    aria-controls="panel-code-textarea"
-                  >HTML</peg-button>
-                  <peg-button
-                    class="copy-btn"
-                    type="button"
-                    variant="ghost"
-                    data-copy-target="code-textarea"
-                    hidden
-                  >Copy</peg-button>
+              <div class="stage">
+                <div class="stage-col">
+                  <label for="preview-textarea">Notes</label>
+                  <peg-textarea id="preview-textarea" rows="3" placeholder="Write something..."></peg-textarea>
                 </div>
-                <div class="stage">
-                  <div class="stage-col">
-                    <label for="preview-textarea">Notes</label>
-                    <peg-textarea id="preview-textarea" rows="3" placeholder="Write something..."></peg-textarea>
-                  </div>
-                </div>
-                <div id="panel-code-textarea" class="code-block demo-code" hidden>
-                  <pre tabindex="0"><code id="code-textarea"></code></pre>
-                </div>
+              </div>
+              <div class="code-block">
+                <pre tabindex="0"><code id="code-textarea"></code></pre>
+                <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-textarea">Copy</peg-button>
               </div>
             </div>
           </article>
@@ -588,39 +520,22 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                   <peg-button id="select-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
                 </div>
               </div>
-              <div class="demo-pane">
-                <div class="stage-actions">
-                  <peg-button
-                    class="code-toggle-btn"
-                    type="button"
-                    variant="ghost"
-                    aria-expanded="false"
-                    aria-controls="panel-code-select"
-                  >HTML</peg-button>
-                  <peg-button
-                    class="copy-btn"
-                    type="button"
-                    variant="ghost"
-                    data-copy-target="code-select"
-                    hidden
-                  >Copy</peg-button>
+              <div class="stage">
+                <div class="stage-col">
+                  <label for="preview-select">Framework</label>
+                  <peg-select id="preview-select">
+                    <option value="">Choose one</option>
+                    <optgroup label="Standard">
+                      <option value="html">Vanilla HTML</option>
+                      <option value="wc">Web Components</option>
+                    </optgroup>
+                    <option value="other">Other</option>
+                  </peg-select>
                 </div>
-                <div class="stage">
-                  <div class="stage-col">
-                    <label for="preview-select">Framework</label>
-                    <peg-select id="preview-select">
-                      <option value="">Choose one</option>
-                      <optgroup label="Standard">
-                        <option value="html">Vanilla HTML</option>
-                        <option value="wc">Web Components</option>
-                      </optgroup>
-                      <option value="other">Other</option>
-                    </peg-select>
-                  </div>
-                </div>
-                <div id="panel-code-select" class="code-block demo-code" hidden>
-                  <pre tabindex="0"><code id="code-select"></code></pre>
-                </div>
+              </div>
+              <div class="code-block">
+                <pre tabindex="0"><code id="code-select"></code></pre>
+                <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-select">Copy</peg-button>
               </div>
             </div>
           </article>
@@ -645,29 +560,12 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                   <peg-button id="cb-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
                 </div>
               </div>
-              <div class="demo-pane">
-                <div class="stage-actions">
-                  <peg-button
-                    class="code-toggle-btn"
-                    type="button"
-                    variant="ghost"
-                    aria-expanded="false"
-                    aria-controls="panel-code-checkbox"
-                  >HTML</peg-button>
-                  <peg-button
-                    class="copy-btn"
-                    type="button"
-                    variant="ghost"
-                    data-copy-target="code-checkbox"
-                    hidden
-                  >Copy</peg-button>
-                </div>
-                <div class="stage">
-                  <peg-checkbox id="preview-checkbox">Accept terms</peg-checkbox>
-                </div>
-                <div id="panel-code-checkbox" class="code-block demo-code" hidden>
-                  <pre tabindex="0"><code id="code-checkbox"></code></pre>
-                </div>
+              <div class="stage">
+                <peg-checkbox id="preview-checkbox">Accept terms</peg-checkbox>
+              </div>
+              <div class="code-block">
+                <pre tabindex="0"><code id="code-checkbox"></code></pre>
+                <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-checkbox">Copy</peg-button>
               </div>
             </div>
           </article>
@@ -689,34 +587,17 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                   <peg-button id="radio-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
                 </div>
               </div>
-              <div class="demo-pane">
-                <div class="stage-actions">
-                  <peg-button
-                    class="code-toggle-btn"
-                    type="button"
-                    variant="ghost"
-                    aria-expanded="false"
-                    aria-controls="panel-code-radio"
-                  >HTML</peg-button>
-                  <peg-button
-                    class="copy-btn"
-                    type="button"
-                    variant="ghost"
-                    data-copy-target="code-radio"
-                    hidden
-                  >Copy</peg-button>
-                </div>
-                <div class="stage">
-                  <fieldset class="form-fieldset">
-                    <legend>Billing cycle</legend>
-                    <peg-radio id="preview-radio-1" name="demo-plan" value="monthly" checked>Monthly</peg-radio>
-                    <peg-radio id="preview-radio-2" name="demo-plan" value="annual">Annual</peg-radio>
-                    <peg-radio id="preview-radio-3" name="demo-plan" value="team">Team</peg-radio>
-                  </fieldset>
-                </div>
-                <div id="panel-code-radio" class="code-block demo-code" hidden>
-                  <pre tabindex="0"><code id="code-radio"></code></pre>
-                </div>
+              <div class="stage">
+                <fieldset class="form-fieldset">
+                  <legend>Billing cycle</legend>
+                  <peg-radio id="preview-radio-1" name="demo-plan" value="monthly" checked>Monthly</peg-radio>
+                  <peg-radio id="preview-radio-2" name="demo-plan" value="annual">Annual</peg-radio>
+                  <peg-radio id="preview-radio-3" name="demo-plan" value="team">Team</peg-radio>
+                </fieldset>
+              </div>
+              <div class="code-block">
+                <pre tabindex="0"><code id="code-radio"></code></pre>
+                <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-radio">Copy</peg-button>
               </div>
             </div>
           </article>
@@ -739,29 +620,12 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                   <peg-button id="toggle-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
                 </div>
               </div>
-              <div class="demo-pane">
-                <div class="stage-actions">
-                  <peg-button
-                    class="code-toggle-btn"
-                    type="button"
-                    variant="ghost"
-                    aria-expanded="false"
-                    aria-controls="panel-code-toggle"
-                  >HTML</peg-button>
-                  <peg-button
-                    class="copy-btn"
-                    type="button"
-                    variant="ghost"
-                    data-copy-target="code-toggle"
-                    hidden
-                  >Copy</peg-button>
-                </div>
-                <div class="stage">
-                  <peg-toggle id="preview-toggle">Email notifications</peg-toggle>
-                </div>
-                <div id="panel-code-toggle" class="code-block demo-code" hidden>
-                  <pre tabindex="0"><code id="code-toggle"></code></pre>
-                </div>
+              <div class="stage">
+                <peg-toggle id="preview-toggle">Email notifications</peg-toggle>
+              </div>
+              <div class="code-block">
+                <pre tabindex="0"><code id="code-toggle"></code></pre>
+                <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-toggle">Copy</peg-button>
               </div>
             </div>
           </article>
@@ -788,31 +652,14 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                 </div>
                 <peg-checkbox id="slider-opt-disabled">disabled</peg-checkbox>
               </div>
-              <div class="demo-pane">
-                <div class="stage-actions">
-                  <peg-button
-                    class="code-toggle-btn"
-                    type="button"
-                    variant="ghost"
-                    aria-expanded="false"
-                    aria-controls="panel-code-slider"
-                  >HTML</peg-button>
-                  <peg-button
-                    class="copy-btn"
-                    type="button"
-                    variant="ghost"
-                    data-copy-target="code-slider"
-                    hidden
-                  >Copy</peg-button>
-                </div>
-                <div class="stage">
-                  <label for="preview-slider">Volume</label>
-                  <peg-slider id="preview-slider" min="0" max="100" step="1" value="50"></peg-slider>
-                  <span id="slider-readout" class="value-readout">50</span>
-                </div>
-                <div id="panel-code-slider" class="code-block demo-code" hidden>
-                  <pre tabindex="0"><code id="code-slider"></code></pre>
-                </div>
+              <div class="stage">
+                <label for="preview-slider">Volume</label>
+                <peg-slider id="preview-slider" min="0" max="100" step="1" value="50"></peg-slider>
+                <span id="slider-readout" class="value-readout">50</span>
+              </div>
+              <div class="code-block">
+                <pre tabindex="0"><code id="code-slider"></code></pre>
+                <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-slider">Copy</peg-button>
               </div>
             </div>
           </article>
