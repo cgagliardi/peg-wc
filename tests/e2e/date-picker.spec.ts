@@ -214,4 +214,41 @@ test.describe('<peg-date-picker>', () => {
     const axeClosed = await new AxeBuilder({ page }).analyze();
     expect(axeClosed.violations).toEqual([]);
   });
+
+  test('defers visual invalid state until blur while typing or editing', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+    const bounded = page.locator('#dp-bounded');
+    const boundedInput = bounded.getByRole('combobox', { name: 'Bounded date' });
+    const isMarkedInvalid = () =>
+      bounded.evaluate((el) => ({
+        field: el.shadowRoot?.querySelector('.field')?.classList.contains('is-invalid') ?? false,
+        aria: el.shadowRoot?.querySelector('#control')?.getAttribute('aria-invalid') ?? null,
+      }));
+
+    // Typing a partial date should NOT visually invalidate while focused.
+    await boundedInput.click();
+    await boundedInput.fill('');
+    await boundedInput.pressSequentially('061');
+    await expect(boundedInput).toBeFocused();
+    expect(await isMarkedInvalid()).toEqual({ field: false, aria: null });
+
+    // Programmatic validity still reflects badInput immediately.
+    const badInput = await bounded.evaluate(
+      (el) => (el as HTMLElement & { validity: ValidityState }).validity.badInput,
+    );
+    expect(badInput).toBe(true);
+
+    // Clicking outside (blur) reveals invalid styling and aria-invalid.
+    await page.locator('h1').click();
+    await expect.poll(isMarkedInvalid).toEqual({ field: true, aria: 'true' });
+
+    // Typing again suppresses invalid styling until blur, and a valid date clears it.
+    await boundedInput.click();
+    await boundedInput.pressSequentially('5');
+    await expect.poll(isMarkedInvalid).toEqual({ field: false, aria: null });
+    await boundedInput.pressSequentially('2026');
+    await page.locator('h1').click();
+    await expect(bounded).toHaveJSProperty('value', '2026-06-15');
+    await expect.poll(isMarkedInvalid).toEqual({ field: false, aria: null });
+  });
 });

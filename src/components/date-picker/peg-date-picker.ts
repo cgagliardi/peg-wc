@@ -173,6 +173,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
   #dirty = false;
   #hasBadInput = false;
   #wasInvalid = false;
+  #suppressInvalidWhileTyping = false;
   #customValidityMessage = '';
   #isOpen = false;
   #suppressAutoOpen = false;
@@ -198,6 +199,10 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     this.#viewMonth = today.month;
     this.#focusedDay = today;
     this.addEventListener('click', this.#handleHostClick);
+    this.addEventListener('invalid', () => {
+      this.#suppressInvalidWhileTyping = false;
+      this.syncValidity();
+    });
   }
 
   /** Selected date as ISO `YYYY-MM-DD`, or `''` when unset/incomplete. */
@@ -307,6 +312,11 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     }
   }
 
+  override reportValidity(): boolean {
+    this.#suppressInvalidWhileTyping = false;
+    return super.reportValidity();
+  }
+
   override setCustomValidity(message: string): void {
     this.#customValidityMessage = message;
     this.#nativeDate?.setCustomValidity(message);
@@ -408,6 +418,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
   formResetCallback(): void {
     this.#dirty = false;
     this.#hasBadInput = false;
+    this.#suppressInvalidWhileTyping = false;
     const initial = parseIsoDate(this.getAttribute('value'));
     this.#value = initial;
     if (this.#control) {
@@ -482,7 +493,8 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
       }
     }
 
-    const showInvalid = !disabled && !isValid && this.#isTouchedOrSubmitted();
+    const showInvalid =
+      !disabled && !isValid && this.#isTouchedOrSubmitted() && !this.#suppressInvalidWhileTyping;
     this.#control.classList.toggle('is-invalid', showInvalid);
     this.#field?.classList.toggle('is-invalid', showInvalid);
     if (showInvalid) {
@@ -1258,6 +1270,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     queueMicrotask(() => {
       const active = this.#root.activeElement;
       if (this.#control !== active && !this.#popover?.contains(active)) {
+        this.#suppressInvalidWhileTyping = false;
         this.markTouched();
         this.syncValidity();
         if (!this.#isOpen) {
@@ -1275,6 +1288,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     const parsed = parseFlexibleDate(pasted, this.#meta.partOrder);
     if (parsed) {
       event.preventDefault();
+      this.#suppressInvalidWhileTyping = true;
       this.#commitDate(parsed, { close: false, restoreFocus: false, emitEvents: true });
       this.#control.setSelectionRange(this.#control.value.length, this.#control.value.length);
       if (this.#isOpen) {
@@ -1295,6 +1309,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
         event.preventDefault();
         this.#closePopover({ restoreFocus: false });
       } else {
+        this.#suppressInvalidWhileTyping = false;
         this.markTouched();
         this.syncValidity();
         this.form?.requestSubmit();
@@ -1355,6 +1370,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
           }
           this.#control.value = `${parts.join(sep)}${sep}`;
           this.#control.setSelectionRange(this.#control.value.length, this.#control.value.length);
+          this.#suppressInvalidWhileTyping = true;
           this.#syncValueFromText();
         } else if (val[start] === sep) {
           this.#control.setSelectionRange(start + 1, start + 1);
@@ -1372,6 +1388,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
         const cutStart = Math.max(0, start - 2);
         this.#control.value = val.slice(0, cutStart) + val.slice(start);
         this.#control.setSelectionRange(cutStart, cutStart);
+        this.#suppressInvalidWhileTyping = true;
         this.#syncValueFromText();
       }
     }
@@ -1381,6 +1398,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     if (this.isEffectivelyDisabled() || this.readOnly || !this.#control) {
       return;
     }
+    this.#suppressInvalidWhileTyping = true;
     const inputType = event instanceof InputEvent ? (event.inputType ?? '') : '';
     const isDelete = inputType.startsWith('delete');
     const caretAtEnd = (this.#control.selectionStart ?? 0) === this.#control.value.length;
@@ -1409,6 +1427,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     if (this.isEffectivelyDisabled() || this.readOnly) {
       return;
     }
+    this.#suppressInvalidWhileTyping = true;
     this.#commitDate(null, { close: false, restoreFocus: false, emitEvents: true });
     this.#focusInput({ suppressOpen: true });
   };
@@ -1489,6 +1508,9 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
         event.preventDefault();
         this.#focusInput({ suppressOpen: true });
       } else if (!event.shiftKey && active === items[items.length - 1]) {
+        this.#suppressInvalidWhileTyping = false;
+        this.markTouched();
+        this.syncValidity();
         this.#closePopover({ restoreFocus: false });
       }
     }
@@ -1496,6 +1518,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
 
   #handleOutsidePointerDown = (event: PointerEvent): void => {
     if (this.#isOpen && !event.composedPath().includes(this)) {
+      this.#suppressInvalidWhileTyping = false;
       this.#closePopover({ restoreFocus: false });
       this.markTouched();
       this.syncValidity();
