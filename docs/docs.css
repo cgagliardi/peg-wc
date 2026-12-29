@@ -12,6 +12,10 @@
   color-scheme: dark;
 }
 
+html.docs-loading body {
+  visibility: hidden;
+}
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, sans-serif;

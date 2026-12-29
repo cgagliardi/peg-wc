@@ -170,6 +170,31 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#nav-api')).not.toHaveAttribute('aria-current');
   });
 
+  test('blocks render until docs scripts initialize and starts home checkboxes checked without animation', async ({ page }) => {
+    await page.goto(DOCS_URL);
+
+    await expect(page.locator('script[src="/dist/index.js"]')).toHaveAttribute('blocking', 'render');
+    await expect(page.locator('script[src="/docs/docs.js"]')).toHaveAttribute('blocking', 'render');
+
+    const readyState = await page.evaluate(() => ({
+      isLoading: document.documentElement.classList.contains('docs-loading'),
+      bodyVisibility: getComputedStyle(document.body).visibility,
+      boxes: [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')].map((el) => ({
+        checkedAttr: el.hasAttribute('checked'),
+        checked: (el as HTMLElement & { checked: boolean }).checked,
+        rising: Boolean(el.shadowRoot?.querySelector('.is-rising')),
+        burst: Boolean(el.shadowRoot?.querySelector('.burst')),
+      })),
+    }));
+
+    expect(readyState.isLoading).toBe(false);
+    expect(readyState.bodyVisibility).toBe('visible');
+    expect(readyState.boxes).toHaveLength(9);
+    for (const item of readyState.boxes) {
+      expect(item).toEqual({ checkedAttr: true, checked: true, rising: false, burst: false });
+    }
+  });
+
   test('switches between Demo and API views via hash links without reloading', async ({ page }) => {
     await page.goto(`${DOCS_URL}#demo`);
 

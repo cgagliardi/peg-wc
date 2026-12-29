@@ -1222,3 +1222,6 @@ if (logoShuffleBtn && logoPegsGroup) {
     }, 135);
   });
 }
+
+// Reveal the page once initial JS setup is complete (fallback for browsers without blocking="render").
+document.documentElement.classList.remove('docs-loading');
