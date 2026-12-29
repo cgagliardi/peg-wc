@@ -11,7 +11,7 @@ import './components/radio/peg-radio.ts';
 import './components/slider/peg-slider.ts';
 
 export const PEG_WC_VERSION = '0.1.0';
-export { PegButton } from './components/button/peg-button.ts';
+export { PegButton, PegToggleButton } from './components/button/peg-button.ts';
 export { PegInput, PegTextarea } from './components/input/peg-input.ts';
 export { PegSelect } from './components/select/peg-select.ts';
 export { PegCheckbox } from './components/checkbox/peg-checkbox.ts';
@@ -22,4 +22,10 @@ export { PegElement } from './base/peg-element.ts';
 export { PegFormElement } from './base/peg-form-element.ts';
 export { PegTextFieldElement } from './base/peg-text-field.ts';
 export { PegCheckableElement } from './base/peg-checkable-element.ts';
-export type { ButtonType, ButtonVariant, InputType, TextareaWrap } from './base/validators.ts';
+export type {
+  ButtonType,
+  ButtonVariant,
+  InputType,
+  TextareaWrap,
+  ToggleButtonVariant,
+} from './base/validators.ts';

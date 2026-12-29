@@ -78,7 +78,7 @@ test.describe('<peg-button>', () => {
 
   test('respects disabled and <fieldset disabled> without permanently setting host disabled', async ({ page }) => {
     await page.goto(FIXTURE_URL);
-    await expect(page.getByRole('button', { name: 'Disabled' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Disabled', exact: true })).toBeDisabled();
 
     const fsBtn = page.getByRole('button', { name: 'In Fieldset' });
     await expect(fsBtn).toBeDisabled();
@@ -342,7 +342,7 @@ test.describe('<peg-button>', () => {
       .toBe(false);
 
     // Disabled button ignores pointer press effect.
-    const disabledBox = await page.getByRole('button', { name: 'Disabled' }).boundingBox();
+    const disabledBox = await page.getByRole('button', { name: 'Disabled', exact: true }).boundingBox();
     expect(disabledBox).not.toBeNull();
     await page.mouse.move(disabledBox!.x + disabledBox!.width / 2, disabledBox!.y + disabledBox!.height / 2);
     await page.mouse.down();
@@ -627,6 +627,101 @@ test.describe('<peg-button>', () => {
       return dot ? getComputedStyle(dot).animationDuration : null;
     });
     expect(attrAnimDuration).toBe('0s');
+  });
+
+  test('supports peg-toggle-button variants, aria-pressed, keyboard, dual icons, disabled, DSD, and form reset', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    // Outline (default) and ghost toggle aria-pressed, emit input/change, and keep stable labels.
+    const outline = page.locator('#tb-outline');
+    const outlineBtn = outline.getByRole('button', { name: 'Outline Toggle' });
+    await expect(outlineBtn).toHaveAttribute('aria-pressed', 'false');
+    await expect(outlineBtn).toHaveAttribute('type', 'button');
+
+    const eventLog = await page.evaluate(() => {
+      const events: string[] = [];
+      const el = document.getElementById('tb-outline')!;
+      el.addEventListener('input', () => events.push('input'));
+      el.addEventListener('change', () => events.push('change'));
+      (window as unknown as { __tbEvents: string[] }).__tbEvents = events;
+      return events;
+    });
+    expect(eventLog).toEqual([]);
+
+    await outlineBtn.click();
+    await expect(outlineBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(await outline.evaluate((el) => (el as HTMLElement & { pressed: boolean }).pressed)).toBe(true);
+    expect(await page.evaluate(() => (window as unknown as { __tbEvents: string[] }).__tbEvents)).toEqual([
+      'input',
+      'change',
+    ]);
+
+    // Keyboard Space/Enter toggle without submitting forms.
+    await outlineBtn.focus();
+    await page.keyboard.press('Space');
+    await expect(outlineBtn).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Enter');
+    await expect(outlineBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Dual-icon icon-only button is circular and exposes has-pressed-icon + icon-only.
+    const dual = page.locator('#tb-dual');
+    const dualBtn = dual.getByRole('button', { name: 'Dark mode' });
+    const dualBox = await dualBtn.boundingBox();
+    expect(dualBox).not.toBeNull();
+    expect(Math.abs(dualBox!.width - dualBox!.height)).toBeLessThanOrEqual(1);
+    const dualClasses = await dual.evaluate((el) => {
+      const ctrl = el.shadowRoot?.querySelector('.control');
+      return {
+        iconOnly: ctrl?.classList.contains('icon-only') ?? false,
+        hasPressedIcon: ctrl?.classList.contains('has-pressed-icon') ?? false,
+      };
+    });
+    expect(dualClasses).toEqual({ iconOnly: true, hasPressedIcon: true });
+
+    // Disabled and fieldset-disabled toggle buttons block clicks and stay false.
+    await expect(page.locator('#tb-disabled').getByRole('button')).toBeDisabled();
+    await expect(page.locator('#tb-fieldset').getByRole('button')).toBeDisabled();
+
+    // Form participation & reset restore defaultPressed.
+    const readForm = () =>
+      page.evaluate(() => {
+        const form = document.getElementById('tb-form') as HTMLFormElement;
+        return Object.fromEntries(new FormData(form).entries());
+      });
+    expect(await readForm()).toEqual({ italic: 'yes' });
+
+    await page.locator('#tb-form-default').getByRole('button', { name: 'Bold' }).click();
+    await page.locator('#tb-form-pressed').getByRole('button', { name: 'Italic' }).click();
+    expect(await readForm()).toEqual({ bold: 'yes' });
+
+    await page.locator('#tb-form-reset').click();
+    expect(await readForm()).toEqual({ italic: 'yes' });
+    await expect(page.locator('#tb-form-default').getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#tb-form-pressed').getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+
+    // DSD upgrade reuses existing [part="control"] cleanly without duplicating controls.
+    const dsdInfo = await page.evaluate(() => {
+      const root = document.getElementById('tb-dsd')?.shadowRoot;
+      return {
+        controlCount: root?.querySelectorAll('[part="control"]').length ?? 0,
+        hasSurface: Boolean(root?.querySelector('.surface')),
+        hasContent: Boolean(root?.querySelector('.content')),
+      };
+    });
+    expect(dsdInfo).toEqual({ controlCount: 1, hasSurface: true, hasContent: true });
+    await page.locator('#tb-dsd').getByRole('button', { name: 'DSD Toggle' }).click();
+    await expect(page.locator('#tb-dsd').getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+
+    // Invalid variant throws during connectedCallback (reported as pageerror).
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await page.evaluate(() => {
+      const el = document.createElement('peg-toggle-button');
+      el.setAttribute('variant', 'primary');
+      document.getElementById('dynamic-mount')!.append(el);
+    });
+    await expect.poll(() => errors.length).toBe(1);
+    expect(errors[0]).toMatch(/invalid "variant" value "primary"/);
   });
 
   test('has no axe accessibility violations in light and dark modes', async ({ page }) => {

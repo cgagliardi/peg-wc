@@ -1,0 +1,135 @@
+/* Default variant: outline */
+:host(:not([variant='ghost'])) .control {
+  color: var(--peg-color-text);
+}
+
+:host(:not([variant='ghost'])) .surface {
+  background-color: transparent;
+  border-color: var(--peg-color-border);
+}
+
+:host(:not([variant='ghost'])) .control:hover:not(:disabled) .surface {
+  background-color: var(--peg-color-surface);
+  border-color: color-mix(in srgb, var(--peg-color-border) 72%, var(--peg-color-text));
+}
+
+:host(:not([variant='ghost'])) .control[aria-pressed='true'] {
+  color: var(--peg-color-accent-contrast);
+}
+
+:host(:not([variant='ghost'])) .control[aria-pressed='true'] .surface {
+  background-color: var(--peg-color-accent);
+  border-color: color-mix(in srgb, var(--peg-color-accent) 82%, var(--peg-color-text));
+  box-shadow: inset 0 1.5px 3px rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 1.5px 3px light-dark(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.38));
+}
+
+:host(:not([variant='ghost'])) .control[aria-pressed='true']:hover:not(:disabled) .surface {
+  background-color: color-mix(in srgb, var(--peg-color-accent) 88%, var(--peg-color-text));
+}
+
+/* Variant: ghost */
+:host([variant='ghost']) .control {
+  color: var(--peg-color-text-muted);
+}
+
+:host([variant='ghost']) .control:hover:not(:disabled) {
+  color: var(--peg-color-text);
+}
+
+:host([variant='ghost']) .control:hover:not(:disabled) .surface {
+  background-color: color-mix(in srgb, var(--peg-color-text) 7%, transparent);
+}
+
+:host([variant='ghost']) .control[aria-pressed='true'] {
+  color: var(--peg-color-accent-text);
+}
+
+:host([variant='ghost']) .control[aria-pressed='true'] .surface {
+  background-color: color-mix(in srgb, var(--peg-color-accent-text) 16%, transparent);
+  border-color: color-mix(in srgb, var(--peg-color-accent-text) 28%, transparent);
+  box-shadow: inset 0 1.5px 2.5px rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 1.5px 2.5px light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.42));
+}
+
+:host([variant='ghost']) .control[aria-pressed='true']:hover:not(:disabled) .surface {
+  background-color: color-mix(in srgb, var(--peg-color-accent-text) 22%, transparent);
+}
+
+/* Icon wrapper and Dual-Icon Vertical Elevator Swap */
+.icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.icon-wrap[hidden],
+.icon-on[hidden] {
+  display: none;
+}
+
+.icon-off,
+.icon-on {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.control.has-pressed-icon .icon-wrap {
+  position: relative;
+  width: 1.125em;
+  height: 1.125em;
+}
+
+.control.has-pressed-icon .icon-off,
+.control.has-pressed-icon .icon-on {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity calc(var(--peg-transition-duration) * 1.5) ease,
+    translate calc(var(--peg-transition-duration) * 1.5) ease;
+}
+
+.control.has-pressed-icon .icon-off {
+  opacity: 1;
+  translate: none;
+  transition:
+    opacity calc(var(--peg-transition-duration) * 1.85) ease calc(var(--peg-transition-duration) * 0.18),
+    translate calc(var(--peg-transition-duration) * 1.85) cubic-bezier(0.34, 1.45, 0.64, 1) calc(var(--peg-transition-duration) * 0.18);
+}
+
+.control.has-pressed-icon .icon-on {
+  opacity: 0;
+  translate: 0 -0.45em;
+}
+
+.control.has-pressed-icon[aria-pressed='true'] .icon-off {
+  opacity: 0;
+  translate: 0 0.45em;
+  transition:
+    opacity calc(var(--peg-transition-duration) * 1.35) ease,
+    translate calc(var(--peg-transition-duration) * 1.35) ease;
+}
+
+.control.has-pressed-icon[aria-pressed='true'] .icon-on {
+  opacity: 1;
+  translate: none;
+  transition:
+    opacity calc(var(--peg-transition-duration) * 2) ease calc(var(--peg-transition-duration) * 0.18),
+    translate calc(var(--peg-transition-duration) * 2) cubic-bezier(0.34, 1.45, 0.64, 1) calc(var(--peg-transition-duration) * 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control.has-pressed-icon .icon-off,
+  .control.has-pressed-icon .icon-on {
+    translate: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .control[aria-pressed='true'] .surface {
+    border-color: Highlight;
+    border-width: 2px;
+  }
+}

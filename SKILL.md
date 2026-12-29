@@ -2,8 +2,8 @@
 name: peg-wc
 description: >-
   Build accessible forms and UI with peg-wc, a zero-dependency Web Components library
-  (<peg-button>, <peg-input>, <peg-textarea>, <peg-select>, <peg-checkbox>, <peg-radio>,
-  <peg-toggle>, <peg-slider>). Use when adding, configuring, validating, or theming
+  (<peg-button>, <peg-toggle-button>, <peg-input>, <peg-textarea>, <peg-select>, <peg-checkbox>,
+  <peg-radio>, <peg-toggle>, <peg-slider>). Use when adding, configuring, validating, or theming
   <peg-*> elements, importing peg-wc entrypoints or Radix Colors theme presets, or
   customizing --peg-* CSS tokens.
 ---
@@ -17,12 +17,12 @@ description: >-
 Follow these invariants whenever writing `peg-wc` code:
 
 1. **Always load `peg-wc/theme.css`.** Component stylesheets reference `--peg-*` tokens directly with no hardcoded `var()` fallbacks. Load any optional Radix preset (`peg-wc/themes/<name>.css`) *after* `peg-wc/theme.css`.
-2. **Import `<peg-textarea>` from `peg-wc/input`.** There is no `peg-wc/textarea` export; `import 'peg-wc/input'` registers both `<peg-input>` and `<peg-textarea>`.
+2. **Import `<peg-toggle-button>` from `peg-wc/button` and `<peg-textarea>` from `peg-wc/input`.** `import 'peg-wc/button'` registers both `<peg-button>` and `<peg-toggle-button>`; `import 'peg-wc/input'` registers both `<peg-input>` and `<peg-textarea>`.
 3. **Never pass unsupported attributes — invalid combinations throw `Error`.** Validation runs synchronously in `connectedCallback()` and inside a `queueMicrotask()` in `attributeChangedCallback()`.
 4. **Label every control properly.**
    - `<peg-input>`, `<peg-textarea>`, `<peg-select>`, `<peg-slider>`: use an external `<label for="id">` or `aria-label`.
    - `<peg-checkbox>`, `<peg-radio>`, `<peg-toggle>`: use inline default-slot text (`<peg-checkbox>Accept</peg-checkbox>`), an external `<label for="id">`, or `aria-label`.
-   - Icon-only `<peg-button>` and clickable buttons in `<peg-input>` slots: always provide `aria-label`.
+   - Icon-only `<peg-button>`, icon-only `<peg-toggle-button>`, and clickable buttons in `<peg-input>` slots: always provide `aria-label` (keep toggle-button labels stable rather than swapping text on press).
 5. **Override global `--peg-*` tokens, not invented per-component variables.** Hover/active tints derive automatically via `color-mix()`. The only component-specific token is `--peg-textarea-resize`.
 
 ---
@@ -33,9 +33,9 @@ Follow these invariants whenever writing `peg-wc` code:
 
 | Import Path | Registers / Exports |
 | :--- | :--- |
-| `peg-wc` | Registers all 8 elements; exports all classes, base classes, `PEG_WC_VERSION`, and TS types (`ButtonType`, `ButtonVariant`, `InputType`, `TextareaWrap`) |
+| `peg-wc` | Registers all 9 elements; exports all classes, base classes, `PEG_WC_VERSION`, and TS types (`ButtonType`, `ButtonVariant`, `ToggleButtonVariant`, `InputType`, `TextareaWrap`) |
 | `peg-wc/peg-wc.js` | Single-file standalone ESM bundle (ideal for `<script type="module">` / CDN) |
-| `peg-wc/button` | `<peg-button>` · `PegButton` |
+| `peg-wc/button` | `<peg-button>` (`PegButton`) **and** `<peg-toggle-button>` (`PegToggleButton`) |
 | `peg-wc/input` | `<peg-input>` (`PegInput`) **and** `<peg-textarea>` (`PegTextarea`) |
 | `peg-wc/select` | `<peg-select>` · `PegSelect` |
 | `peg-wc/checkbox` | `<peg-checkbox>` · `PegCheckbox` |
@@ -108,6 +108,25 @@ if (saveBtn) {
 - **Accessibility & Usage:**
   - Pair `loading` with `disabled` when preventing duplicate clicks/submissions. Because `peg-wc` avoids hardcoded English strings, pair with an external `aria-live="polite"` status region (or localized `aria-label`) if screen-reader progress announcements are needed.
   - Icon-only buttons (`<peg-button aria-label="Settings"><svg slot="icon" aria-hidden="true">...</svg></peg-button>`) must have `aria-label`.
+
+### `<peg-toggle-button>` (`PegToggleButton`)
+
+- **Import:** `peg-wc/button` (registered alongside `<peg-button>`)
+- **Parts:** `control`
+- **Slots:** default (label), `icon` (unpressed / shared HTML/SVG icon), `icon-pressed` (optional pressed-state icon with vertical elevator swap; auto-circular when default slot is empty)
+- **Custom States (`:state()`):** `pressed`, `icon-only`
+- **Events:** `input` (bubbles, composed), `change` (bubbles)
+- **Attributes / Properties:**
+  - `variant`: `'outline' | 'ghost'` (default `'outline'`; neutral OFF → accent ON with Seated Peg Latch inner shadow)
+  - `pressed`: `boolean` (live pressed state reflected to `aria-pressed="true" | "false"`)
+  - `defaultPressed`: `boolean` (reflects the `pressed` attribute; restored on `<form>` reset)
+  - `disabled`: `boolean` (also respects `<fieldset disabled>`)
+  - `name`, `value`: `string | null` / `string` (default `'on'`; submits `value` in `FormData` when pressed and `name` is set)
+  - `form` (readonly): associated `HTMLFormElement | null`
+- **Throws on:** invalid `variant`.
+- **Accessibility & Usage:**
+  - Renders `<button type="button">` with `aria-pressed`, so clicking or pressing `Enter`/`Space` never submits an enclosing form.
+  - Keep a stable accessible label (e.g. `aria-label="Dark mode"`) instead of rewriting label text on press so screen readers announce the state change cleanly.
 
 ### `<peg-input>` (`PegInput`)
 

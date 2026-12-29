@@ -10,6 +10,12 @@ export const BUTTON_VARIANTS = ['primary', 'secondary', 'outline', 'ghost'] as c
 /** Union of valid `<peg-button>` `variant` values. */
 export type ButtonVariant = (typeof BUTTON_VARIANTS)[number];
 
+/** Valid values for `<peg-toggle-button>`'s `variant` attribute. */
+export const TOGGLE_BUTTON_VARIANTS = ['outline', 'ghost'] as const;
+
+/** Union of valid `<peg-toggle-button>` `variant` values. */
+export type ToggleButtonVariant = (typeof TOGGLE_BUTTON_VARIANTS)[number];
+
 /** Valid values for `<peg-input>`'s `type` attribute (text/value entry only). */
 export const INPUT_TYPES = [
   'text',
@@ -45,6 +51,12 @@ export interface ButtonAttributeSnapshot {
   readonly variant: string | null;
   /** Whether the `disabled` attribute is present. */
   readonly disabled: boolean;
+}
+
+/** Raw attribute snapshot used to validate `<peg-toggle-button>`. */
+export interface ToggleButtonAttributeSnapshot {
+  /** Raw `variant` attribute (`null` when absent). */
+  readonly variant: string | null;
 }
 
 /** Raw attribute snapshot used to validate `<peg-input>`. */
@@ -171,6 +183,13 @@ export function validateButtonAttributes(attrs: ButtonAttributeSnapshot): string
   }
 
   return null;
+}
+
+/**
+ * Validates attribute combinations on `<peg-toggle-button>`.
+ */
+export function validateToggleButtonAttributes(attrs: ToggleButtonAttributeSnapshot): string | null {
+  return validateEnum('peg-toggle-button', 'variant', attrs.variant, TOGGLE_BUTTON_VARIANTS);
 }
 
 /**

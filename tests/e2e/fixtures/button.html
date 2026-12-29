@@ -93,6 +93,38 @@
         </peg-button>
       </section>
 
+      <section>
+        <peg-toggle-button id="tb-outline">Outline Toggle</peg-toggle-button>
+        <peg-toggle-button id="tb-ghost" variant="ghost">Ghost Toggle</peg-toggle-button>
+        <peg-toggle-button id="tb-pressed" pressed>Pressed Toggle</peg-toggle-button>
+        <peg-toggle-button id="tb-dual" variant="ghost" aria-label="Dark mode">
+          <svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <use href="/docs/moon.svg#moon"></use>
+          </svg>
+          <svg slot="icon-pressed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" fill="currentColor"></circle>
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path>
+          </svg>
+        </peg-toggle-button>
+        <peg-toggle-button id="tb-disabled" disabled>Disabled Toggle</peg-toggle-button>
+        <fieldset id="tb-fs" disabled>
+          <legend>Disabled toggle group</legend>
+          <peg-toggle-button id="tb-fieldset">Fieldset Toggle</peg-toggle-button>
+        </fieldset>
+        <peg-toggle-button id="tb-dsd">
+          <template shadowrootmode="open">
+            <button class="control" part="control" type="button"><slot></slot></button>
+          </template>
+          DSD Toggle
+        </peg-toggle-button>
+      </section>
+
+      <form id="tb-form">
+        <peg-toggle-button id="tb-form-default" name="bold" value="yes">Bold</peg-toggle-button>
+        <peg-toggle-button id="tb-form-pressed" name="italic" value="yes" pressed>Italic</peg-toggle-button>
+        <button id="tb-form-reset" type="reset">Reset Toggles</button>
+      </form>
+
       <section id="dynamic-mount"></section>
     </main>
   </body>

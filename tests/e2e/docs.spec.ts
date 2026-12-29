@@ -23,7 +23,10 @@ test.describe('Docs & Interactive Playground', () => {
 
     // Defaults to light mode with moon theme toggle; Reduced motion removed; RTL hidden off Demo.
     await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
-    await expect(page.locator('#global-theme').getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+    await expect(page.locator('#global-theme').getByRole('button', { name: 'Dark mode' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
     await expect(page.locator('#global-reduced-motion')).toHaveCount(0);
     await expect(page.locator('#global-rtl')).toBeHidden();
 
@@ -138,6 +141,7 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#view-home')).toBeHidden();
     for (const id of [
       'demo-button',
+      'demo-toggle-button',
       'demo-input',
       'demo-textarea',
       'demo-select',
@@ -168,14 +172,15 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
     const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-    await themeBtn.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await themeBtn.getByRole('button', { name: 'Dark mode' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'dark');
-    await expect(themeBtn.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
+    await expect(themeBtn.getByRole('button', { name: 'Dark mode' })).toHaveAttribute('aria-pressed', 'true');
     const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(darkBg).not.toBe(lightBg);
 
-    await themeBtn.getByRole('button', { name: 'Switch to light mode' }).click();
+    await themeBtn.getByRole('button', { name: 'Dark mode' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
+    await expect(themeBtn.getByRole('button', { name: 'Dark mode' })).toHaveAttribute('aria-pressed', 'false');
     const defaultAccent = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--peg-color-accent').trim(),
     );
@@ -399,7 +404,7 @@ test.describe('Docs & Interactive Playground', () => {
     const inputCard = page.locator('#demo-input');
     await chooseSelectOption(inputCard.locator('#input-opt-icon'), 'end (clickable)');
     await expect(page.locator('#code-input')).toContainText('slot="end"');
-    await expect(page.locator('#code-input')).toContainText('src="/docs/search.svg"');
+    await expect(page.locator('#code-input')).toContainText('src="./search.svg"');
     const searchBtn = inputCard.getByRole('button', { name: 'Search' });
     const searchImgBox = await searchBtn.locator('img').boundingBox();
     expect(searchImgBox).not.toBeNull();
@@ -411,10 +416,20 @@ test.describe('Docs & Interactive Playground', () => {
     await page.locator('#nav-api').click();
     await expect(page.locator('#api-button')).toContainText('loading');
     await expect(page.locator('#api-button').getByRole('heading', { name: 'Accessibility' })).toBeVisible();
+    await expect(page.locator('#api-toggle-button')).toContainText('aria-pressed');
     await expect(page.locator('#api-input')).toContainText('slot="start"');
     await expect(page.locator('#api-input')).toContainText('slot="end"');
 
     await page.locator('#nav-demo').click();
+    const tbCard = page.locator('#demo-toggle-button');
+    await tbCard.getByRole('button', { name: 'Outline' }).click();
+    await expect(tbCard.getByRole('button', { name: 'Outline' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(tbCard.getByRole('button', { name: 'Ghost' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(tbCard.getByRole('checkbox', { name: 'pressed' })).toBeChecked();
+    await expect(page.locator('#code-toggle-button')).toContainText('pressed');
+    await chooseSelectOption(tbCard.locator('#tb-opt-icon'), 'icon-only');
+    await expect(page.locator('#code-toggle-button')).toContainText('aria-label="Dark mode"');
+    await expect(page.locator('#code-toggle-button')).toContainText('slot="icon-pressed"');
     const selectCard = page.locator('#demo-select');
     await selectCard.getByRole('checkbox', { name: 'icons' }).click();
     await expect(page.locator('#code-select')).toContainText('slot="icon"');
@@ -683,7 +698,7 @@ test.describe('Docs & Interactive Playground', () => {
     const demoNav = page.locator('#demo-side-nav');
     await expect(demoNav).toBeVisible();
     await expect(page.locator('#api-side-nav')).toBeHidden();
-    await expect(demoNav.locator('a')).toHaveCount(9);
+    await expect(demoNav.locator('a')).toHaveCount(10);
 
     const demoIndicator = demoNav.locator('.side-nav-indicator');
     await expect(demoNav.locator('a[href="#demo-button"]')).toHaveAttribute('aria-current', 'true');
@@ -783,7 +798,7 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(apiNav).toBeVisible();
     await expect(page.locator('#demo-side-nav')).toBeHidden();
     await expect(page.locator('.api-jump')).toHaveCount(0);
-    await expect(apiNav.locator('a')).toHaveCount(11);
+    await expect(apiNav.locator('a')).toHaveCount(12);
     await expect(apiNav.locator('a[href="#api-button"]')).toHaveAttribute('aria-current', 'true');
     await expect
       .poll(async () =>
@@ -839,13 +854,14 @@ test.describe('Docs & Interactive Playground', () => {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 
-  test('has no axe accessibility violations on Home, Demo, and API views in light, dark, and RTL modes', async ({ page }) => {
-    await page.goto(DOCS_URL);
-    const themeBtn = page.locator('#global-theme');
-    const htmlTab = page.getByRole('tab', { name: 'Plain HTML' });
-    const npmTab = page.getByRole('tab', { name: 'npm + SCSS + TypeScript' });
+  for (const mode of ['light', 'dark'] as const) {
+    test(`has no axe accessibility violations on Home, Demo, and API views in ${mode} mode`, async ({ page }) => {
+      test.setTimeout(45_000);
+      await page.goto(DOCS_URL);
+      const themeBtn = page.locator('#global-theme');
+      const htmlTab = page.getByRole('tab', { name: 'Plain HTML' });
+      const npmTab = page.getByRole('tab', { name: 'npm + SCSS + TypeScript' });
 
-    for (const mode of ['light', 'dark'] as const) {
       const currentMode = await page.locator('html').getAttribute('data-peg-theme');
       if (currentMode !== mode) {
         await themeBtn.getByRole('button').click();
@@ -899,9 +915,15 @@ test.describe('Docs & Interactive Playground', () => {
       await page.locator('#nav-api').click();
       const apiResults = await new AxeBuilder({ page }).analyze();
       expect(apiResults.violations, `axe violations on API (${mode})`).toEqual([]);
-    }
+    });
+  }
 
-    await themeBtn.getByRole('button').click();
+  test('has no axe accessibility violations on Home, Demo, and API views in RTL mode', async ({ page }) => {
+    test.setTimeout(45_000);
+    await page.goto(DOCS_URL);
+    const htmlTab = page.getByRole('tab', { name: 'Plain HTML' });
+    const npmTab = page.getByRole('tab', { name: 'npm + SCSS + TypeScript' });
+
     await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
 
     await page.locator('#nav-home').click();

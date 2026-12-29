@@ -103,17 +103,19 @@
             </peg-select>
           </div>
 
-          <peg-button
+          <peg-toggle-button
             id="global-theme"
-            type="button"
             variant="ghost"
-            aria-label="Switch to dark mode"
-            title="Switch to dark mode"
+            aria-label="Dark mode"
+            title="Dark mode"
           >
             <svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <use href="/docs/moon.svg#moon"></use>
+              <use href="./moon.svg#moon"></use>
             </svg>
-          </peg-button>
+            <svg slot="icon-pressed" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="./sun.svg#sun"></use>
+            </svg>
+          </peg-toggle-button>
         </div>
       </div>
     </header>
@@ -148,7 +150,7 @@
                 <peg-checkbox id="feat-3" checked sparks></peg-checkbox>
                 <div class="feature-copy">
                   <label class="feature-title" for="feat-3">Small payload</label>
-                  <p class="feature-desc">~21 kB gzip for all 8 components (~0.8 kB gzip base theme).</p>
+                  <p class="feature-desc">~21 kB gzip for all 9 components (~0.8 kB gzip base theme).</p>
                 </div>
               </div>
               <div class="feature-item">
@@ -288,6 +290,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <div id="demo-nav-components" class="side-nav-heading">Components</div>
               <ul aria-labelledby="demo-nav-components">
                 <li><a href="#demo-button"><code>&lt;peg-button&gt;</code></a></li>
+                <li><a href="#demo-toggle-button"><code>&lt;peg-toggle-button&gt;</code></a></li>
                 <li><a href="#demo-input"><code>&lt;peg-input&gt;</code></a></li>
                 <li><a href="#demo-textarea"><code>&lt;peg-textarea&gt;</code></a></li>
                 <li><a href="#demo-select"><code>&lt;peg-select&gt;</code></a></li>
@@ -309,7 +312,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
         <div class="hero">
           <h1>Component Demos</h1>
           <p>
-            Interactive playground for all 8 <code>peg-wc</code> primitives. Adjust global Color,
+            Interactive playground for all 9 <code>peg-wc</code> primitives. Adjust global Color,
             Theme, and RTL controls in the bar above.
           </p>
         </div>
@@ -364,6 +367,57 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                 </div>
                 <div id="panel-code-button" class="code-block demo-code" hidden>
                   <pre tabindex="0"><code id="code-button"></code></pre>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- peg-toggle-button -->
+          <article id="demo-toggle-button" class="demo-section" tabindex="-1">
+            <div class="demo-header">
+              <div>
+                <h2>&lt;peg-toggle-button&gt;</h2>
+                <p>Form-associated toggle button (<code>aria-pressed</code>) with Seated Peg Latch shadows and optional dual-icon swap.</p>
+              </div>
+              <a class="api-link" href="#api-toggle-button">Full API →</a>
+            </div>
+            <div class="demo-layout">
+              <div class="demo-controls">
+                <div class="control-field">
+                  <label for="tb-opt-icon">icon</label>
+                  <peg-select id="tb-opt-icon" value="dual">
+                    <option value="none">none</option>
+                    <option value="single">single</option>
+                    <option value="dual" selected>dual (swap)</option>
+                    <option value="only">icon-only</option>
+                  </peg-select>
+                </div>
+                <peg-checkbox id="tb-opt-pressed">pressed</peg-checkbox>
+                <peg-checkbox id="tb-opt-disabled">disabled</peg-checkbox>
+              </div>
+              <div class="demo-pane">
+                <div class="stage-actions">
+                  <peg-button
+                    class="code-toggle-btn"
+                    type="button"
+                    variant="ghost"
+                    aria-expanded="false"
+                    aria-controls="panel-code-toggle-button"
+                  >HTML</peg-button>
+                  <peg-button
+                    class="copy-btn"
+                    type="button"
+                    variant="ghost"
+                    data-copy-target="code-toggle-button"
+                    hidden
+                  >Copy</peg-button>
+                </div>
+                <div class="stage stage-stack">
+                  <peg-toggle-button data-preview-toggle-button data-label="Outline">Outline</peg-toggle-button>
+                  <peg-toggle-button variant="ghost" data-preview-toggle-button data-label="Ghost">Ghost</peg-toggle-button>
+                </div>
+                <div id="panel-code-toggle-button" class="code-block demo-code" hidden>
+                  <pre tabindex="0"><code id="code-toggle-button"></code></pre>
                 </div>
               </div>
             </div>
@@ -799,6 +853,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <div id="api-nav-components" class="side-nav-heading">Components</div>
               <ul aria-labelledby="api-nav-components">
                 <li><a href="#api-button"><code>&lt;peg-button&gt;</code></a></li>
+                <li><a href="#api-toggle-button"><code>&lt;peg-toggle-button&gt;</code></a></li>
                 <li><a href="#api-input"><code>&lt;peg-input&gt;</code></a></li>
                 <li><a href="#api-textarea"><code>&lt;peg-textarea&gt;</code></a></li>
                 <li><a href="#api-select"><code>&lt;peg-select&gt;</code></a></li>
@@ -829,7 +884,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
             <h2><code>&lt;peg-button&gt;</code> · <code>PegButton</code></h2>
             <a class="api-link" href="#demo-button">← Demo</a>
           </div>
-          <p class="muted">Import: <code>import 'peg-wc/button';</code> · Part: <code>control</code> · Slots: default (label), <code>icon</code> (leading HTML/SVG icon; auto-circular when default slot is empty).</p>
+          <p class="muted">Import: <code>import 'peg-wc/button';</code> (also registers <code>&lt;peg-toggle-button&gt;</code>) · Part: <code>control</code> · Slots: default (label), <code>icon</code> (leading HTML/SVG icon; auto-circular when default slot is empty).</p>
           <div class="table-wrap" tabindex="0">
             <table>
               <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
@@ -848,6 +903,31 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
           <p class="muted">Throws on invalid <code>type</code>, invalid <code>variant</code>, <code>href</code> + <code>type="submit" | "reset"</code>, or <code>href</code> + <code>disabled</code>.</p>
           <h3>Accessibility</h3>
           <p class="muted">Setting <code>loading</code> applies <code>aria-busy="true"</code> on the inner control and keeps slotted text in the accessibility tree rather than injecting English text like <code>"Loading"</code>, preserving internationalization. Pair <code>loading</code> with <code>disabled</code> when clicks or duplicate form submissions should be prevented while work is in progress. When screen-reader announcements are needed, update an external <code>aria-live="polite"</code> status region (or a localized <code>aria-label</code>) in your app's language.</p>
+        </article>
+
+        <article id="api-toggle-button" class="api-section" tabindex="-1">
+          <div class="api-section-header">
+            <h2><code>&lt;peg-toggle-button&gt;</code> · <code>PegToggleButton</code></h2>
+            <a class="api-link" href="#demo-toggle-button">← Demo</a>
+          </div>
+          <p class="muted">Import: <code>import 'peg-wc/button';</code> · Part: <code>control</code> · Slots: default (label), <code>icon</code> (unpressed / shared icon), <code>icon-pressed</code> (optional pressed-state icon with vertical elevator swap; auto-circular when default slot is empty) · Events: <code>input</code>, <code>change</code>.</p>
+          <div class="table-wrap" tabindex="0">
+            <table>
+              <thead><tr><th>Attribute / Property</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>variant</code></td><td><code>'outline' | 'ghost'</code></td><td><code>'outline'</code></td><td>Neutral OFF → accent ON with Seated Peg Latch inner shadow.</td></tr>
+                <tr><td><code>pressed</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Live pressed state (<code>aria-pressed</code>); setting the attribute sets <code>defaultPressed</code>.</td></tr>
+                <tr><td><code>defaultPressed</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Reflects the <code>pressed</code> attribute; restored on <code>&lt;form&gt;</code> reset.</td></tr>
+                <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Also respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>name</code> / <code>value</code></td><td><code>string</code></td><td><code>''</code> / <code>'on'</code></td><td>Submits <code>value</code> in <code>FormData</code> when pressed and <code>name</code> is set.</td></tr>
+                <tr><td><code>form</code></td><td><code>HTMLFormElement | null</code></td><td><code>null</code></td><td>Readonly associated ancestor <code>&lt;form&gt;</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Validation Rules</h3>
+          <p class="muted">Throws on invalid <code>variant</code>.</p>
+          <h3>Accessibility</h3>
+          <p class="muted">Renders a native <code>&lt;button type="button"&gt;</code> with <code>aria-pressed="true" | "false"</code>, toggling via click, <code>Enter</code>, or <code>Space</code> without submitting an enclosing form. Keep a stable accessible label (e.g. <code>aria-label="Dark mode"</code>) rather than swapping label text on press so screen readers announce the state change cleanly. Exposes <code>:state(pressed)</code> and <code>:state(icon-only)</code> via <code>ElementInternals.states</code>.</p>
         </article>
 
         <article id="api-input" class="api-section" tabindex="-1">
