@@ -71,6 +71,33 @@ globalTheme.addEventListener('click', () => {
   applyThemeMode(currentThemeMode === 'dark' ? 'light' : 'dark');
 });
 
+let htmlScriptFormat = 'iife';
+let htmlBundleScope = 'all';
+
+const COMPONENT_IMPORT_ENTRIES = [
+  ['button', 'button', ''],
+  ['input', 'input', ''],
+  ['textarea', 'input', '<!-- Bundled with <peg-input> -->\n'],
+  ['select', 'select', ''],
+  ['checkbox', 'checkbox', ''],
+  ['radio', 'radio', ''],
+  ['toggle', 'toggle', ''],
+  ['slider', 'slider', ''],
+];
+
+function formatScriptTag(file, format) {
+  return format === 'module'
+    ? `<script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/${file}.js"></script>`
+    : `<script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/${file}.iife.js"></script>`;
+}
+
+function formatBundleScripts(format, scope) {
+  if (scope === 'individual') {
+    return `<!-- Load only the primitives you use (<peg-textarea> is in input): -->\n${formatScriptTag('button', format)}\n${formatScriptTag('input', format)}`;
+  }
+  return formatScriptTag('peg-wc', format);
+}
+
 function syncThemeInstallSnippets(preset = 'green') {
   const isDefault = preset === 'green';
   const htmlPresetLines = isDefault
@@ -79,10 +106,15 @@ function syncThemeInstallSnippets(preset = 'green') {
   const scssPresetLines = isDefault
     ? `// Optional color preset (green is the default; change Color above to preview):\n@use 'peg-wc/themes/green.css';`
     : `// Selected color preset: ${preset}\n@use 'peg-wc/themes/${preset}.css';`;
+  const scriptLines = formatBundleScripts(htmlScriptFormat, htmlBundleScope);
+  const scriptHeading =
+    htmlScriptFormat === 'module'
+      ? '<!-- 2. Non-blocking ES module (faster first paint) -->'
+      : '<!-- 2. Blocking script in <head> (zero flash) -->';
 
   setCode(
     'install-html-code',
-    `<!-- 1. Theme CSS (default: green) -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />\n${htmlPresetLines}\n\n<!-- 2. Blocking script in <head> (zero flash) -->\n<script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js"></script>\n<!-- Or non-blocking ES module (faster first paint): -->\n<!-- <script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js"></script> -->\n<!-- Or single component (IIFE or module): -->\n<!-- <script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.iife.js"></script> -->\n<!-- <script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"></script> -->\n\n<!-- 3. Use native-feeling tags directly in HTML -->\n<peg-button>Save changes</peg-button>`,
+    `<!-- 1. Theme CSS (default: green) -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />\n${htmlPresetLines}\n\n${scriptHeading}\n${scriptLines}\n\n<!-- 3. Use native-feeling tags directly in HTML -->\n<peg-button>Save changes</peg-button>`,
     'xml',
   );
   setCode(
@@ -95,11 +127,41 @@ function syncThemeInstallSnippets(preset = 'green') {
     `<!-- Required base theme (default: green) -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />\n${htmlPresetLines}`,
     'xml',
   );
+  setCode('api-install-html-scripts', scriptLines, 'xml');
   setCode(
     'api-install-npm-scss',
     `@use 'peg-wc/theme.css';\n${scssPresetLines}\n\n// Override any global token directly:\n:root {\n  --peg-color-accent: #7c3aed;\n}`,
     'scss',
   );
+  for (const [name, entry, prefix] of COMPONENT_IMPORT_ENTRIES) {
+    setCode(`import-${name}-html`, `${prefix}${formatScriptTag(entry, htmlScriptFormat)}`, 'xml');
+  }
+}
+
+for (const radio of document.querySelectorAll('peg-radio[data-html-format]')) {
+  radio.addEventListener('change', () => {
+    if (!radio.checked) {
+      return;
+    }
+    htmlScriptFormat = radio.dataset.htmlFormat === 'module' ? 'module' : 'iife';
+    for (const other of document.querySelectorAll('peg-radio[data-html-format]')) {
+      other.checked = other.dataset.htmlFormat === htmlScriptFormat;
+    }
+    syncThemeInstallSnippets(globalPreset.value);
+  });
+}
+
+for (const radio of document.querySelectorAll('peg-radio[data-html-scope]')) {
+  radio.addEventListener('change', () => {
+    if (!radio.checked) {
+      return;
+    }
+    htmlBundleScope = radio.dataset.htmlScope === 'individual' ? 'individual' : 'all';
+    for (const other of document.querySelectorAll('peg-radio[data-html-scope]')) {
+      other.checked = other.dataset.htmlScope === htmlBundleScope;
+    }
+    syncThemeInstallSnippets(globalPreset.value);
+  });
 }
 
 globalPreset.addEventListener('change', () => {

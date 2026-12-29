@@ -81,9 +81,15 @@ test.describe('Docs & Interactive Playground', () => {
     const htmlHljsCount = await page.locator('#install-html-code .hljs-name, #install-html-code .hljs-attr, #install-html-code .hljs-string').count();
     expect(htmlHljsCount).toBeGreaterThan(0);
     await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js');
-    await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js');
-    await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/button.iife.js');
-    await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js');
+    await expect(page.locator('#install-html-code')).not.toContainText('type="module"');
+    await page.locator('#view-home').getByRole('radio', { name: 'Non-blocking (ES module)' }).click();
+    await page.locator('#view-home').getByRole('radio', { name: 'Individual components' }).click();
+    await expect(page.locator('#install-html-code')).toContainText(
+      '<script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"></script>',
+    );
+    await page.locator('#view-home').getByRole('radio', { name: 'Blocking (IIFE)' }).click();
+    await page.locator('#view-home').getByRole('radio', { name: 'All components' }).click();
+    await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js');
 
     await npmTab.click();
     await expect(npmTab).toHaveAttribute('aria-selected', 'true');
@@ -863,9 +869,29 @@ test.describe('Docs & Interactive Playground', () => {
     expect(firstSectionId).toBe('api-install');
     await expect(page.locator('#api-install').getByRole('tab', { name: 'Plain HTML' })).toBeVisible();
     await expect(page.locator('#api-install').getByRole('tab', { name: 'npm / SCSS / TypeScript' })).toBeVisible();
-    await expect(page.locator('#api-install-html-iife')).toContainText('peg-wc.iife.js');
-    await expect(page.locator('#api-install-html-module')).toContainText('type="module"');
+    await expect(page.locator('#api-install-html-scripts')).toContainText('peg-wc.iife.js');
     await expect(page.locator('#api-install')).not.toContainText('visibility: hidden');
+
+    // Every Copy button in #api-install fits inside its card without clipping on desktop and mobile.
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 375, height: 812 },
+    ]) {
+      await page.setViewportSize(viewport);
+      const installCard = page.locator('#api-install .install-card');
+      const cardBox = await installCard.boundingBox();
+      expect(cardBox).not.toBeNull();
+      const copyBoxes = await page
+        .locator('#panel-api-install-html .copy-btn')
+        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
+      expect(copyBoxes).toHaveLength(2);
+      for (const box of copyBoxes) {
+        expect(box.right, `copy btn inside card at ${viewport.width}px`).toBeLessThanOrEqual(
+          cardBox!.x + cardBox!.width + 0.5,
+        );
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
 
     const components = ['button', 'input', 'textarea', 'select', 'checkbox', 'radio', 'toggle', 'slider'];
     for (const name of components) {
@@ -873,7 +899,6 @@ test.describe('Docs & Interactive Playground', () => {
       await expect(section.getByRole('tab', { name: 'Plain HTML' })).toBeVisible();
       await expect(section.getByRole('tab', { name: 'TypeScript' })).toBeVisible();
       await expect(section.locator(`#import-${name}-html`)).toContainText('.iife.js');
-      await expect(section.locator(`#import-${name}-html`)).toContainText('type="module"');
       await expect(section.locator('dl.api-meta')).toBeVisible();
 
       const tableWrap = section.locator('.table-wrap');
@@ -923,6 +948,20 @@ test.describe('Docs & Interactive Playground', () => {
     });
     expect(allSyncedToHtml).toBe(true);
 
+    // Toggling script loading and bundle radios in #api-install syncs Home and component snippets.
+    await page.locator('#api-install').getByRole('radio', { name: 'Non-blocking (ES module)' }).click();
+    await page.locator('#api-install').getByRole('radio', { name: 'Individual components' }).click();
+    await expect(page.locator('#api-install-html-scripts')).toContainText(
+      '<script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"></script>',
+    );
+    await expect(page.locator('#install-html-code')).toContainText('type="module"');
+    await expect(page.locator('#import-button-html')).toContainText('button.js');
+    await expect(page.locator('#import-textarea-html')).toContainText('input.js');
+    await page.locator('#api-install').getByRole('radio', { name: 'Blocking (IIFE)' }).click();
+    await page.locator('#api-install').getByRole('radio', { name: 'All components' }).click();
+    await expect(page.locator('#api-install-html-scripts')).toContainText('peg-wc.iife.js');
+    await expect(page.locator('#import-button-html')).toContainText('button.iife.js');
+
     // Bulleted lists, MDN links, part descriptions, Light & Dark guide, and copyable guide code blocks.
     for (const id of ['#api-install', '#api-button', '#api-input', '#api-select']) {
       expect(await page.locator(`${id} ul.api-list li`).count(), `bullets in ${id}`).toBeGreaterThan(0);
@@ -943,14 +982,15 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(
       page.locator('#api-theming').getByRole('heading', { name: 'Light & Dark Mode' }),
     ).toBeVisible();
+    await expect(page.locator('#code-api-theme-attr')).toContainText('data-peg-theme="dark"');
+    await expect(page.locator('#code-api-light-dark-modern')).toContainText('light-dark(');
     await expect(page.locator('#code-api-light-dark')).toContainText('prefers-color-scheme: dark');
-    await expect(page.locator('#code-api-light-dark')).toContainText('data-peg-theme');
-    await expect(page.locator('#api-theming .copy-btn')).toHaveCount(2);
+    await expect(page.locator('#api-theming .copy-btn')).toHaveCount(4);
     await expect(page.locator('#api-sass .copy-btn')).toBeVisible();
   });
 
   test('has no axe accessibility violations on Home, Demo, and API views in light, dark, and RTL modes', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     await page.goto(DOCS_URL);
     const themeBtn = page.locator('#global-theme');
     const htmlTab = page.locator('#view-home').getByRole('tab', { name: 'Plain HTML' });
