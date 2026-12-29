@@ -12,6 +12,7 @@
   flex: 1 1 0;
   width: 0;
   min-width: 0;
+  min-height: calc(2.25rem - 2px);
   padding-inline: 0.75rem 0.25rem;
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
@@ -89,7 +90,6 @@
 
 .popover {
   width: 17.5rem;
-  border-radius: 0.75rem;
   overflow: hidden;
 }
 
@@ -218,6 +218,14 @@
     cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
+:host(:dir(rtl)) .view.is-slide-next {
+  animation-name: peg-dp-slide-prev;
+}
+
+:host(:dir(rtl)) .view.is-slide-prev {
+  animation-name: peg-dp-slide-next;
+}
+
 .view.is-zoom-in {
   animation: peg-dp-zoom-in calc(var(--peg-transition-duration) * 1.6)
     cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -278,30 +286,21 @@
 }
 
 .glide-pill {
-  position: absolute;
-  top: 0;
-  left: 0;
   width: 2rem;
   height: 2rem;
   border-radius: 0.5rem;
-  background-color: color-mix(in srgb, var(--peg-color-accent-text) 13%, transparent);
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0;
   transform: translate(0, 0);
-  transition:
-    transform calc(var(--peg-transition-duration) * 1.1) cubic-bezier(0.2, 0.85, 0.25, 1),
-    width calc(var(--peg-transition-duration) * 1.1) cubic-bezier(0.2, 0.85, 0.25, 1),
-    height calc(var(--peg-transition-duration) * 1.1) cubic-bezier(0.2, 0.85, 0.25, 1),
-    opacity calc(var(--peg-transition-duration) * 0.85) ease;
 }
 
-.glide-pill.is-visible {
-  opacity: 1;
-}
-
-.glide-pill.is-instant {
-  transition: none;
+.sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .day-grid {

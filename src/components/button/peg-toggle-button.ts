@@ -1,11 +1,16 @@
-import { createStyleSheet, defineElement } from '../../base/peg-element.ts';
+import {
+  createEl,
+  createStyleSheet,
+  defineElement,
+  hasSlottedNodes,
+  syncCustomState,
+} from '../../base/peg-element.ts';
 import {
   type ToggleButtonVariant,
   validateToggleButtonAttributes,
-} from '../../base/validators.ts';
+} from './button-validators.ts';
 import {
   buttonBaseStyles,
-  hasSlottedNodes,
   PegButtonBase,
   syncIconOnlyState,
 } from './peg-button-base.ts';
@@ -13,58 +18,23 @@ import toggleButtonCss from './peg-toggle-button.css';
 
 const styles = createStyleSheet(toggleButtonCss);
 
-function ensureToggleButtonLayers(control: HTMLButtonElement): void {
-  if (!control.querySelector('.surface')) {
-    const surface = document.createElement('span');
-    surface.className = 'surface';
-    surface.setAttribute('aria-hidden', 'true');
-    control.prepend(surface);
+function ensureIconWrap(content: HTMLSpanElement): void {
+  if (content.querySelector('.icon-wrap')) {
+    return;
   }
-
-  let content = control.querySelector<HTMLSpanElement>('.content');
-  if (!content) {
-    content = document.createElement('span');
-    content.className = 'content';
-    for (const child of [...control.childNodes]) {
-      if (child instanceof HTMLElement && child.classList.contains('surface')) {
-        continue;
-      }
-      content.append(child);
-    }
-    control.append(content);
-  }
-
-  if (!content.querySelector('.icon-wrap')) {
-    const iconWrap = document.createElement('span');
-    iconWrap.className = 'icon-wrap';
-    iconWrap.hidden = true;
-
-    const iconOff = document.createElement('span');
-    iconOff.className = 'icon-off';
-    const existingIconSlot = content.querySelector<HTMLSlotElement>('slot[name="icon"]');
-    if (existingIconSlot) {
-      iconOff.append(existingIconSlot);
-    } else {
-      const iconSlot = document.createElement('slot');
-      iconSlot.name = 'icon';
-      iconOff.append(iconSlot);
-    }
-
-    const iconOn = document.createElement('span');
-    iconOn.className = 'icon-on';
-    iconOn.hidden = true;
-    const existingPressedSlot = content.querySelector<HTMLSlotElement>('slot[name="icon-pressed"]');
-    if (existingPressedSlot) {
-      iconOn.append(existingPressedSlot);
-    } else {
-      const pressedSlot = document.createElement('slot');
-      pressedSlot.name = 'icon-pressed';
-      iconOn.append(pressedSlot);
-    }
-
-    iconWrap.append(iconOff, iconOn);
-    content.prepend(iconWrap);
-  }
+  const existingIconSlot = content.querySelector<HTMLSlotElement>('slot[name="icon"]');
+  const existingPressedSlot = content.querySelector<HTMLSlotElement>('slot[name="icon-pressed"]');
+  const iconWrap = createEl(
+    'span',
+    { class: 'icon-wrap', hidden: true },
+    createEl('span', { class: 'icon-off' }, existingIconSlot ?? createEl('slot', { name: 'icon' })),
+    createEl(
+      'span',
+      { class: 'icon-on', hidden: true },
+      existingPressedSlot ?? createEl('slot', { name: 'icon-pressed' }),
+    ),
+  );
+  content.prepend(iconWrap);
 }
 
 /**
@@ -80,6 +50,8 @@ export class PegToggleButton extends PegButtonBase {
     'name',
     'value',
     'aria-label',
+    'aria-labelledby',
+    'aria-describedby',
   ] as const;
 
   readonly #root: ShadowRoot;
@@ -128,15 +100,6 @@ export class PegToggleButton extends PegButtonBase {
 
   set variant(value: ToggleButtonVariant) {
     this.setAttribute('variant', value);
-  }
-
-  /** Optional form control name submitted alongside `value` when pressed. */
-  get name(): string | null {
-    return this.getAttribute('name');
-  }
-
-  set name(value: string | null) {
-    this.reflectStringAttr('name', value);
   }
 
   /** Form value submitted when pressed and `name` is set. Defaults to `'on'`. */
@@ -236,44 +199,34 @@ export class PegToggleButton extends PegButtonBase {
 
     if (existing) {
       existing.type = 'button';
-      ensureToggleButtonLayers(existing);
+      existing.id = existing.id || 'control';
+      const content = this.ensureBaseLayers(existing);
+      ensureIconWrap(content);
       this.#control = existing;
       this.#bindSlots(existing);
       return existing;
     }
 
-    const control = document.createElement('button');
-    control.type = 'button';
-    control.className = 'control';
-    control.setAttribute('part', 'control');
-
-    const surface = document.createElement('span');
-    surface.className = 'surface';
-    surface.setAttribute('aria-hidden', 'true');
-
-    const content = document.createElement('span');
-    content.className = 'content';
-
-    const iconWrap = document.createElement('span');
-    iconWrap.className = 'icon-wrap';
-    iconWrap.hidden = true;
-
-    const iconOff = document.createElement('span');
-    iconOff.className = 'icon-off';
-    const iconSlot = document.createElement('slot');
-    iconSlot.name = 'icon';
-    iconOff.append(iconSlot);
-
-    const iconOn = document.createElement('span');
-    iconOn.className = 'icon-on';
-    iconOn.hidden = true;
-    const pressedIconSlot = document.createElement('slot');
-    pressedIconSlot.name = 'icon-pressed';
-    iconOn.append(pressedIconSlot);
-
-    iconWrap.append(iconOff, iconOn);
-    content.append(iconWrap, document.createElement('slot'));
-    control.append(surface, content);
+    const control = createEl(
+      'button',
+      { id: 'control', class: 'control', part: 'control', type: 'button' },
+      createEl('span', { class: 'surface', 'aria-hidden': 'true' }),
+      createEl(
+        'span',
+        { class: 'content' },
+        createEl(
+          'span',
+          { class: 'icon-wrap', hidden: true },
+          createEl('span', { class: 'icon-off' }, createEl('slot', { name: 'icon' })),
+          createEl(
+            'span',
+            { class: 'icon-on', hidden: true },
+            createEl('slot', { name: 'icon-pressed' }),
+          ),
+        ),
+        createEl('slot'),
+      ),
+    );
 
     this.#root.replaceChildren(control);
     this.#control = control;
@@ -305,13 +258,7 @@ export class PegToggleButton extends PegButtonBase {
     if (this.#control) {
       this.#control.setAttribute('aria-pressed', String(this.#pressed));
     }
-    if (this.internals && 'states' in this.internals && this.internals.states) {
-      if (this.#pressed) {
-        this.internals.states.add('pressed');
-      } else {
-        this.internals.states.delete('pressed');
-      }
-    }
+    syncCustomState(this.internals, 'pressed', this.#pressed);
     this.internals?.setFormValue(this.#pressed ? this.value : null);
   }
 
@@ -319,13 +266,7 @@ export class PegToggleButton extends PegButtonBase {
     const control = this.#ensureControl();
     control.disabled = this.isEffectivelyDisabled();
 
-    const ariaLabel = this.getAttribute('aria-label');
-    if (ariaLabel !== null) {
-      control.setAttribute('aria-label', ariaLabel);
-    } else {
-      control.removeAttribute('aria-label');
-    }
-
+    this.syncButtonAria(this.#root, control);
     this.#syncSlots();
     this.#syncPressedState();
     if (this.isEffectivelyDisabled()) {
@@ -350,7 +291,7 @@ export class PegToggleButton extends PegButtonBase {
     this.#pressed = !this.#pressed;
     this.#syncPressedState();
     this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-    this.dispatchEvent(new Event('change', { bubbles: true }));
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   };
 }
 

@@ -1,9 +1,18 @@
-import { PegElement } from './peg-element.ts';
+import {
+  PegElement,
+  syncAriaReferences,
+  triggerBumpAnimation,
+} from './peg-element.ts';
 
 /** Native form control elements wrapped inside `<peg-*>` shadow roots. */
 export type FormControlElement = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
-type ShadowRootWithRefTarget = ShadowRoot & { referenceTarget: string | null };
+/** Result returned by `PegFormElement.resolveCustomValidity()` to augment native validation. */
+export interface CustomValidityResult {
+  readonly valid: boolean;
+  readonly flags?: ValidityStateFlags;
+  readonly message?: string;
+}
 
 const VALIDITY_KEYS: readonly (keyof ValidityStateFlags)[] = [
   'valueMissing',
@@ -32,7 +41,8 @@ function copyValidityFlags(state: ValidityState): ValidityStateFlags {
  * Shared base class for form-associated `<peg-*>` controls.
  * Mirrors native constraint validation into `ElementInternals`, tracks
  * `<fieldset disabled>` without mutating the host attribute, bridges external
- * `<label for="...">` references across Shadow DOM, and re-dispatches `change`.
+ * `<label for="...">` and ARIA references across Shadow DOM, runs invalid bump
+ * feedback, and re-dispatches `change`.
  */
 export abstract class PegFormElement extends PegElement {
   static formAssociated = true;
@@ -40,12 +50,14 @@ export abstract class PegFormElement extends PegElement {
   #fieldsetDisabled = false;
   #customValidityMessage = '';
   #touched = false;
+  #wasInvalid = false;
 
   constructor() {
     super();
     this.addEventListener('invalid', () => {
       this.markTouched();
       this.syncValidity();
+      this.triggerInvalidBump();
     });
   }
 
@@ -134,9 +146,34 @@ export abstract class PegFormElement extends PegElement {
     return this.getFormControl();
   }
 
+  /** Returns the visual element that receives the damped horizontal invalid bump. */
+  protected getBumpTarget(): HTMLElement | null {
+    return null;
+  }
+
+  /** Optional hook allowing subclasses (e.g. `<peg-date-picker>`) to augment validity. */
+  protected resolveCustomValidity(): CustomValidityResult | null {
+    return null;
+  }
+
   /** Returns true when disabled by either the host attribute or an ancestor `<fieldset>`. */
   protected isEffectivelyDisabled(): boolean {
     return this.disabled || this.#fieldsetDisabled;
+  }
+
+  /** Returns the custom validity message last passed to `setCustomValidity()`. */
+  protected getCustomValidityMessage(): string {
+    return this.#customValidityMessage;
+  }
+
+  /** Returns whether the control has been interacted with or submitted. */
+  protected isTouched(): boolean {
+    return this.#touched;
+  }
+
+  /** Returns whether invalid styling/ARIA may currently be shown. */
+  protected shouldShowInvalid(): boolean {
+    return this.#touched;
   }
 
   /** Marks the control as interacted so invalid styling can appear. */
@@ -147,6 +184,14 @@ export abstract class PegFormElement extends PegElement {
   /** Resets interaction tracking (e.g. on form reset). */
   protected resetTouched(): void {
     this.#touched = false;
+    this.#wasInvalid = false;
+  }
+
+  /** Triggers the invalid bump animation on `getBumpTarget()` when enabled. */
+  protected triggerInvalidBump(): void {
+    if (!this.isEffectivelyDisabled()) {
+      triggerBumpAnimation(this.getBumpTarget(), this);
+    }
   }
 
   /** Copies native control validity state into `ElementInternals` and toggles invalid UI. */
@@ -156,24 +201,41 @@ export abstract class PegFormElement extends PegElement {
       return;
     }
 
-    control.setCustomValidity(this.#customValidityMessage);
+    const custom = this.resolveCustomValidity();
     const disabled = this.isEffectivelyDisabled();
-    const isValid = disabled || control.validity.valid;
-    const anchor = this.getValidityAnchor();
+    let isValid: boolean;
 
-    if (this.internals) {
-      if (isValid) {
-        this.internals.setValidity({});
-      } else {
-        this.internals.setValidity(
-          copyValidityFlags(control.validity),
-          control.validationMessage,
-          anchor ?? undefined,
-        );
+    if (custom) {
+      isValid = disabled || custom.valid;
+      if (this.internals) {
+        if (isValid) {
+          this.internals.setValidity({});
+        } else {
+          this.internals.setValidity(
+            custom.flags ?? copyValidityFlags(control.validity),
+            custom.message ?? control.validationMessage,
+            this.getValidityAnchor() ?? undefined,
+          );
+        }
+      }
+    } else {
+      control.setCustomValidity(this.#customValidityMessage);
+      isValid = disabled || control.validity.valid;
+      if (this.internals) {
+        if (isValid) {
+          this.internals.setValidity({});
+        } else {
+          this.internals.setValidity(
+            copyValidityFlags(control.validity),
+            control.validationMessage,
+            this.getValidityAnchor() ?? undefined,
+          );
+        }
       }
     }
 
-    const showInvalid = !disabled && this.#touched && !control.validity.valid;
+    const showInvalid = !disabled && !isValid && this.shouldShowInvalid();
+    const anchor = this.getValidityAnchor();
     control.classList.toggle('is-invalid', showInvalid);
     if (showInvalid) {
       control.setAttribute('aria-invalid', 'true');
@@ -188,23 +250,30 @@ export abstract class PegFormElement extends PegElement {
         anchor.removeAttribute('aria-invalid');
       }
     }
+
+    if (showInvalid && !this.#wasInvalid) {
+      this.triggerInvalidBump();
+    }
+    this.#wasInvalid = showInvalid;
+  }
+
+  /** Syncs accessible name/ARIA references immediately and once more after parsing settles. */
+  protected initAccessibleName(root: ShadowRoot, control: HTMLElement): void {
+    this.syncAccessibleName(root, control);
+    queueMicrotask(() => {
+      if (this.isConnected) {
+        this.syncAccessibleName(root, control);
+      }
+    });
   }
 
   /**
-   * Bridges host `aria-label` or external `<label for="...">` elements to the
-   * internal control across the Shadow DOM boundary.
+   * Bridges host `aria-label`, `aria-labelledby`, `aria-describedby`, or external
+   * `<label for="...">` elements to the internal control across Shadow DOM.
    */
   protected syncAccessibleName(root: ShadowRoot, control: HTMLElement): void {
-    if ('referenceTarget' in root) {
-      (root as ShadowRootWithRefTarget).referenceTarget = control.id || 'control';
-    }
-
-    const hostAriaLabel = this.getAttribute('aria-label');
-    if (hostAriaLabel !== null) {
-      control.setAttribute('aria-label', hostAriaLabel);
-      if ('ariaLabelledByElements' in control) {
-        control.ariaLabelledByElements = null;
-      }
+    const hasExplicitHostLabel = syncAriaReferences(this, root, control);
+    if (hasExplicitHostLabel) {
       return;
     }
 

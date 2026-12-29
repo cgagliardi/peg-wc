@@ -1,22 +1,20 @@
-import { createStyleSheet, defineElement } from '../../base/peg-element.ts';
+import {
+  createEl,
+  createStyleSheet,
+  createSvg,
+  defineElement,
+} from '../../base/peg-element.ts';
 import { type FormControlElement, PegFormElement } from '../../base/peg-form-element.ts';
 import {
-  clearActivePopover,
-  getHostTransitionMs,
-  hideTopLayerPopover,
-  isHostReducedMotion,
+  PopoverController,
   popoverStyles,
   positionAnchoredPopover,
-  registerActivePopover,
-  showTopLayerPopover,
   supportsPopover,
 } from '../../base/peg-popover.ts';
-import { validateSelectAttributes } from '../../base/validators.ts';
+import { validateSelectAttributes } from './select-validators.ts';
 import selectCss from './peg-select.css';
 
 const styles = createStyleSheet(selectCss);
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 interface OptionEntry {
   index: number;
@@ -28,19 +26,35 @@ interface OptionEntry {
   el: HTMLDivElement;
 }
 
-function createInlineIconSvg(pathTag: 'polyline', points: string, strokeWidth: string): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', strokeWidth);
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  const shape = document.createElementNS(SVG_NS, pathTag);
-  shape.setAttribute('points', points);
-  svg.append(shape);
-  return svg;
+const createChevronIcon = (): SVGSVGElement =>
+  createSvg([['polyline', { points: '6 9 12 15 18 9' }]], '2.2');
+
+const createCheckIcon = (): SVGSVGElement =>
+  createSvg([['polyline', { points: '20 6 9 17 4 12' }]], '2.6');
+
+let selectTemplate: HTMLTemplateElement | null = null;
+
+function getSelectTemplate(): HTMLTemplateElement {
+  if (!selectTemplate) {
+    selectTemplate = document.createElement('template');
+    selectTemplate.innerHTML =
+      '<div class="field" part="field">' +
+        '<span class="inner" aria-hidden="true"></span>' +
+        '<button type="button" id="control" class="control" part="control" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="menu">' +
+          '<span class="value-viewport">' +
+            '<span class="sizer" aria-hidden="true"></span>' +
+            '<span class="value"></span>' +
+          '</span>' +
+          '<span class="chevron" aria-hidden="true"></span>' +
+        '</button>' +
+      '</div>' +
+      '<div id="menu" class="menu peg-popover" part="listbox" role="listbox" aria-label="Options">' +
+        '<div class="list"><span class="glide-pill" aria-hidden="true"></span></div>' +
+      '</div>' +
+      '<select class="native-select" hidden aria-hidden="true" tabindex="-1"></select>' +
+      '<slot hidden></slot>';
+  }
+  return selectTemplate;
 }
 
 function findOptionIcon(option: HTMLOptionElement): Element | null {
@@ -103,9 +117,12 @@ export class PegSelect extends PegFormElement {
     'multiple',
     'autocomplete',
     'aria-label',
+    'aria-labelledby',
+    'aria-describedby',
   ] as const;
 
   readonly #root: ShadowRoot;
+  readonly #popover: PopoverController;
   #field: HTMLDivElement | null = null;
   #trigger: HTMLButtonElement | null = null;
   #sizer: HTMLSpanElement | null = null;
@@ -121,22 +138,23 @@ export class PegSelect extends PegFormElement {
   #pendingValue: string | null = null;
   #selectedIndex = -1;
   #activeIndex = -1;
-  #isOpen = false;
-  #wasInvalid = false;
-  #closeTimer: number | null = null;
   #typeBuffer = '';
   #typeTimer: number | null = null;
-  #scrollAttachFrame: number | null = null;
-  #globalListenersAttached = false;
-  readonly #closeFromRegistry = (): void => {
-    this.#closeMenu({ restoreFocus: false });
-  };
 
   constructor() {
     super();
     this.#root = this.attachShadowRoot([popoverStyles, styles]);
-    this.addEventListener('invalid', () => {
-      this.#triggerBump();
+    this.#popover = new PopoverController(this, {
+      onOutsidePointerDown: () => {
+        this.#closeMenu({ restoreFocus: false });
+        if (this.#dirty) {
+          this.markTouched();
+          this.syncValidity();
+        }
+      },
+      onResize: () => this.#positionMenu(),
+      onScrollOutside: () => this.#closeMenu({ restoreFocus: false }),
+      onCloseFromRegistry: () => this.#closeMenu({ restoreFocus: false }),
     });
     this.addEventListener('click', (event) => {
       if (this.isEffectivelyDisabled() || !this.#trigger) {
@@ -209,26 +227,20 @@ export class PegSelect extends PegFormElement {
     this.#syncAttributes();
     this.#mirrorOptions();
     this.#observeLightDom();
-    this.#syncLabels();
-    // Re-sync after initial HTML parsing so trailing `<label for="...">` elements resolve.
-    queueMicrotask(() => {
-      if (this.isConnected && this.#trigger) {
-        this.#syncLabels();
-      }
-    });
+    this.#initLabels();
   }
 
   disconnectedCallback(): void {
     this.#observer?.disconnect();
     this.#observer = null;
-    this.#detachGlobalListeners();
-    this.#clearTimers();
-    if (this.#isOpen) {
-      this.#isOpen = false;
-      this.#finishHide();
+    this.#popover.destroy(this.#menu);
+    if (this.#typeTimer !== null) {
+      window.clearTimeout(this.#typeTimer);
+      this.#typeTimer = null;
     }
-    clearActivePopover(this.#closeFromRegistry);
-    this.#field?.classList.remove('is-open', 'is-pressing', 'is-bumping');
+    window.removeEventListener('pointerup', this.#clearPressing);
+    window.removeEventListener('pointercancel', this.#clearPressing);
+    this.#field?.classList.remove('is-open', 'is-pressing');
   }
 
   override attributeChangedCallback(
@@ -252,11 +264,11 @@ export class PegSelect extends PegFormElement {
         this.#mirrorOptions();
       }
     }
-    if (this.isEffectivelyDisabled() && this.#isOpen) {
+    if (this.isEffectivelyDisabled() && this.#popover.isOpen) {
       this.#closeMenu({ restoreFocus: false });
     }
     this.syncValidity();
-    if (name === 'aria-label') {
+    if (name === 'aria-label' || name === 'aria-labelledby' || name === 'aria-describedby') {
       this.#syncLabels();
     }
   }
@@ -270,8 +282,8 @@ export class PegSelect extends PegFormElement {
     }
     this.#field?.classList.toggle('is-disabled', effectivelyDisabled);
     if (effectivelyDisabled) {
-      this.#field?.classList.remove('is-pressing', 'is-bumping');
-      if (this.#isOpen) {
+      this.#field?.classList.remove('is-pressing');
+      if (this.#popover.isOpen) {
         this.#closeMenu({ restoreFocus: false });
       }
     }
@@ -302,14 +314,14 @@ export class PegSelect extends PegFormElement {
     return this.#trigger;
   }
 
+  protected override getBumpTarget(): HTMLElement | null {
+    return this.#field;
+  }
+
   protected override syncValidity(): void {
     super.syncValidity();
     const showInvalid = this.#trigger?.classList.contains('is-invalid') ?? false;
     this.#field?.classList.toggle('is-invalid', showInvalid);
-    if (showInvalid && !this.#wasInvalid) {
-      this.#triggerBump();
-    }
-    this.#wasInvalid = showInvalid;
   }
 
   protected override validateAttributes(): string | null {
@@ -323,143 +335,121 @@ export class PegSelect extends PegFormElement {
       return;
     }
 
-    const existingControl = this.#root.querySelector<HTMLElement>('[part="control"]');
     let field = this.#root.querySelector<HTMLDivElement>('.field');
-    let trigger =
-      existingControl instanceof HTMLButtonElement
-        ? existingControl
-        : this.#root.querySelector<HTMLButtonElement>('button.control');
-
-    if (!trigger) {
-      trigger = document.createElement('button');
-      trigger.type = 'button';
-      trigger.id = 'control';
-      trigger.className = 'control';
-      trigger.setAttribute('part', 'control');
-    } else if (!trigger.id) {
-      trigger.id = 'control';
-    }
-    trigger.type = 'button';
-    trigger.classList.add('control');
-    trigger.setAttribute('role', 'combobox');
-    trigger.setAttribute('aria-haspopup', 'listbox');
-    trigger.setAttribute('aria-expanded', 'false');
-    trigger.setAttribute('aria-controls', 'menu');
-
-    let viewport = trigger.querySelector<HTMLSpanElement>('.value-viewport');
-    let sizer = trigger.querySelector<HTMLSpanElement>('.sizer');
-    let valueDisplay = trigger.querySelector<HTMLSpanElement>('.value');
-    let chevron = trigger.querySelector<HTMLSpanElement>('.chevron');
-
-    if (!viewport) {
-      viewport = document.createElement('span');
-      viewport.className = 'value-viewport';
-      sizer = document.createElement('span');
-      sizer.className = 'sizer';
-      sizer.setAttribute('aria-hidden', 'true');
-      valueDisplay = document.createElement('span');
-      valueDisplay.className = 'value';
-      viewport.append(sizer, valueDisplay);
-    } else {
-      if (!sizer) {
-        sizer = document.createElement('span');
-        sizer.className = 'sizer';
-        sizer.setAttribute('aria-hidden', 'true');
-        viewport.prepend(sizer);
-      }
-      if (!valueDisplay) {
-        valueDisplay = document.createElement('span');
-        valueDisplay.className = 'value';
-        viewport.append(valueDisplay);
-      }
-    }
-
-    if (!chevron) {
-      chevron = document.createElement('span');
-      chevron.className = 'chevron';
-      chevron.setAttribute('aria-hidden', 'true');
-      chevron.append(createInlineIconSvg('polyline', '6 9 12 15 18 9', '2.2'));
-    }
-
-    trigger.replaceChildren(viewport, chevron);
-
-    if (!field) {
-      field = document.createElement('div');
-      field.className = 'field';
-      field.setAttribute('part', 'field');
-      const inner = document.createElement('span');
-      inner.className = 'inner';
-      inner.setAttribute('aria-hidden', 'true');
-      field.append(inner, trigger);
-    } else {
-      if (!field.querySelector('.inner')) {
-        const inner = document.createElement('span');
-        inner.className = 'inner';
-        inner.setAttribute('aria-hidden', 'true');
-        field.prepend(inner);
-      }
-      if (trigger.parentElement !== field) {
-        field.append(trigger);
-      }
-    }
-
+    let trigger = this.#root.querySelector<HTMLButtonElement>('[part="control"]');
     let menu = this.#root.querySelector<HTMLDivElement>('.menu');
-    let list = menu?.querySelector<HTMLDivElement>('.list') ?? null;
-    let glidePill = list?.querySelector<HTMLSpanElement>('.glide-pill') ?? null;
+    let nativeSelect = this.#root.querySelector<HTMLSelectElement>('select.native-select');
+    let slot = this.#root.querySelector<HTMLSlotElement>('slot');
 
-    if (!menu) {
-      menu = document.createElement('div');
-      menu.id = 'menu';
-      menu.className = 'menu';
-      menu.setAttribute('part', 'listbox');
+    if (!field && !trigger && !menu) {
+      this.#root.replaceChildren(getSelectTemplate().content.cloneNode(true));
+      field = this.#root.querySelector<HTMLDivElement>('.field')!;
+      trigger = this.#root.querySelector<HTMLButtonElement>('#control')!;
+      menu = this.#root.querySelector<HTMLDivElement>('#menu')!;
+      nativeSelect = this.#root.querySelector<HTMLSelectElement>('select.native-select')!;
+      slot = this.#root.querySelector<HTMLSlotElement>('slot')!;
+      trigger.querySelector('.chevron')!.append(createChevronIcon());
+    } else {
+      trigger =
+        trigger instanceof HTMLButtonElement
+          ? trigger
+          : createEl('button', { type: 'button', id: 'control', class: 'control', part: 'control' });
+      trigger.id = trigger.id || 'control';
+      trigger.type = 'button';
+      trigger.classList.add('control');
+      trigger.setAttribute('role', 'combobox');
+      trigger.setAttribute('aria-haspopup', 'listbox');
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.setAttribute('aria-controls', 'menu');
+
+      let viewport = trigger.querySelector<HTMLSpanElement>('.value-viewport');
+      if (!viewport) {
+        viewport = createEl(
+          'span',
+          { class: 'value-viewport' },
+          createEl('span', { class: 'sizer', 'aria-hidden': 'true' }),
+          createEl('span', { class: 'value' }),
+        );
+      } else {
+        if (!viewport.querySelector('.sizer')) {
+          viewport.prepend(createEl('span', { class: 'sizer', 'aria-hidden': 'true' }));
+        }
+        if (!viewport.querySelector('.value')) {
+          viewport.append(createEl('span', { class: 'value' }));
+        }
+      }
+      const chevron =
+        trigger.querySelector<HTMLSpanElement>('.chevron') ??
+        createEl('span', { class: 'chevron', 'aria-hidden': 'true' }, createChevronIcon());
+      trigger.replaceChildren(viewport, chevron);
+
+      if (!field) {
+        field = createEl(
+          'div',
+          { class: 'field', part: 'field' },
+          createEl('span', { class: 'inner', 'aria-hidden': 'true' }),
+          trigger,
+        );
+      } else {
+        if (!field.querySelector('.inner')) {
+          field.prepend(createEl('span', { class: 'inner', 'aria-hidden': 'true' }));
+        }
+        if (trigger.parentElement !== field) {
+          field.append(trigger);
+        }
+      }
+
+      if (!menu) {
+        menu = createEl('div', { id: 'menu', class: 'menu', part: 'listbox' });
+      }
+      menu.classList.add('peg-popover');
+      menu.setAttribute('role', 'listbox');
+      if (!menu.hasAttribute('aria-label')) {
+        menu.setAttribute('aria-label', 'Options');
+      }
+      let list = menu.querySelector<HTMLDivElement>('.list');
+      if (!list) {
+        list = createEl('div', { class: 'list' });
+        menu.replaceChildren(list);
+      }
+      if (!list.querySelector('.glide-pill')) {
+        list.prepend(createEl('span', { class: 'glide-pill', 'aria-hidden': 'true' }));
+      }
+      if (!nativeSelect) {
+        nativeSelect = createEl('select', {
+          class: 'native-select',
+          hidden: true,
+          'aria-hidden': 'true',
+          tabindex: '-1',
+        });
+      }
+      if (!slot) {
+        slot = createEl('slot', { hidden: true });
+      }
+      if (
+        field.parentNode !== this.#root ||
+        menu.parentNode !== this.#root ||
+        nativeSelect.parentNode !== this.#root ||
+        slot.parentNode !== this.#root
+      ) {
+        this.#root.replaceChildren(field, menu, nativeSelect, slot);
+      }
     }
-    menu.classList.add('peg-popover');
-    if (supportsPopover) {
+
+    if (supportsPopover && menu) {
       menu.setAttribute('popover', 'manual');
     }
-    menu.setAttribute('role', 'listbox');
-    if (!menu.hasAttribute('aria-label')) {
-      menu.setAttribute('aria-label', 'Options');
-    }
 
-    if (!list) {
-      list = document.createElement('div');
-      list.className = 'list';
-      menu.replaceChildren(list);
-    }
-    if (!glidePill) {
-      glidePill = document.createElement('span');
-      glidePill.className = 'glide-pill';
-      glidePill.setAttribute('aria-hidden', 'true');
-      list.prepend(glidePill);
-    }
+    const sizer = trigger.querySelector<HTMLSpanElement>('.sizer')!;
+    const valueDisplay = trigger.querySelector<HTMLSpanElement>('.value')!;
+    const list = menu!.querySelector<HTMLDivElement>('.list')!;
+    const glidePill = list.querySelector<HTMLSpanElement>('.glide-pill')!;
 
-    let nativeSelect = this.#root.querySelector<HTMLSelectElement>('select.native-select');
-    if (!nativeSelect) {
-      nativeSelect = document.createElement('select');
-      nativeSelect.className = 'native-select';
-      nativeSelect.hidden = true;
-      nativeSelect.setAttribute('aria-hidden', 'true');
-      nativeSelect.tabIndex = -1;
-    }
-
-    let slot = this.#root.querySelector<HTMLSlotElement>('slot');
-    if (!slot) {
-      slot = document.createElement('slot');
-      slot.hidden = true;
-    }
-
-    // Replace existing DSD content cleanly without duplicating [part="control"].
-    if (field.parentNode !== this.#root || menu.parentNode !== this.#root || nativeSelect.parentNode !== this.#root || slot.parentNode !== this.#root) {
-      this.#root.replaceChildren(field, menu, nativeSelect, slot);
-    }
-
-    field.addEventListener('pointerdown', this.#handleFieldPointerDown);
-    field.addEventListener('animationend', this.#handleFieldAnimationEnd);
+    field!.addEventListener('pointerdown', this.#handleFieldPointerDown);
     trigger.addEventListener('click', this.#handleTriggerClick);
     trigger.addEventListener('keydown', this.#handleTriggerKeyDown);
     trigger.addEventListener('blur', this.#handleTriggerBlur);
-    slot.addEventListener('slotchange', this.#handleLightDomChange);
+    slot!.addEventListener('slotchange', this.#handleLightDomChange);
 
     this.#field = field;
     this.#trigger = trigger;
@@ -484,6 +474,18 @@ export class PegSelect extends PegFormElement {
     }
   }
 
+  #initLabels(): void {
+    if (!this.#trigger) {
+      return;
+    }
+    this.#syncLabels();
+    queueMicrotask(() => {
+      if (this.isConnected && this.#trigger) {
+        this.#syncLabels();
+      }
+    });
+  }
+
   #syncLabels(): void {
     if (!this.#trigger) {
       return;
@@ -503,34 +505,21 @@ export class PegSelect extends PegFormElement {
     const disabled = groupDisabled || option.disabled;
     const iconSource = findOptionIcon(option);
 
-    const optEl = document.createElement('div');
-    optEl.id = `opt-${index}`;
-    optEl.className = 'option';
-    optEl.setAttribute('role', 'option');
-    optEl.setAttribute('aria-selected', 'false');
-    if (disabled) {
-      optEl.setAttribute('aria-disabled', 'true');
-      optEl.classList.add('is-disabled');
-    }
+    const optEl = createEl('div', {
+      id: `opt-${index}`,
+      class: disabled ? 'option is-disabled' : 'option',
+      role: 'option',
+      'aria-selected': 'false',
+      'aria-disabled': disabled ? 'true' : null,
+    });
 
     if (iconSource) {
-      const iconWrap = document.createElement('span');
-      iconWrap.className = 'icon';
-      iconWrap.setAttribute('aria-hidden', 'true');
-      iconWrap.append(cloneIconNode(iconSource));
-      optEl.append(iconWrap);
+      optEl.append(createEl('span', { class: 'icon', 'aria-hidden': 'true' }, cloneIconNode(iconSource)));
     }
-
-    const labelEl = document.createElement('span');
-    labelEl.className = 'option-label';
-    labelEl.textContent = label;
-    optEl.append(labelEl);
-
-    const checkEl = document.createElement('span');
-    checkEl.className = 'check';
-    checkEl.setAttribute('aria-hidden', 'true');
-    checkEl.append(createInlineIconSvg('polyline', '20 6 9 17 4 12', '2.6'));
-    optEl.append(checkEl);
+    optEl.append(
+      createEl('span', { class: 'option-label' }, label),
+      createEl('span', { class: 'check', 'aria-hidden': 'true' }, createCheckIcon()),
+    );
 
     const entry: OptionEntry = {
       index,
@@ -543,7 +532,7 @@ export class PegSelect extends PegFormElement {
     };
 
     optEl.addEventListener('pointerenter', () => {
-      if (this.#isOpen && !entry.disabled) {
+      if (this.#popover.isOpen && !entry.disabled) {
         this.#setActiveIndex(entry.index, false);
       }
     });
@@ -578,21 +567,18 @@ export class PegSelect extends PegFormElement {
         listNodes.push(entry.el);
       } else if (child.tagName === 'OPTGROUP') {
         const optgroup = child as HTMLOptGroupElement;
-        const nativeGroup = document.createElement('optgroup');
-        nativeGroup.label = optgroup.label;
-        nativeGroup.disabled = optgroup.disabled;
+        const nativeGroup = createEl('optgroup', {
+          label: optgroup.label,
+          disabled: optgroup.disabled,
+        });
 
-        const groupEl = document.createElement('div');
-        groupEl.className = 'group';
-        groupEl.setAttribute('role', 'group');
-
-        const groupLabel = document.createElement('div');
-        groupLabel.className = 'group-label';
-        groupLabel.id = `grp-${groupCounter}`;
+        const groupLabelId = `grp-${groupCounter}`;
         groupCounter += 1;
-        groupLabel.textContent = optgroup.label;
-        groupEl.setAttribute('aria-labelledby', groupLabel.id);
-        groupEl.append(groupLabel);
+        const groupEl = createEl(
+          'div',
+          { class: 'group', role: 'group', 'aria-labelledby': groupLabelId },
+          createEl('div', { class: 'group-label', id: groupLabelId }, optgroup.label),
+        );
 
         for (const subChild of Array.from(optgroup.children)) {
           if (subChild.tagName === 'OPTION') {
@@ -626,12 +612,11 @@ export class PegSelect extends PegFormElement {
     this.#updateSizer();
     this.#renderSelectedValue(false);
 
-    if (this.#isOpen) {
-      const fallbackActive = this.#findNearestEnabledIndex(
+    if (this.#popover.isOpen) {
+      this.#activeIndex = this.#findNearestEnabledIndex(
         this.#selectedIndex >= 0 ? this.#selectedIndex : 0,
         1,
       );
-      this.#activeIndex = fallbackActive;
       this.#updateActiveClasses();
       this.#updateGlidePill(true);
     }
@@ -657,13 +642,9 @@ export class PegSelect extends PegFormElement {
 
     const parts: Node[] = [];
     if (hasAnyIcon) {
-      const spacer = document.createElement('span');
-      spacer.className = 'icon-spacer';
-      parts.push(spacer);
+      parts.push(createEl('span', { class: 'icon-spacer' }));
     }
-    const text = document.createElement('span');
-    text.textContent = longest;
-    parts.push(text);
+    parts.push(createEl('span', undefined, longest));
     this.#sizer.replaceChildren(...parts);
   }
 
@@ -676,24 +657,18 @@ export class PegSelect extends PegFormElement {
 
     const nodes: Node[] = [];
     if (current?.iconSource) {
-      const iconWrap = document.createElement('span');
-      iconWrap.className = 'icon';
-      iconWrap.setAttribute('aria-hidden', 'true');
-      iconWrap.append(cloneIconNode(current.iconSource));
-      nodes.push(iconWrap);
+      nodes.push(
+        createEl('span', { class: 'icon', 'aria-hidden': 'true' }, cloneIconNode(current.iconSource)),
+      );
     }
-
-    const textEl = document.createElement('span');
-    textEl.className = 'value-text';
-    textEl.textContent = current?.label ?? '';
-    nodes.push(textEl);
+    nodes.push(createEl('span', { class: 'value-text' }, current?.label ?? ''));
     this.#valueDisplay.replaceChildren(...nodes);
 
     for (const entry of this.#entries) {
       entry.el.setAttribute('aria-selected', entry.index === this.#selectedIndex ? 'true' : 'false');
     }
 
-    if (animate && !isHostReducedMotion(this)) {
+    if (animate && !this.isReducedMotion()) {
       this.#valueDisplay.classList.remove('is-swapping');
       void this.#valueDisplay.offsetWidth;
       this.#valueDisplay.classList.add('is-swapping');
@@ -737,7 +712,7 @@ export class PegSelect extends PegFormElement {
       entry.el.classList.toggle('is-active', entry.index === this.#activeIndex);
     }
     const active = this.#entries[this.#activeIndex];
-    if (this.#isOpen && active && !active.disabled) {
+    if (this.#popover.isOpen && active && !active.disabled) {
       this.#trigger?.setAttribute('aria-activedescendant', active.el.id);
     } else {
       this.#trigger?.removeAttribute('aria-activedescendant');
@@ -766,11 +741,7 @@ export class PegSelect extends PegFormElement {
       this.#glidePill.classList.remove('is-visible');
       return;
     }
-    if (instant) {
-      this.#glidePill.classList.add('is-instant');
-    } else {
-      this.#glidePill.classList.remove('is-instant');
-    }
+    this.#glidePill.classList.toggle('is-instant', instant);
     this.#glidePill.style.transform = `translateY(${active.el.offsetTop}px)`;
     this.#glidePill.style.height = `${active.el.offsetHeight}px`;
     this.#glidePill.classList.add('is-visible');
@@ -791,35 +762,19 @@ export class PegSelect extends PegFormElement {
     });
   }
 
-  #finishHide(): void {
-    if (!this.#menu) {
-      return;
-    }
-    hideTopLayerPopover(this.#menu);
-  }
-
   #openMenu(): void {
-    if (this.isEffectivelyDisabled() || this.#isOpen || !this.#menu || !this.#field || !this.#trigger) {
+    if (this.isEffectivelyDisabled() || this.#popover.isOpen || !this.#menu || !this.#field || !this.#trigger) {
       return;
     }
-
-    registerActivePopover(this.#closeFromRegistry);
-
-    if (this.#closeTimer !== null) {
-      window.clearTimeout(this.#closeTimer);
-      this.#closeTimer = null;
-    }
-    this.#menu.classList.remove('is-closing');
 
     this.#positionMenu();
-    showTopLayerPopover(this.#menu);
+    this.#popover.open(this.#menu);
 
     const startIdx = this.#selectedIndex >= 0 ? this.#selectedIndex : 0;
     this.#activeIndex = this.#findNearestEnabledIndex(startIdx, 1);
 
     // Measure after top-layer promotion so menu width and glide-pill land cleanly.
     this.#positionMenu();
-    this.#isOpen = true;
     this.#updateActiveClasses();
     const active = this.#entries[this.#activeIndex];
     if (active && !active.disabled) {
@@ -833,32 +788,17 @@ export class PegSelect extends PegFormElement {
     this.#trigger.setAttribute('aria-expanded', 'true');
     // Ensure macOS WebKit focuses the combobox button on mouse or external <label> clicks.
     this.#trigger.focus();
-    this.#attachGlobalListeners();
   }
 
   #closeMenu({ restoreFocus }: { restoreFocus: boolean }): void {
-    if (!this.#isOpen || !this.#menu || !this.#field || !this.#trigger) {
+    if (!this.#popover.isOpen || !this.#menu || !this.#field || !this.#trigger) {
       return;
     }
 
-    this.#isOpen = false;
-    clearActivePopover(this.#closeFromRegistry);
-    this.#detachGlobalListeners();
+    this.#popover.close(this.#menu);
     this.#field.classList.remove('is-open');
     this.#trigger.setAttribute('aria-expanded', 'false');
     this.#trigger.removeAttribute('aria-activedescendant');
-    this.#menu.classList.remove('is-open');
-
-    if (isHostReducedMotion(this)) {
-      this.#finishHide();
-    } else {
-      this.#menu.classList.add('is-closing');
-      const wait = Math.max(120, getHostTransitionMs(this) * 1.4);
-      this.#closeTimer = window.setTimeout(() => {
-        this.#closeTimer = null;
-        this.#finishHide();
-      }, wait);
-    }
 
     if (restoreFocus) {
       this.#trigger.focus();
@@ -897,61 +837,6 @@ export class PegSelect extends PegFormElement {
     }
   }
 
-  #triggerBump(): void {
-    if (!this.#field || this.isEffectivelyDisabled() || isHostReducedMotion(this)) {
-      return;
-    }
-    // Force reflow so repeated invalid submits cleanly restart the bump animation.
-    this.#field.classList.remove('is-bumping');
-    void this.#field.offsetWidth;
-    this.#field.classList.add('is-bumping');
-  }
-
-  #attachGlobalListeners(): void {
-    if (this.#globalListenersAttached) {
-      return;
-    }
-    this.#globalListenersAttached = true;
-    document.addEventListener('pointerdown', this.#handleOutsidePointerDown);
-    window.addEventListener('resize', this.#handleWindowResize);
-    // Defer scroll listener by one frame so focus-induced scroll on open does not dismiss immediately.
-    this.#scrollAttachFrame = requestAnimationFrame(() => {
-      this.#scrollAttachFrame = null;
-      if (this.#isOpen && this.#globalListenersAttached) {
-        window.addEventListener('scroll', this.#handleWindowScroll, true);
-      }
-    });
-    window.addEventListener('pointerup', this.#clearPressing);
-    window.addEventListener('pointercancel', this.#clearPressing);
-  }
-
-  #detachGlobalListeners(): void {
-    if (this.#scrollAttachFrame !== null) {
-      cancelAnimationFrame(this.#scrollAttachFrame);
-      this.#scrollAttachFrame = null;
-    }
-    if (!this.#globalListenersAttached) {
-      return;
-    }
-    this.#globalListenersAttached = false;
-    document.removeEventListener('pointerdown', this.#handleOutsidePointerDown);
-    window.removeEventListener('resize', this.#handleWindowResize);
-    window.removeEventListener('scroll', this.#handleWindowScroll, true);
-    window.removeEventListener('pointerup', this.#clearPressing);
-    window.removeEventListener('pointercancel', this.#clearPressing);
-  }
-
-  #clearTimers(): void {
-    if (this.#closeTimer !== null) {
-      window.clearTimeout(this.#closeTimer);
-      this.#closeTimer = null;
-    }
-    if (this.#typeTimer !== null) {
-      window.clearTimeout(this.#typeTimer);
-      this.#typeTimer = null;
-    }
-  }
-
   #observeLightDom(): void {
     if (this.#observer || typeof MutationObserver === 'undefined') {
       return;
@@ -974,7 +859,7 @@ export class PegSelect extends PegFormElement {
     if (this.isEffectivelyDisabled() || (event.button !== 0 && event.pointerType === 'mouse')) {
       return;
     }
-    if (!isHostReducedMotion(this)) {
+    if (!this.isReducedMotion()) {
       this.#field?.classList.add('is-pressing');
       window.addEventListener('pointerup', this.#clearPressing, { once: true });
       window.addEventListener('pointercancel', this.#clearPressing, { once: true });
@@ -985,17 +870,11 @@ export class PegSelect extends PegFormElement {
     this.#field?.classList.remove('is-pressing');
   };
 
-  #handleFieldAnimationEnd = (event: AnimationEvent): void => {
-    if (event.animationName === 'peg-bump') {
-      this.#field?.classList.remove('is-bumping');
-    }
-  };
-
   #handleTriggerClick = (): void => {
     if (this.isEffectivelyDisabled()) {
       return;
     }
-    if (this.#isOpen) {
+    if (this.#popover.isOpen) {
       this.#closeMenu({ restoreFocus: false });
     } else {
       this.#openMenu();
@@ -1003,39 +882,54 @@ export class PegSelect extends PegFormElement {
   };
 
   #handleTriggerBlur = (): void => {
-    if (!this.#isOpen) {
+    if (!this.#popover.isOpen && this.#dirty) {
       this.markTouched();
       this.syncValidity();
     }
   };
 
-  #handleOutsidePointerDown = (event: PointerEvent): void => {
-    if (!this.#isOpen) {
-      return;
+  #handleTypeAhead(key: string): void {
+    const ch = key.toLocaleLowerCase();
+    this.#typeBuffer += ch;
+    if (this.#typeTimer !== null) {
+      window.clearTimeout(this.#typeTimer);
     }
-    if (!event.composedPath().includes(this)) {
-      this.#closeMenu({ restoreFocus: false });
-      this.markTouched();
-      this.syncValidity();
-    }
-  };
+    this.#typeTimer = window.setTimeout(() => {
+      this.#typeBuffer = '';
+      this.#typeTimer = null;
+    }, 500);
 
-  #handleWindowResize = (): void => {
-    if (this.#isOpen) {
-      this.#positionMenu();
+    const repeatedSingle =
+      this.#typeBuffer.length > 1 && [...this.#typeBuffer].every((c) => c === ch);
+    const query = repeatedSingle ? ch : this.#typeBuffer;
+    const enabled = this.#entries.filter((entry) => !entry.disabled);
+    if (enabled.length === 0) {
+      return;
     }
-  };
 
-  #handleWindowScroll = (event: Event): void => {
-    if (!this.#isOpen) {
-      return;
+    let match: OptionEntry | undefined;
+    if (repeatedSingle) {
+      const currentIdx = this.#popover.isOpen ? this.#activeIndex : this.#selectedIndex;
+      const startPos = enabled.findIndex((entry) => entry.index === currentIdx);
+      for (let step = 1; step <= enabled.length; step += 1) {
+        const candidate = enabled[(startPos + step) % enabled.length]!;
+        if (candidate.label.toLocaleLowerCase().startsWith(query)) {
+          match = candidate;
+          break;
+        }
+      }
+    } else {
+      match = enabled.find((entry) => entry.label.toLocaleLowerCase().startsWith(query));
     }
-    if (this.#menu && event.composedPath().includes(this.#menu)) {
-      return;
+
+    if (match) {
+      if (this.#popover.isOpen) {
+        this.#setActiveIndex(match.index, true);
+      } else {
+        this.#selectIndex(match.index, { closeAfter: false, userInitiated: true });
+      }
     }
-    // Dismiss on outer scroll instead of chasing compositor scroll frames with position: fixed.
-    this.#closeMenu({ restoreFocus: false });
-  };
+  }
 
   #handleTriggerKeyDown = (event: KeyboardEvent): void => {
     if (this.isEffectivelyDisabled()) {
@@ -1044,19 +938,19 @@ export class PegSelect extends PegFormElement {
 
     switch (event.key) {
       case 'Escape':
-        if (this.#isOpen) {
+        if (this.#popover.isOpen) {
           event.preventDefault();
           this.#closeMenu({ restoreFocus: true });
         }
         return;
       case 'Tab':
-        if (this.#isOpen) {
+        if (this.#popover.isOpen) {
           this.#closeMenu({ restoreFocus: false });
         }
         return;
       case 'ArrowDown':
         event.preventDefault();
-        if (!this.#isOpen) {
+        if (!this.#popover.isOpen) {
           this.#openMenu();
         } else {
           this.#moveActive(1);
@@ -1064,14 +958,14 @@ export class PegSelect extends PegFormElement {
         return;
       case 'ArrowUp':
         event.preventDefault();
-        if (!this.#isOpen) {
+        if (!this.#popover.isOpen) {
           this.#openMenu();
         } else {
           this.#moveActive(-1);
         }
         return;
       case 'Home':
-        if (this.#isOpen) {
+        if (this.#popover.isOpen) {
           event.preventDefault();
           const first = this.#findNearestEnabledIndex(0, 1);
           if (first >= 0) {
@@ -1080,7 +974,7 @@ export class PegSelect extends PegFormElement {
         }
         return;
       case 'End':
-        if (this.#isOpen) {
+        if (this.#popover.isOpen) {
           event.preventDefault();
           const last = this.#findNearestEnabledIndex(this.#entries.length - 1, -1);
           if (last >= 0) {
@@ -1091,7 +985,7 @@ export class PegSelect extends PegFormElement {
       case 'Enter':
       case ' ':
         event.preventDefault();
-        if (!this.#isOpen) {
+        if (!this.#popover.isOpen) {
           this.#openMenu();
         } else if (this.#activeIndex >= 0) {
           this.#selectIndex(this.#activeIndex, { closeAfter: true, userInitiated: true });
@@ -1102,25 +996,7 @@ export class PegSelect extends PegFormElement {
     }
 
     if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      this.#typeBuffer += event.key.toLowerCase();
-      if (this.#typeTimer !== null) {
-        window.clearTimeout(this.#typeTimer);
-      }
-      this.#typeTimer = window.setTimeout(() => {
-        this.#typeBuffer = '';
-        this.#typeTimer = null;
-      }, 500);
-
-      const match = this.#entries.find(
-        (entry) => !entry.disabled && entry.label.toLowerCase().startsWith(this.#typeBuffer),
-      );
-      if (match) {
-        if (this.#isOpen) {
-          this.#setActiveIndex(match.index, true);
-        } else {
-          this.#selectIndex(match.index, { closeAfter: false, userInitiated: true });
-        }
-      }
+      this.#handleTypeAhead(event.key);
     }
   };
 }

@@ -1,12 +1,17 @@
-import { createStyleSheet, defineElement } from '../../base/peg-element.ts';
+import {
+  createEl,
+  createStyleSheet,
+  defineElement,
+  hasSlottedNodes,
+  syncCustomState,
+} from '../../base/peg-element.ts';
 import {
   type ButtonType,
   type ButtonVariant,
   validateButtonAttributes,
-} from '../../base/validators.ts';
+} from './button-validators.ts';
 import {
   buttonBaseStyles,
-  hasSlottedNodes,
   PegButtonBase,
   syncIconOnlyState,
 } from './peg-button-base.ts';
@@ -16,30 +21,6 @@ import './peg-toggle-button.ts';
 export { PegToggleButton } from './peg-toggle-button.ts';
 
 const styles = createStyleSheet(buttonCss);
-
-function ensureControlLayers(control: HTMLButtonElement | HTMLAnchorElement): void {
-  if (!control.querySelector('.surface')) {
-    const surface = document.createElement('span');
-    surface.className = 'surface';
-    surface.setAttribute('aria-hidden', 'true');
-    control.prepend(surface);
-  }
-
-  if (!control.querySelector('.content')) {
-    const content = document.createElement('span');
-    content.className = 'content';
-    for (const child of [...control.childNodes]) {
-      if (
-        child instanceof HTMLElement &&
-        (child.classList.contains('surface') || child.classList.contains('loader'))
-      ) {
-        continue;
-      }
-      content.append(child);
-    }
-    control.append(content);
-  }
-}
 
 /**
  * Native-feeling button primitive that renders a `<button>` by default or an
@@ -58,6 +39,8 @@ export class PegButton extends PegButtonBase {
     'name',
     'value',
     'aria-label',
+    'aria-labelledby',
+    'aria-describedby',
   ] as const;
 
   readonly #root: ShadowRoot;
@@ -133,15 +116,6 @@ export class PegButton extends PegButtonBase {
 
   set rel(value: string | null) {
     this.reflectStringAttr('rel', value);
-  }
-
-  /** Optional form control name submitted alongside `value` on submit. */
-  get name(): string | null {
-    return this.getAttribute('name');
-  }
-
-  set name(value: string | null) {
-    this.reflectStringAttr('name', value);
   }
 
   /** Optional form value submitted when `name` is set. */
@@ -221,28 +195,27 @@ export class PegButton extends PegButtonBase {
       this.#root.querySelector<HTMLButtonElement | HTMLAnchorElement>('[part="control"]');
 
     if (existing && existing.tagName === expectedTag) {
-      ensureControlLayers(existing);
+      existing.id = existing.id || 'control';
+      this.ensureBaseLayers(existing, 'loader');
       this.#control = existing;
       this.#bindSlots(existing);
       return existing;
     }
 
-    const control = document.createElement(isLink ? 'a' : 'button');
-    control.className = 'control';
-    control.setAttribute('part', 'control');
-    if (control instanceof HTMLButtonElement) {
-      // Prevent native shadow-root submission; #handleClick submits the outer form.
-      control.type = 'button';
-    }
-    const surface = document.createElement('span');
-    surface.className = 'surface';
-    surface.setAttribute('aria-hidden', 'true');
-    const content = document.createElement('span');
-    content.className = 'content';
-    const iconSlot = document.createElement('slot');
-    iconSlot.name = 'icon';
-    content.append(iconSlot, document.createElement('slot'));
-    control.append(surface, content);
+    // Prevent native shadow-root submission; #handleClick submits the outer form.
+    const control = createEl(
+      isLink ? 'a' : 'button',
+      isLink
+        ? { id: 'control', class: 'control', part: 'control' }
+        : { id: 'control', class: 'control', part: 'control', type: 'button' },
+      createEl('span', { class: 'surface', 'aria-hidden': 'true' }),
+      createEl(
+        'span',
+        { class: 'content' },
+        createEl('slot', { name: 'icon' }),
+        createEl('slot'),
+      ),
+    );
 
     if (existing) {
       this.clearPress();
@@ -263,18 +236,6 @@ export class PegButton extends PegButtonBase {
     const hasIcon = (this.#iconSlot?.assignedElements({ flatten: true }).length ?? 0) > 0;
     const hasLabel = hasSlottedNodes(this.#defaultSlot);
     syncIconOnlyState(this.#control, this.internals, hasIcon && !hasLabel);
-  }
-
-  #getTransitionDurationMs(): number {
-    if (this.isReducedMotion()) {
-      return 0;
-    }
-    const raw = getComputedStyle(this).getPropertyValue('--peg-transition-duration').trim();
-    const num = parseFloat(raw);
-    if (!Number.isFinite(num) || num <= 0) {
-      return 0;
-    }
-    return raw.endsWith('ms') ? num : num * 1000;
   }
 
   #clearLoaderExit(): void {
@@ -298,25 +259,23 @@ export class PegButton extends PegButtonBase {
       if (existing) {
         existing.classList.add('is-visible');
       } else {
-        const loader = document.createElement('span');
-        loader.className = 'loader';
-        loader.setAttribute('aria-hidden', 'true');
-        const dots = document.createElement('span');
-        dots.className = 'loader-dots';
-        dots.append(
-          document.createElement('span'),
-          document.createElement('span'),
-          document.createElement('span'),
+        const loader = createEl(
+          'span',
+          { class: 'loader', 'aria-hidden': 'true' },
+          createEl(
+            'span',
+            { class: 'loader-dots' },
+            createEl('span'),
+            createEl('span'),
+            createEl('span'),
+          ),
         );
-        loader.append(dots);
         control.append(loader);
-        if (immediate || this.isReducedMotion()) {
-          loader.classList.add('is-visible');
-        } else {
+        if (!immediate && !this.isReducedMotion()) {
           // Commit the off-position starting state so the enter transition plays cleanly.
           void loader.offsetWidth;
-          loader.classList.add('is-visible');
         }
+        loader.classList.add('is-visible');
       }
     } else {
       control.removeAttribute('aria-busy');
@@ -341,20 +300,14 @@ export class PegButton extends PegButtonBase {
           };
           this.#loaderExitTimer = window.setTimeout(
             finishExit,
-            Math.ceil(this.#getTransitionDurationMs() * 2) + 60,
+            Math.ceil(this.getTransitionDurationMs() * 2) + 60,
           );
           existing.classList.remove('is-visible');
         }
       }
     }
 
-    if (this.internals && 'states' in this.internals && this.internals.states) {
-      if (loading) {
-        this.internals.states.add('loading');
-      } else {
-        this.internals.states.delete('loading');
-      }
-    }
+    syncCustomState(this.internals, 'loading', loading);
   }
 
   #syncControl(immediate = false): void {
@@ -381,13 +334,7 @@ export class PegButton extends PegButtonBase {
       control.disabled = this.isEffectivelyDisabled();
     }
 
-    const ariaLabel = this.getAttribute('aria-label');
-    if (ariaLabel !== null) {
-      control.setAttribute('aria-label', ariaLabel);
-    } else {
-      control.removeAttribute('aria-label');
-    }
-
+    this.syncButtonAria(this.#root, control);
     this.#syncIconOnly();
     this.#syncLoading(control, immediate);
     if (this.isEffectivelyDisabled()) {

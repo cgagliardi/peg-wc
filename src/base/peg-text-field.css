@@ -172,32 +172,20 @@
   }
 }
 
-/* Invalid styling and tactile micro-bump. */
 .field.is-invalid:not(.is-disabled) {
   border-color: var(--peg-color-danger);
   --_bg: color-mix(in srgb, var(--peg-color-danger) 5%, var(--peg-color-bg));
 }
 
-@keyframes peg-bump {
-  0% {
-    transform: translateX(0);
+@media (prefers-reduced-motion: reduce) {
+  .field,
+  .inner,
+  .control::placeholder,
+  .ring,
+  .ring-fill {
+    transition: none !important;
+    animation: none !important;
   }
-  25% {
-    transform: translateX(-3px);
-  }
-  55% {
-    transform: translateX(2.5px);
-  }
-  80% {
-    transform: translateX(-1px);
-  }
-  100% {
-    transform: translateX(0);
-  }
-}
-
-.field.is-bumping {
-  animation: peg-bump calc(var(--peg-transition-duration) * 2.2) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @media (forced-colors: active) {

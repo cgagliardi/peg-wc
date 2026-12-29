@@ -1,23 +1,24 @@
-import { createStyleSheet, defineElement } from '../../base/peg-element.ts';
-import type { FormControlElement } from '../../base/peg-form-element.ts';
 import {
-  clearActivePopover,
-  getHostTransitionMs,
-  hideTopLayerPopover,
-  isHostReducedMotion,
+  createEl,
+  createStyleSheet,
+  createSvg,
+  defineElement,
+} from '../../base/peg-element.ts';
+import type { CustomValidityResult, FormControlElement } from '../../base/peg-form-element.ts';
+import {
+  PopoverController,
   popoverStyles,
   positionAnchoredPopover,
-  registerActivePopover,
-  showTopLayerPopover,
   supportsPopover,
 } from '../../base/peg-popover.ts';
 import { PegTextFieldElement, textFieldStyles } from '../../base/peg-text-field.ts';
-import { validateDatePickerAttributes } from '../../base/validators.ts';
 import {
   type DateMaskMeta,
   type PlainDate,
   addDays,
   addMonths,
+  applyMaskBackspace,
+  applySeparatorKey,
   comparePlainDates,
   dayOfWeek,
   daysInMonth,
@@ -26,6 +27,7 @@ import {
   formatMaskedInput,
   getDateMaskMeta,
   getFirstDayOfWeek,
+  getLocalizedTodayLabel,
   getMonthNames,
   getWeekdayNames,
   isSameDate,
@@ -35,12 +37,12 @@ import {
   resolveLocale,
   toIsoDate,
   todayPlainDate,
+  validateDatePickerAttributes,
 } from './date-utils.ts';
 import datePickerCss from './peg-date-picker.css';
 
 const styles = createStyleSheet(datePickerCss);
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 const connectedPickers = new Set<PegDatePicker>();
 let langObserver: MutationObserver | null = null;
 
@@ -71,28 +73,6 @@ function removeLangObserver(picker: PegDatePicker): void {
   }
 }
 
-function createSvg(
-  children: ReadonlyArray<readonly [string, Record<string, string>]>,
-  strokeWidth = '1.9',
-): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', strokeWidth);
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  for (const [tag, attrs] of children) {
-    const el = document.createElementNS(SVG_NS, tag);
-    for (const [key, val] of Object.entries(attrs)) {
-      el.setAttribute(key, val);
-    }
-    svg.append(el);
-  }
-  return svg;
-}
-
 const createCalendarIcon = (): SVGSVGElement =>
   createSvg([
     ['rect', { x: '3', y: '4', width: '18', height: '18', rx: '3' }],
@@ -113,35 +93,20 @@ const createClearIcon = (): SVGSVGElement =>
 const createChevronIcon = (points: string): SVGSVGElement =>
   createSvg([['polyline', { points }]], '2.1');
 
-function getCurrentLocale(): string {
-  const docLang =
-    typeof document !== 'undefined' ? (document.documentElement.getAttribute('lang') ?? '') : '';
-  const navLang = typeof navigator !== 'undefined' ? (navigator.language ?? 'en-US') : 'en-US';
-  return resolveLocale(docLang, navLang);
-}
-
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(
     container.querySelectorAll<HTMLElement>('button:not(:disabled), [tabindex="0"]'),
   ).filter((el) => el.offsetParent !== null);
 }
 
-function copyNativeValidityFlags(state: ValidityState): ValidityStateFlags {
-  const flags: ValidityStateFlags = {};
-  if (state.valueMissing) flags.valueMissing = true;
-  if (state.rangeUnderflow) flags.rangeUnderflow = true;
-  if (state.rangeOverflow) flags.rangeOverflow = true;
-  if (state.badInput) flags.badInput = true;
-  if (state.customError) flags.customError = true;
-  return flags;
-}
-
 type CalendarViewMode = 'days' | 'months' | 'years';
+type CalendarAnim = 'none' | 'slide-next' | 'slide-prev' | 'zoom-in';
 
 /**
  * Form-associated localized single-date picker with smart mask typing,
  * paste normalization, inline clear, and an anchored calendar popover.
- * Uses `<html lang>` + `navigator.language` via `Intl.DateTimeFormat`.
+ * Uses the nearest `[lang]` ancestor (or `<html lang>`) + `navigator.language`
+ * via `Intl.DateTimeFormat`, with optional attributes to override UI/ARIA labels.
  */
 export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
   static observedAttributes = [
@@ -153,16 +118,31 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     'readonly',
     'required',
     'autocomplete',
+    'lang',
+    'clear-label',
+    'toggle-label',
+    'dialog-label',
+    'previous-label',
+    'next-label',
+    'today-label',
+    'invalid-date-message',
     'aria-label',
+    'aria-labelledby',
+    'aria-describedby',
   ] as const;
 
   readonly #root: ShadowRoot;
+  readonly #popoverCtrl: PopoverController;
   #field: HTMLDivElement | null = null;
   #control: HTMLInputElement | null = null;
   #clearBtn: HTMLButtonElement | null = null;
   #toggleBtn: HTMLButtonElement | null = null;
   #popover: HTMLDivElement | null = null;
-  #header: HTMLDivElement | null = null;
+  #prevBtn: HTMLButtonElement | null = null;
+  #monthBtn: HTMLButtonElement | null = null;
+  #yearBtn: HTMLButtonElement | null = null;
+  #nextBtn: HTMLButtonElement | null = null;
+  #srStatus: HTMLSpanElement | null = null;
   #viewport: HTMLDivElement | null = null;
   #todayBtn: HTMLButtonElement | null = null;
   #nativeDate: HTMLInputElement | null = null;
@@ -172,28 +152,31 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
   #value: PlainDate | null = null;
   #dirty = false;
   #hasBadInput = false;
-  #wasInvalid = false;
   #suppressInvalidWhileTyping = false;
-  #customValidityMessage = '';
-  #isOpen = false;
   #suppressAutoOpen = false;
-  #closeTimer: number | null = null;
-  #scrollAttachFrame: number | null = null;
-  #globalListenersAttached = false;
 
   #viewMode: CalendarViewMode = 'days';
   #viewYear = 0;
   #viewMonth = 1;
   #focusedDay: PlainDate;
 
-  readonly #closeFromRegistry = (): void => {
-    this.#closePopover({ restoreFocus: false });
-  };
-
   constructor() {
     super();
     this.#root = this.attachShadowRoot([textFieldStyles, popoverStyles, styles]);
-    this.#locale = getCurrentLocale();
+    this.#popoverCtrl = new PopoverController(this, {
+      onOutsidePointerDown: () => {
+        this.#suppressInvalidWhileTyping = false;
+        this.#closePopover({ restoreFocus: false });
+        if (this.#dirty) {
+          this.markTouched();
+          this.syncValidity();
+        }
+      },
+      onResize: () => this.#positionPopover(),
+      onScrollOutside: () => this.#closePopover({ restoreFocus: false }),
+      onCloseFromRegistry: () => this.#closePopover({ restoreFocus: false }),
+    });
+    this.#locale = this.#resolveCurrentLocale();
     this.#meta = getDateMaskMeta(this.#locale);
     const today = todayPlainDate();
     this.#viewYear = today.year;
@@ -202,7 +185,6 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     this.addEventListener('click', this.#handleHostClick);
     this.addEventListener('invalid', () => {
       this.#suppressInvalidWhileTyping = false;
-      this.syncValidity();
     });
   }
 
@@ -227,7 +209,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     }
     this.#syncNativeAndActions();
     this.syncValidity();
-    if (this.#isOpen) {
+    if (this.#popoverCtrl.isOpen) {
       this.#renderCalendar('none');
     }
   }
@@ -247,11 +229,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
   }
 
   set min(value: string) {
-    if (value) {
-      this.setAttribute('min', value);
-    } else {
-      this.removeAttribute('min');
-    }
+    this.setAttribute('min', value);
   }
 
   /** Maximum selectable ISO date (`YYYY-MM-DD`). */
@@ -260,34 +238,75 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
   }
 
   set max(value: string) {
-    if (value) {
-      this.setAttribute('max', value);
-    } else {
-      this.removeAttribute('max');
-    }
+    this.setAttribute('max', value);
   }
 
-  /** Whether the control is read-only. */
-  get readOnly(): boolean {
-    return this.hasAttribute('readonly');
+  /** Accessible label for the inline clear button. Defaults to `'Clear date'`. */
+  get clearLabel(): string {
+    return this.getAttribute('clear-label') ?? 'Clear date';
   }
 
-  set readOnly(value: boolean) {
-    this.reflectBooleanAttr('readonly', value);
+  set clearLabel(value: string) {
+    this.setAttribute('clear-label', value);
   }
 
-  /** Browser autocomplete hint forwarded to the internal text input. */
-  get autocomplete(): string {
-    return this.getAttribute('autocomplete') ?? '';
+  /** Accessible label for the calendar toggle button. Defaults to `'Toggle calendar'`. */
+  get toggleLabel(): string {
+    return this.getAttribute('toggle-label') ?? 'Toggle calendar';
   }
 
-  set autocomplete(value: string) {
-    this.setAttribute('autocomplete', value);
+  set toggleLabel(value: string) {
+    this.setAttribute('toggle-label', value);
   }
 
-  /** Re-reads `<html lang>` and updates placeholder, formatted text, and open calendar labels. */
+  /** Accessible label for the calendar dialog. Defaults to `'Choose date'`. */
+  get dialogLabel(): string {
+    return this.getAttribute('dialog-label') ?? 'Choose date';
+  }
+
+  set dialogLabel(value: string) {
+    this.setAttribute('dialog-label', value);
+  }
+
+  /** Accessible label for the previous period button. Defaults to `'Previous'`. */
+  get previousLabel(): string {
+    return this.getAttribute('previous-label') ?? 'Previous';
+  }
+
+  set previousLabel(value: string) {
+    this.setAttribute('previous-label', value);
+  }
+
+  /** Accessible label for the next period button. Defaults to `'Next'`. */
+  get nextLabel(): string {
+    return this.getAttribute('next-label') ?? 'Next';
+  }
+
+  set nextLabel(value: string) {
+    this.setAttribute('next-label', value);
+  }
+
+  /** Label for the footer Today shortcut. Defaults to `Intl.RelativeTimeFormat` for the active locale. */
+  get todayLabel(): string {
+    return this.getAttribute('today-label') ?? getLocalizedTodayLabel(this.#locale);
+  }
+
+  set todayLabel(value: string) {
+    this.setAttribute('today-label', value);
+  }
+
+  /** Validation message shown for incomplete/unparseable date input. */
+  get invalidDateMessage(): string {
+    return this.getAttribute('invalid-date-message') ?? '';
+  }
+
+  set invalidDateMessage(value: string) {
+    this.setAttribute('invalid-date-message', value);
+  }
+
+  /** Re-reads nearest `[lang]` / `<html lang>` and updates placeholder, formatted text, and labels. */
   refreshLocale(): void {
-    const nextLocale = getCurrentLocale();
+    const nextLocale = this.#resolveCurrentLocale();
     if (nextLocale === this.#locale) {
       return;
     }
@@ -306,8 +325,9 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
         }
       }
     }
+    this.#syncUiLabels();
     this.#syncNativeAndActions();
-    if (this.#isOpen) {
+    if (this.#popoverCtrl.isOpen) {
       this.#renderCalendar('none');
       this.#positionPopover();
     }
@@ -318,55 +338,27 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     return super.reportValidity();
   }
 
-  override setCustomValidity(message: string): void {
-    this.#customValidityMessage = message;
-    this.#nativeDate?.setCustomValidity(message);
-    this.syncValidity();
-  }
-
   override connectedCallback(): void {
     super.connectedCallback();
     ensureLangObserver(this);
     this.refreshLocale();
     this.#ensureDom();
     this.#syncAttributes();
+    this.#syncUiLabels();
     if (!this.#dirty) {
-      const initial = parseIsoDate(this.getAttribute('value'));
-      this.#value = initial;
-      if (this.#control) {
-        this.#control.value = initial ? formatDateForMask(initial, this.#meta) : '';
-      }
-      if (initial) {
-        this.#viewYear = initial.year;
-        this.#viewMonth = initial.month;
-        this.#focusedDay = initial;
-      }
+      this.#applyIsoValue(this.getAttribute('value'));
     }
     this.#syncNativeAndActions();
-    this.#syncLabels();
+    if (this.#control) {
+      this.initAccessibleName(this.#root, this.#control);
+    }
     this.syncValidity();
-    queueMicrotask(() => {
-      if (this.isConnected && this.#control) {
-        this.#syncLabels();
-      }
-    });
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     removeLangObserver(this);
-    this.#detachGlobalListeners();
-    if (this.#closeTimer !== null) {
-      window.clearTimeout(this.#closeTimer);
-      this.#closeTimer = null;
-    }
-    if (this.#isOpen) {
-      this.#isOpen = false;
-      if (this.#popover) {
-        hideTopLayerPopover(this.#popover);
-      }
-    }
-    clearActivePopover(this.#closeFromRegistry);
+    this.#popoverCtrl.destroy(this.#popover);
     this.#field?.classList.remove('is-open');
   }
 
@@ -380,37 +372,35 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
       return;
     }
     this.#ensureDom();
+    if (name === 'lang') {
+      this.refreshLocale();
+    }
     if (name === 'value' && !this.#dirty) {
-      const parsed = parseIsoDate(newValue);
-      this.#value = parsed;
       this.#hasBadInput = false;
-      if (this.#control) {
-        this.#control.value = parsed ? formatDateForMask(parsed, this.#meta) : '';
-      }
-      if (parsed) {
-        this.#viewYear = parsed.year;
-        this.#viewMonth = parsed.month;
-        this.#focusedDay = parsed;
-      }
+      this.#applyIsoValue(newValue);
     }
     this.#syncAttributes();
+    this.#syncUiLabels();
     this.#syncNativeAndActions();
-    if ((this.isEffectivelyDisabled() || this.readOnly) && this.#isOpen) {
+    if ((this.isEffectivelyDisabled() || this.readOnly) && this.#popoverCtrl.isOpen) {
       this.#closePopover({ restoreFocus: false });
     }
-    if (this.#isOpen && (name === 'min' || name === 'max')) {
+    if (this.#popoverCtrl.isOpen && (name === 'min' || name === 'max')) {
       this.#renderCalendar('none');
     }
     this.syncValidity();
-    if (name === 'aria-label') {
-      this.#syncLabels();
+    if (
+      (name === 'aria-label' || name === 'aria-labelledby' || name === 'aria-describedby') &&
+      this.#control
+    ) {
+      this.syncAccessibleName(this.#root, this.#control);
     }
   }
 
   override formDisabledCallback(disabled: boolean): void {
     super.formDisabledCallback(disabled);
     this.#syncNativeAndActions();
-    if (this.isEffectivelyDisabled() && this.#isOpen) {
+    if (this.isEffectivelyDisabled() && this.#popoverCtrl.isOpen) {
       this.#closePopover({ restoreFocus: false });
     }
   }
@@ -420,20 +410,11 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     this.#dirty = false;
     this.#hasBadInput = false;
     this.#suppressInvalidWhileTyping = false;
-    const initial = parseIsoDate(this.getAttribute('value'));
-    this.#value = initial;
-    if (this.#control) {
-      this.#control.value = initial ? formatDateForMask(initial, this.#meta) : '';
-    }
-    if (initial) {
-      this.#viewYear = initial.year;
-      this.#viewMonth = initial.month;
-      this.#focusedDay = initial;
-    }
+    this.#applyIsoValue(this.getAttribute('value'));
     this.resetTouched();
     this.#syncNativeAndActions();
     this.syncValidity();
-    if (this.#isOpen) {
+    if (this.#popoverCtrl.isOpen) {
       this.#closePopover({ restoreFocus: false });
     }
   }
@@ -460,9 +441,13 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     return this.#control;
   }
 
-  protected override syncValidity(): void {
-    if (!this.#nativeDate || !this.#control) {
-      return;
+  protected override shouldShowInvalid(): boolean {
+    return this.isTouched() && !this.#suppressInvalidWhileTyping;
+  }
+
+  protected override resolveCustomValidity(): CustomValidityResult | null {
+    if (!this.#nativeDate) {
+      return null;
     }
     this.#nativeDate.disabled = this.isEffectivelyDisabled();
     this.#nativeDate.required = this.required;
@@ -470,68 +455,51 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     this.syncOptionalAttr(this.#nativeDate, 'max', parseIsoDate(this.max) ? this.max.trim() : null);
     this.#nativeDate.value = toIsoDate(this.#value);
 
-    const disabled = this.isEffectivelyDisabled();
-    const hasBad = !disabled && this.#hasBadInput;
+    const hasBad = !this.isEffectivelyDisabled() && this.#hasBadInput;
+    const customMsg = this.getCustomValidityMessage();
+    const invalidMsg =
+      this.invalidDateMessage || `Enter a valid date (${this.#meta.template}).`;
+    this.#nativeDate.setCustomValidity(hasBad && !customMsg ? invalidMsg : customMsg);
 
-    if (hasBad && !this.#customValidityMessage) {
-      this.#nativeDate.setCustomValidity(`Enter a valid date (${this.#meta.template}).`);
-    } else {
-      this.#nativeDate.setCustomValidity(this.#customValidityMessage);
+    const valid = !hasBad && this.#nativeDate.validity.valid;
+    if (valid) {
+      return { valid: true };
     }
-
-    const isValid = disabled || (!hasBad && this.#nativeDate.validity.valid);
-    if (this.internals) {
-      if (isValid) {
-        this.internals.setValidity({});
-      } else {
-        const flags = copyNativeValidityFlags(this.#nativeDate.validity);
-        if (hasBad) {
-          flags.badInput = true;
-          delete flags.customError;
-        }
-        const message = this.#nativeDate.validationMessage || 'Please enter a valid date.';
-        this.internals.setValidity(flags, message, this.#control);
-      }
-    }
-
-    const showInvalid =
-      !disabled && !isValid && this.#isTouchedOrSubmitted() && !this.#suppressInvalidWhileTyping;
-    this.#control.classList.toggle('is-invalid', showInvalid);
-    this.#field?.classList.toggle('is-invalid', showInvalid);
-    if (showInvalid) {
-      this.#control.setAttribute('aria-invalid', 'true');
-    } else {
-      this.#control.removeAttribute('aria-invalid');
-    }
-    if (showInvalid && !this.#wasInvalid) {
-      this.#triggerBump();
-    }
-    this.#wasInvalid = showInvalid;
+    const flags: ValidityStateFlags = {};
+    const state = this.#nativeDate.validity;
+    if (state.valueMissing) flags.valueMissing = true;
+    if (state.rangeUnderflow) flags.rangeUnderflow = true;
+    if (state.rangeOverflow) flags.rangeOverflow = true;
+    if (state.badInput || hasBad) flags.badInput = true;
+    if (state.customError && !hasBad) flags.customError = true;
+    return {
+      valid: false,
+      flags,
+      message: this.#nativeDate.validationMessage || invalidMsg,
+    };
   }
 
-  #touchedLocally = false;
-
-  protected override markTouched(): void {
-    this.#touchedLocally = true;
-    super.markTouched();
+  #resolveCurrentLocale(): string {
+    const hostLang =
+      typeof this.closest === 'function' ? this.closest('[lang]')?.getAttribute('lang') : null;
+    const docLang =
+      hostLang ??
+      (typeof document !== 'undefined' ? (document.documentElement.getAttribute('lang') ?? '') : '');
+    const navLang = typeof navigator !== 'undefined' ? (navigator.language ?? 'en-US') : 'en-US';
+    return resolveLocale(docLang, navLang);
   }
 
-  protected override resetTouched(): void {
-    this.#touchedLocally = false;
-    super.resetTouched();
-  }
-
-  #isTouchedOrSubmitted(): boolean {
-    return this.#touchedLocally;
-  }
-
-  #triggerBump(): void {
-    if (!this.#field || this.isEffectivelyDisabled() || isHostReducedMotion(this)) {
-      return;
+  #applyIsoValue(raw: string | null): void {
+    const parsed = parseIsoDate(raw);
+    this.#value = parsed;
+    if (this.#control) {
+      this.#control.value = parsed ? formatDateForMask(parsed, this.#meta) : '';
     }
-    this.#field.classList.remove('is-bumping');
-    void this.#field.offsetWidth;
-    this.#field.classList.add('is-bumping');
+    if (parsed) {
+      this.#viewYear = parsed.year;
+      this.#viewMonth = parsed.month;
+      this.#focusedDay = parsed;
+    }
   }
 
   #ensureDom(): void {
@@ -543,7 +511,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     const control =
       existingControl instanceof HTMLInputElement
         ? existingControl
-        : document.createElement('input');
+        : createEl('input', { id: 'control', class: 'control', part: 'control' });
     control.type = 'text';
     control.id = control.id || 'control';
     control.classList.add('control');
@@ -560,76 +528,130 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
 
     const field = this.bindFieldControl(this.#root, control);
 
-    const actions = document.createElement('div');
-    actions.className = 'actions';
+    let actions = field.querySelector<HTMLDivElement>('.actions');
+    if (!actions) {
+      actions = createEl('div', { class: 'actions' });
+      field.append(actions);
+    }
 
-    const clearBtn = document.createElement('button');
-    clearBtn.type = 'button';
-    clearBtn.className = 'icon-btn is-clear';
-    clearBtn.setAttribute('part', 'clear');
-    clearBtn.tabIndex = -1;
-    clearBtn.setAttribute('aria-label', 'Clear date');
-    clearBtn.append(createClearIcon());
+    let clearBtn = actions.querySelector<HTMLButtonElement>('[part="clear"]');
+    if (!clearBtn) {
+      clearBtn = createEl(
+        'button',
+        { type: 'button', class: 'icon-btn is-clear', part: 'clear', tabindex: '-1' },
+        createClearIcon(),
+      );
+      actions.append(clearBtn);
+    }
 
-    const toggleBtn = document.createElement('button');
-    toggleBtn.type = 'button';
-    toggleBtn.className = 'icon-btn';
-    toggleBtn.setAttribute('part', 'toggle');
-    toggleBtn.tabIndex = -1;
-    toggleBtn.setAttribute('aria-label', 'Toggle calendar');
-    toggleBtn.setAttribute('aria-expanded', 'false');
-    toggleBtn.append(createCalendarIcon());
+    let toggleBtn = actions.querySelector<HTMLButtonElement>('[part="toggle"]');
+    if (!toggleBtn) {
+      toggleBtn = createEl(
+        'button',
+        {
+          type: 'button',
+          class: 'icon-btn',
+          part: 'toggle',
+          tabindex: '-1',
+          'aria-expanded': 'false',
+        },
+        createCalendarIcon(),
+      );
+      actions.append(toggleBtn);
+    }
 
-    actions.append(clearBtn, toggleBtn);
-    field.append(actions);
-
-    const popover = document.createElement('div');
-    popover.id = 'popover';
-    popover.className = 'popover peg-popover';
-    popover.setAttribute('part', 'popover');
-    popover.setAttribute('role', 'dialog');
-    popover.setAttribute('aria-label', 'Choose date');
+    let popover =
+      this.#root.querySelector<HTMLDivElement>('[part="popover"]') ??
+      this.#root.querySelector<HTMLDivElement>('#popover');
+    if (!popover) {
+      popover = createEl('div', {
+        id: 'popover',
+        class: 'popover peg-popover',
+        part: 'popover',
+        role: 'dialog',
+      });
+      this.#root.append(popover);
+    } else {
+      popover.id = popover.id || 'popover';
+      popover.classList.add('popover', 'peg-popover');
+      popover.setAttribute('role', 'dialog');
+    }
     if (supportsPopover) {
       popover.setAttribute('popover', 'manual');
     }
 
-    const cal = document.createElement('div');
-    cal.className = 'cal';
-    cal.setAttribute('part', 'calendar');
+    let cal = popover.querySelector<HTMLDivElement>('.cal');
+    if (!cal) {
+      cal = createEl('div', { class: 'cal', part: 'calendar' });
+      popover.prepend(cal);
+    }
 
-    const header = document.createElement('div');
-    header.className = 'cal-header';
+    let header = cal.querySelector<HTMLDivElement>('.cal-header');
+    if (!header) {
+      header = createEl('div', { class: 'cal-header' });
+      cal.prepend(header);
+    }
 
-    const viewport = document.createElement('div');
-    viewport.className = 'viewport';
+    // Build header buttons once so keyboard focus survives month/year navigation.
+    let prevBtn = header.querySelector<HTMLButtonElement>('.nav-btn[data-nav="prev"]');
+    let nextBtn = header.querySelector<HTMLButtonElement>('.nav-btn[data-nav="next"]');
+    let monthBtn = header.querySelector<HTMLButtonElement>('.text-tab[data-tab="month"]');
+    let yearBtn = header.querySelector<HTMLButtonElement>('.text-tab[data-tab="year"]');
 
-    cal.append(header, viewport);
+    if (!prevBtn || !nextBtn || !monthBtn || !yearBtn) {
+      prevBtn = createEl(
+        'button',
+        { type: 'button', class: 'nav-btn', 'data-nav': 'prev' },
+        createChevronIcon('15 18 9 12 15 6'),
+      );
+      nextBtn = createEl(
+        'button',
+        { type: 'button', class: 'nav-btn', 'data-nav': 'next' },
+        createChevronIcon('9 18 15 12 9 6'),
+      );
+      monthBtn = createEl('button', { type: 'button', class: 'text-tab', 'data-tab': 'month' });
+      yearBtn = createEl('button', { type: 'button', class: 'text-tab', 'data-tab': 'year' });
+      header.replaceChildren(
+        prevBtn,
+        createEl('div', { class: 'text-triggers' }, monthBtn, yearBtn),
+        nextBtn,
+      );
+    }
 
-    const footer = document.createElement('div');
-    footer.className = 'footer';
+    let srStatus = popover.querySelector<HTMLSpanElement>('.sr-status');
+    if (!srStatus) {
+      srStatus = createEl('span', { class: 'sr-status', 'aria-live': 'polite' });
+      cal.append(srStatus);
+    }
 
-    const todayBtn = document.createElement('button');
-    todayBtn.type = 'button';
-    todayBtn.className = 'foot-btn';
-    todayBtn.textContent = 'Today';
-    todayBtn.addEventListener('click', () => {
-      const today = todayPlainDate();
-      if (!this.#isDateOutOfBounds(today)) {
-        this.#commitDate(today, { close: true, restoreFocus: true, emitEvents: true });
-      }
-    });
-    footer.append(todayBtn);
+    let viewport = cal.querySelector<HTMLDivElement>('.viewport');
+    if (!viewport) {
+      viewport = createEl('div', { class: 'viewport' });
+      cal.append(viewport);
+    }
 
-    popover.append(cal, footer);
+    let footer = popover.querySelector<HTMLDivElement>('.footer');
+    let todayBtn = footer?.querySelector<HTMLButtonElement>('.foot-btn') ?? null;
+    if (!footer) {
+      todayBtn = createEl('button', { type: 'button', class: 'foot-btn' });
+      footer = createEl('div', { class: 'footer' }, todayBtn);
+      popover.append(footer);
+    } else if (!todayBtn) {
+      todayBtn = createEl('button', { type: 'button', class: 'foot-btn' });
+      footer.append(todayBtn);
+    }
 
-    const nativeDate = document.createElement('input');
-    nativeDate.type = 'date';
-    nativeDate.className = 'native-date';
-    nativeDate.hidden = true;
-    nativeDate.tabIndex = -1;
-    nativeDate.setAttribute('aria-hidden', 'true');
-
-    this.#root.append(popover, nativeDate);
+    let nativeDate = this.#root.querySelector<HTMLInputElement>('input.native-date');
+    if (!nativeDate) {
+      nativeDate = createEl('input', {
+        type: 'date',
+        class: 'native-date',
+        hidden: true,
+        tabindex: '-1',
+        'aria-hidden': 'true',
+      });
+      this.#root.append(nativeDate);
+    }
 
     control.addEventListener('focus', this.#handleControlFocus);
     control.addEventListener('click', this.#handleControlClick);
@@ -639,6 +661,22 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     control.addEventListener('input', this.#handleControlInput);
     clearBtn.addEventListener('click', this.#handleClearClick);
     toggleBtn.addEventListener('click', this.#handleToggleClick);
+    prevBtn.addEventListener('click', () => this.#navigatePeriod(-1));
+    nextBtn.addEventListener('click', () => this.#navigatePeriod(1));
+    monthBtn.addEventListener('click', () => {
+      this.#viewMode = this.#viewMode === 'months' ? 'days' : 'months';
+      this.#renderCalendar('zoom-in', undefined, this.#viewMode === 'months');
+    });
+    yearBtn.addEventListener('click', () => {
+      this.#viewMode = this.#viewMode === 'years' ? 'days' : 'years';
+      this.#renderCalendar('zoom-in', undefined, this.#viewMode === 'years');
+    });
+    todayBtn.addEventListener('click', () => {
+      const today = todayPlainDate();
+      if (!this.#isDateOutOfBounds(today)) {
+        this.#commitDate(today, { close: true, restoreFocus: true, emitEvents: true });
+      }
+    });
     popover.addEventListener('keydown', this.#handlePopoverKeyDown);
 
     this.#field = field;
@@ -646,7 +684,11 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     this.#clearBtn = clearBtn;
     this.#toggleBtn = toggleBtn;
     this.#popover = popover;
-    this.#header = header;
+    this.#prevBtn = prevBtn;
+    this.#monthBtn = monthBtn;
+    this.#yearBtn = yearBtn;
+    this.#nextBtn = nextBtn;
+    this.#srStatus = srStatus;
     this.#viewport = viewport;
     this.#todayBtn = todayBtn;
     this.#nativeDate = nativeDate;
@@ -663,9 +705,14 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     this.#control.required = this.required;
   }
 
-  #syncLabels(): void {
-    if (this.#control) {
-      this.syncAccessibleName(this.#root, this.#control);
+  #syncUiLabels(): void {
+    this.#clearBtn?.setAttribute('aria-label', this.clearLabel);
+    this.#toggleBtn?.setAttribute('aria-label', this.toggleLabel);
+    this.#popover?.setAttribute('aria-label', this.dialogLabel);
+    this.#prevBtn?.setAttribute('aria-label', this.previousLabel);
+    this.#nextBtn?.setAttribute('aria-label', this.nextLabel);
+    if (this.#todayBtn) {
+      this.#todayBtn.textContent = this.todayLabel;
     }
   }
 
@@ -700,13 +747,10 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
   #isDateOutOfBounds(date: PlainDate): boolean {
     const minDate = parseIsoDate(this.min);
     const maxDate = parseIsoDate(this.max);
-    if (minDate && comparePlainDates(date, minDate) < 0) {
-      return true;
-    }
-    if (maxDate && comparePlainDates(date, maxDate) > 0) {
-      return true;
-    }
-    return false;
+    return Boolean(
+      (minDate && comparePlainDates(date, minDate) < 0) ||
+        (maxDate && comparePlainDates(date, maxDate) > 0),
+    );
   }
 
   #clampToBounds(date: PlainDate): PlainDate {
@@ -779,7 +823,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
 
     if (options.close) {
       this.#closePopover({ restoreFocus: options.restoreFocus });
-    } else if (this.#isOpen) {
+    } else if (this.#popoverCtrl.isOpen) {
       this.#renderCalendar('none');
     }
   }
@@ -801,7 +845,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
         this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
         this.dispatchChange();
       }
-      if (this.#isOpen) {
+      if (this.#popoverCtrl.isOpen) {
         this.#renderCalendar('none');
       }
       return;
@@ -824,7 +868,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
       if (changed) {
         this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
         this.dispatchChange();
-        if (this.#isOpen) {
+        if (this.#popoverCtrl.isOpen) {
           this.#viewMode = 'days';
           this.#renderCalendar('none');
         }
@@ -839,7 +883,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
       if (hadValue) {
         this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
         this.dispatchChange();
-        if (this.#isOpen) {
+        if (this.#popoverCtrl.isOpen) {
           this.#renderCalendar('none');
         }
       }
@@ -862,7 +906,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     if (
       this.isEffectivelyDisabled() ||
       this.readOnly ||
-      this.#isOpen ||
+      this.#popoverCtrl.isOpen ||
       !this.#field ||
       !this.#popover ||
       !this.#control ||
@@ -871,15 +915,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
       return;
     }
 
-    registerActivePopover(this.#closeFromRegistry);
-
-    if (this.#closeTimer !== null) {
-      window.clearTimeout(this.#closeTimer);
-      this.#closeTimer = null;
-    }
-    this.#popover.classList.remove('is-closing');
     this.#viewMode = 'days';
-
     if (this.#value) {
       this.#viewYear = this.#value.year;
       this.#viewMonth = this.#value.month;
@@ -892,15 +928,13 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     }
 
     this.#renderCalendar('none');
-    showTopLayerPopover(this.#popover);
-    this.#isOpen = true;
+    this.#popoverCtrl.open(this.#popover);
     this.#positionPopover();
     void this.#popover.offsetWidth;
     this.#field.classList.add('is-open');
     this.#popover.classList.add('is-open');
     this.#control.setAttribute('aria-expanded', 'true');
     this.#toggleBtn.setAttribute('aria-expanded', 'true');
-    this.#attachGlobalListeners();
 
     if (focusGrid) {
       this.#focusCalendarGrid();
@@ -908,29 +942,13 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
   }
 
   #closePopover({ restoreFocus }: { restoreFocus: boolean }): void {
-    if (!this.#isOpen || !this.#field || !this.#popover || !this.#control || !this.#toggleBtn) {
+    if (!this.#popoverCtrl.isOpen || !this.#field || !this.#popover || !this.#control || !this.#toggleBtn) {
       return;
     }
-    this.#isOpen = false;
-    clearActivePopover(this.#closeFromRegistry);
-    this.#detachGlobalListeners();
+    this.#popoverCtrl.close(this.#popover);
     this.#field.classList.remove('is-open');
-    this.#popover.classList.remove('is-open');
     this.#control.setAttribute('aria-expanded', 'false');
     this.#toggleBtn.setAttribute('aria-expanded', 'false');
-
-    if (isHostReducedMotion(this)) {
-      hideTopLayerPopover(this.#popover);
-    } else {
-      this.#popover.classList.add('is-closing');
-      const wait = Math.max(120, getHostTransitionMs(this) * 1.4);
-      this.#closeTimer = window.setTimeout(() => {
-        this.#closeTimer = null;
-        if (this.#popover) {
-          hideTopLayerPopover(this.#popover);
-        }
-      }, wait);
-    }
 
     if (restoreFocus) {
       this.#focusInput({ suppressOpen: true });
@@ -940,7 +958,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
   }
 
   #navigatePeriod(delta: number): void {
-    const anim = delta > 0 ? 'slide-next' : 'slide-prev';
+    const anim: CalendarAnim = delta > 0 ? 'slide-next' : 'slide-prev';
     if (this.#viewMode === 'days') {
       const next = addMonths({ year: this.#viewYear, month: this.#viewMonth, day: 1 }, delta);
       this.#viewYear = next.year;
@@ -950,13 +968,11 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     } else {
       this.#viewYear = Math.max(100, Math.min(9999, this.#viewYear + delta * 12));
     }
-    this.#renderCalendar(anim);
+    this.#renderCalendar(anim, undefined, false, true);
   }
 
   #attachGlidePill(container: HTMLElement, itemSelector: string): void {
-    const pill = document.createElement('span');
-    pill.className = 'glide-pill';
-    pill.setAttribute('aria-hidden', 'true');
+    const pill = createEl('span', { class: 'glide-pill', 'aria-hidden': 'true' });
     container.prepend(pill);
     let hasPositioned = false;
 
@@ -969,7 +985,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
         pill.classList.remove('is-visible');
         return;
       }
-      if (!hasPositioned || isHostReducedMotion(this)) {
+      if (!hasPositioned || this.isReducedMotion()) {
         pill.classList.add('is-instant');
       }
       pill.style.width = `${target.offsetWidth}px`;
@@ -1007,247 +1023,225 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     });
   }
 
-  #renderCalendar(anim: 'none' | 'slide-next' | 'slide-prev' | 'zoom-in', focusDate?: PlainDate): void {
-    if (!this.#header || !this.#viewport) {
-      return;
+  #renderHeader(monthsLong: readonly string[], announce: boolean): void {
+    const monthName = monthsLong[this.#viewMonth - 1] ?? '';
+    if (this.#monthBtn) {
+      this.#monthBtn.classList.toggle('is-active', this.#viewMode === 'months');
+      this.#monthBtn.setAttribute('aria-expanded', String(this.#viewMode === 'months'));
+      this.#monthBtn.replaceChildren(monthName, createChevronIcon('6 9 12 15 18 9'));
     }
+    if (this.#yearBtn) {
+      this.#yearBtn.classList.toggle('is-active', this.#viewMode === 'years');
+      this.#yearBtn.setAttribute('aria-expanded', String(this.#viewMode === 'years'));
+      this.#yearBtn.replaceChildren(String(this.#viewYear), createChevronIcon('6 9 12 15 18 9'));
+    }
+    if (announce && this.#srStatus) {
+      if (this.#viewMode === 'days') {
+        this.#srStatus.textContent = `${monthName} ${this.#viewYear}`;
+      } else if (this.#viewMode === 'months') {
+        this.#srStatus.textContent = String(this.#viewYear);
+      } else {
+        const start = Math.floor(this.#viewYear / 12) * 12;
+        this.#srStatus.textContent = `${start}–${start + 11}`;
+      }
+    }
+  }
 
+  #renderDaysView(
+    view: HTMLDivElement,
+    monthsLong: readonly string[],
+    focusDate?: PlainDate,
+  ): void {
     const locale = this.#locale;
-    const monthsLong = getMonthNames(locale, 'long');
-    const monthsShort = getMonthNames(locale, 'short');
     const firstDay = getFirstDayOfWeek(locale);
     const weekdays = getWeekdayNames(locale, firstDay);
     const today = todayPlainDate();
 
-    this.#header.replaceChildren();
+    const wdRow = createEl('div', { class: 'weekdays', 'aria-hidden': 'true' });
+    for (const wd of weekdays) {
+      wdRow.append(createEl('span', { class: 'weekday' }, wd));
+    }
 
-    const prevBtn = document.createElement('button');
-    prevBtn.type = 'button';
-    prevBtn.className = 'nav-btn';
-    prevBtn.setAttribute('aria-label', 'Previous');
-    prevBtn.append(createChevronIcon('15 18 9 12 15 6'));
-    prevBtn.addEventListener('click', () => this.#navigatePeriod(-1));
-
-    const nextBtn = document.createElement('button');
-    nextBtn.type = 'button';
-    nextBtn.className = 'nav-btn';
-    nextBtn.setAttribute('aria-label', 'Next');
-    nextBtn.append(createChevronIcon('9 18 15 12 9 6'));
-    nextBtn.addEventListener('click', () => this.#navigatePeriod(1));
-
-    const triggers = document.createElement('div');
-    triggers.className = 'text-triggers';
-
-    const monthBtn = document.createElement('button');
-    monthBtn.type = 'button';
-    monthBtn.className = `text-tab${this.#viewMode === 'months' ? ' is-active' : ''}`;
-    monthBtn.textContent = monthsLong[this.#viewMonth - 1] ?? '';
-    monthBtn.append(createChevronIcon('6 9 12 15 18 9'));
-    monthBtn.setAttribute('aria-expanded', String(this.#viewMode === 'months'));
-    monthBtn.addEventListener('click', () => {
-      this.#viewMode = this.#viewMode === 'months' ? 'days' : 'months';
-      this.#renderCalendar('zoom-in');
+    const wrap = createEl('div', { class: 'grid-wrap' });
+    const grid = createEl('div', {
+      class: 'day-grid',
+      role: 'group',
+      'aria-label': `${monthsLong[this.#viewMonth - 1] ?? ''} ${this.#viewYear}`,
     });
 
-    const yearBtn = document.createElement('button');
-    yearBtn.type = 'button';
-    yearBtn.className = `text-tab${this.#viewMode === 'years' ? ' is-active' : ''}`;
-    yearBtn.textContent = String(this.#viewYear);
-    yearBtn.append(createChevronIcon('6 9 12 15 18 9'));
-    yearBtn.setAttribute('aria-expanded', String(this.#viewMode === 'years'));
-    yearBtn.addEventListener('click', () => {
-      this.#viewMode = this.#viewMode === 'years' ? 'days' : 'years';
-      this.#renderCalendar('zoom-in');
+    const firstOfMonth = dayOfWeek(this.#viewYear, this.#viewMonth, 1);
+    const leading = (firstOfMonth - firstDay + 7) % 7;
+    const dim = daysInMonth(this.#viewYear, this.#viewMonth);
+    const totalCells = Math.ceil((leading + dim) / 7) * 7;
+    let focusTarget: HTMLButtonElement | null = null;
+
+    for (let i = 0; i < totalCells; i += 1) {
+      const d = addDays({ year: this.#viewYear, month: this.#viewMonth, day: 1 }, i - leading);
+      const isOutside = d.month !== this.#viewMonth || d.year !== this.#viewYear;
+      const isSelected = isSameDate(d, this.#value);
+      const isToday = isSameDate(d, today);
+      const isDisabled = this.#isDateOutOfBounds(d);
+      const isFocused = isSameDate(d, this.#focusedDay);
+
+      const classes = ['day'];
+      if (isOutside) classes.push('is-outside');
+      if (isSelected) classes.push('is-selected');
+      if (isToday) classes.push('is-today');
+
+      const btn = createEl(
+        'button',
+        {
+          type: 'button',
+          class: classes.join(' '),
+          'data-iso': toIsoDate(d),
+          'aria-label': formatAriaDate(d, locale),
+          tabindex: isFocused ? '0' : '-1',
+          disabled: isDisabled,
+          'aria-disabled': isDisabled ? 'true' : null,
+          'aria-pressed': isSelected ? 'true' : null,
+          'aria-current': isToday ? 'date' : null,
+        },
+        String(d.day),
+      );
+      if (focusDate && isSameDate(d, focusDate)) {
+        focusTarget = btn;
+      } else if (!focusTarget && isFocused) {
+        focusTarget = btn;
+      }
+
+      btn.addEventListener('click', () => {
+        if (!isDisabled) {
+          this.#commitDate(d, { close: true, restoreFocus: true, emitEvents: true });
+        }
+      });
+      btn.addEventListener('keydown', (event) => this.#handleDayKeyDown(event, d, firstDay));
+      grid.append(btn);
+    }
+
+    // Ensure at least one enabled day is tabbable if the focused day fell out of month/bounds.
+    if (!grid.querySelector('.day[tabindex="0"]:not(:disabled)')) {
+      const fallback = grid.querySelector<HTMLButtonElement>('.day:not(:disabled)');
+      if (fallback) {
+        fallback.tabIndex = 0;
+        if (!focusTarget) {
+          focusTarget = fallback;
+        }
+      }
+    }
+
+    wrap.append(grid);
+    this.#attachGlidePill(wrap, '.day');
+    view.append(wdRow, wrap);
+    this.#viewport?.append(view);
+
+    if (focusDate && focusTarget && !focusTarget.disabled) {
+      focusTarget.focus({ preventScroll: true });
+    }
+    if (this.#todayBtn) {
+      this.#todayBtn.disabled = this.#isDateOutOfBounds(today);
+    }
+  }
+
+  #renderChoiceView(
+    view: HTMLDivElement,
+    items: readonly { label: string; ariaLabel?: string; selected: boolean; onSelect: () => void }[],
+    focusSelected: boolean,
+  ): void {
+    const wrap = createEl('div', { class: 'grid-wrap' });
+    const grid = createEl('div', { class: 'choice-grid' });
+    const buttons: HTMLButtonElement[] = [];
+
+    items.forEach((item, index) => {
+      const btn = createEl(
+        'button',
+        {
+          type: 'button',
+          class: item.selected ? 'choice is-selected' : 'choice',
+          'aria-label': item.ariaLabel ?? null,
+          'aria-pressed': item.selected ? 'true' : null,
+        },
+        item.label,
+      );
+      btn.addEventListener('click', item.onSelect);
+      btn.addEventListener('keydown', (event) => this.#handleChoiceKeyDown(event, buttons, index));
+      buttons.push(btn);
+      grid.append(btn);
     });
 
-    triggers.append(monthBtn, yearBtn);
-    this.#header.append(prevBtn, triggers, nextBtn);
+    wrap.append(grid);
+    this.#attachGlidePill(wrap, '.choice');
+    view.append(wrap);
+    this.#viewport?.append(view);
+
+    if (focusSelected) {
+      const selectedIdx = items.findIndex((item) => item.selected);
+      buttons[selectedIdx >= 0 ? selectedIdx : 0]?.focus({ preventScroll: true });
+    }
+  }
+
+  #renderCalendar(
+    anim: CalendarAnim,
+    focusDate?: PlainDate,
+    focusSelectedChoice = false,
+    announce = false,
+  ): void {
+    if (!this.#viewport) {
+      return;
+    }
+
+    const monthsLong = getMonthNames(this.#locale, 'long');
+    this.#renderHeader(monthsLong, announce);
 
     this.#viewport.replaceChildren();
-    const view = document.createElement('div');
-    view.className = 'view';
-    if (anim !== 'none' && !isHostReducedMotion(this)) {
+    const view = createEl('div', { class: 'view' });
+    if (anim !== 'none' && !this.isReducedMotion()) {
       view.classList.add(`is-${anim}`);
     }
 
     if (this.#viewMode === 'days') {
-      const wdRow = document.createElement('div');
-      wdRow.className = 'weekdays';
-      wdRow.setAttribute('aria-hidden', 'true');
-      for (const wd of weekdays) {
-        const cell = document.createElement('span');
-        cell.className = 'weekday';
-        cell.textContent = wd;
-        wdRow.append(cell);
-      }
-
-      const wrap = document.createElement('div');
-      wrap.className = 'grid-wrap';
-      const grid = document.createElement('div');
-      grid.className = 'day-grid';
-      grid.setAttribute('role', 'group');
-      grid.setAttribute('aria-label', `${monthsLong[this.#viewMonth - 1] ?? ''} ${this.#viewYear}`);
-
-      const firstOfMonth = dayOfWeek(this.#viewYear, this.#viewMonth, 1);
-      const leading = (firstOfMonth - firstDay + 7) % 7;
-      const dim = daysInMonth(this.#viewYear, this.#viewMonth);
-      const totalCells = Math.ceil((leading + dim) / 7) * 7;
-      let focusTarget: HTMLButtonElement | null = null;
-
-      for (let i = 0; i < totalCells; i += 1) {
-        const d = addDays({ year: this.#viewYear, month: this.#viewMonth, day: 1 }, i - leading);
-        const isOutside = d.month !== this.#viewMonth || d.year !== this.#viewYear;
-        const isSelected = isSameDate(d, this.#value);
-        const isToday = isSameDate(d, today);
-        const isDisabled = this.#isDateOutOfBounds(d);
-        const isFocused = isSameDate(d, this.#focusedDay);
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'day';
-        btn.textContent = String(d.day);
-        btn.dataset.iso = toIsoDate(d);
-        btn.setAttribute('aria-label', formatAriaDate(d, locale));
-        btn.tabIndex = isFocused ? 0 : -1;
-        if (isDisabled) {
-          btn.disabled = true;
-          btn.setAttribute('aria-disabled', 'true');
-        }
-        if (isOutside) {
-          btn.classList.add('is-outside');
-        }
-        if (isSelected) {
-          btn.classList.add('is-selected');
-          btn.setAttribute('aria-pressed', 'true');
-        }
-        if (isToday) {
-          btn.classList.add('is-today');
-          btn.setAttribute('aria-current', 'date');
-        }
-        if (focusDate && isSameDate(d, focusDate)) {
-          focusTarget = btn;
-        } else if (!focusTarget && isFocused) {
-          focusTarget = btn;
-        }
-
-        btn.addEventListener('click', () => {
-          if (!isDisabled) {
-            this.#commitDate(d, { close: true, restoreFocus: true, emitEvents: true });
-          }
-        });
-        btn.addEventListener('keydown', (event) => this.#handleDayKeyDown(event, d, firstDay));
-        grid.append(btn);
-      }
-
-      // Ensure at least one enabled day is tabbable if the focused day fell out of month/bounds.
-      if (!grid.querySelector('.day[tabindex="0"]:not(:disabled)')) {
-        const fallback = grid.querySelector<HTMLButtonElement>('.day:not(:disabled)');
-        if (fallback) {
-          fallback.tabIndex = 0;
-          if (!focusTarget) {
-            focusTarget = fallback;
-          }
-        }
-      }
-
-      wrap.append(grid);
-      this.#attachGlidePill(wrap, '.day');
-      view.append(wdRow, wrap);
-      this.#viewport.append(view);
-
-      if (focusDate && focusTarget && !focusTarget.disabled) {
-        focusTarget.focus({ preventScroll: true });
-      }
-      if (this.#todayBtn) {
-        this.#todayBtn.disabled = this.#isDateOutOfBounds(today);
-      }
+      this.#renderDaysView(view, monthsLong, focusDate);
       return;
     }
 
     if (this.#viewMode === 'months') {
-      const wrap = document.createElement('div');
-      wrap.className = 'grid-wrap';
-      const grid = document.createElement('div');
-      grid.className = 'choice-grid';
-      for (let m = 1; m <= 12; m += 1) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'choice';
-        btn.textContent = monthsShort[m - 1] ?? '';
-        if (this.#viewMonth === m) {
-          btn.classList.add('is-selected');
-          btn.setAttribute('aria-pressed', 'true');
-        }
-        btn.addEventListener('click', () => {
-          this.#viewMonth = m;
-          this.#viewMode = 'days';
-          this.#renderCalendar('zoom-in');
-        });
-        grid.append(btn);
-      }
-      wrap.append(grid);
-      this.#attachGlidePill(wrap, '.choice');
-      view.append(wrap);
-      this.#viewport.append(view);
+      const monthsShort = getMonthNames(this.#locale, 'short');
+      const items = Array.from({ length: 12 }, (_, idx) => {
+        const m = idx + 1;
+        return {
+          label: monthsShort[idx] ?? '',
+          ariaLabel: `${monthsLong[idx] ?? ''} ${this.#viewYear}`,
+          selected: this.#viewMonth === m,
+          onSelect: () => {
+            this.#viewMonth = m;
+            this.#viewMode = 'days';
+            const day = Math.min(this.#focusedDay.day, daysInMonth(this.#viewYear, m));
+            const target: PlainDate = { year: this.#viewYear, month: m, day };
+            this.#focusedDay = target;
+            this.#renderCalendar('zoom-in', target);
+          },
+        };
+      });
+      this.#renderChoiceView(view, items, focusSelectedChoice);
       return;
     }
 
     const yearStart = Math.floor(this.#viewYear / 12) * 12;
-    const wrap = document.createElement('div');
-    wrap.className = 'grid-wrap';
-    const grid = document.createElement('div');
-    grid.className = 'choice-grid';
-    for (let i = 0; i < 12; i += 1) {
-      const y = yearStart + i;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'choice';
-      btn.textContent = String(y);
-      if (this.#viewYear === y) {
-        btn.classList.add('is-selected');
-        btn.setAttribute('aria-pressed', 'true');
-      }
-      btn.addEventListener('click', () => {
-        this.#viewYear = y;
-        this.#viewMode = 'days';
-        this.#renderCalendar('zoom-in');
-      });
-      grid.append(btn);
-    }
-    wrap.append(grid);
-    this.#attachGlidePill(wrap, '.choice');
-    view.append(wrap);
-    this.#viewport.append(view);
-  }
-
-  #attachGlobalListeners(): void {
-    if (this.#globalListenersAttached) {
-      return;
-    }
-    this.#globalListenersAttached = true;
-    document.addEventListener('pointerdown', this.#handleOutsidePointerDown);
-    window.addEventListener('resize', this.#handleWindowResize);
-    // Defer scroll listener by one frame so focus-induced scroll on open does not dismiss immediately.
-    this.#scrollAttachFrame = requestAnimationFrame(() => {
-      this.#scrollAttachFrame = null;
-      if (this.#isOpen && this.#globalListenersAttached) {
-        window.addEventListener('scroll', this.#handleWindowScroll, true);
-      }
+    const items = Array.from({ length: 12 }, (_, idx) => {
+      const y = yearStart + idx;
+      return {
+        label: String(y),
+        selected: this.#viewYear === y,
+        onSelect: () => {
+          this.#viewYear = y;
+          this.#viewMode = 'days';
+          const day = Math.min(this.#focusedDay.day, daysInMonth(y, this.#viewMonth));
+          const target: PlainDate = { year: y, month: this.#viewMonth, day };
+          this.#focusedDay = target;
+          this.#renderCalendar('zoom-in', target);
+        },
+      };
     });
-  }
-
-  #detachGlobalListeners(): void {
-    if (this.#scrollAttachFrame !== null) {
-      cancelAnimationFrame(this.#scrollAttachFrame);
-      this.#scrollAttachFrame = null;
-    }
-    if (!this.#globalListenersAttached) {
-      return;
-    }
-    this.#globalListenersAttached = false;
-    document.removeEventListener('pointerdown', this.#handleOutsidePointerDown);
-    window.removeEventListener('resize', this.#handleWindowResize);
-    window.removeEventListener('scroll', this.#handleWindowScroll, true);
+    this.#renderChoiceView(view, items, focusSelectedChoice);
   }
 
   #handleHostClick = (event: MouseEvent): void => {
@@ -1265,14 +1259,14 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
       !this.isEffectivelyDisabled() &&
       !this.readOnly &&
       !this.#suppressAutoOpen &&
-      !this.#isOpen
+      !this.#popoverCtrl.isOpen
     ) {
       this.#openPopover({ focusGrid: false });
     }
   };
 
   #handleControlClick = (): void => {
-    if (!this.isEffectivelyDisabled() && !this.readOnly && !this.#isOpen) {
+    if (!this.isEffectivelyDisabled() && !this.readOnly && !this.#popoverCtrl.isOpen) {
       this.#openPopover({ focusGrid: false });
     }
   };
@@ -1282,9 +1276,11 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
       const active = this.#root.activeElement;
       if (this.#control !== active && !this.#popover?.contains(active)) {
         this.#suppressInvalidWhileTyping = false;
-        this.markTouched();
-        this.syncValidity();
-        if (!this.#isOpen) {
+        if (this.#dirty) {
+          this.markTouched();
+          this.syncValidity();
+        }
+        if (!this.#popoverCtrl.isOpen) {
           this.handleFieldBlur();
         }
       }
@@ -1302,7 +1298,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
       this.#suppressInvalidWhileTyping = true;
       this.#commitDate(parsed, { close: false, restoreFocus: false, emitEvents: true });
       this.#control.setSelectionRange(this.#control.value.length, this.#control.value.length);
-      if (this.#isOpen) {
+      if (this.#popoverCtrl.isOpen) {
         this.#viewMode = 'days';
         this.#renderCalendar('zoom-in');
       }
@@ -1315,7 +1311,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     }
 
     if (event.key === 'Enter' && !event.isComposing) {
-      if (this.#isOpen) {
+      if (this.#popoverCtrl.isOpen) {
         // First Enter closes the open calendar without accidentally submitting the form.
         event.preventDefault();
         this.#closePopover({ restoreFocus: false });
@@ -1334,7 +1330,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      if (!this.#isOpen) {
+      if (!this.#popoverCtrl.isOpen) {
         this.#openPopover({ focusGrid: true });
       } else {
         this.#focusCalendarGrid();
@@ -1342,63 +1338,45 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
       return;
     }
 
-    if (event.key === 'Escape' && this.#isOpen) {
+    if (event.key === 'Escape' && this.#popoverCtrl.isOpen) {
       event.preventDefault();
       this.#closePopover({ restoreFocus: true });
       return;
     }
 
-    if (event.key === 'Tab' && !event.shiftKey && this.#isOpen && this.#popover) {
+    if (event.key === 'Tab' && !event.shiftKey && this.#popoverCtrl.isOpen && this.#popover) {
       event.preventDefault();
       const focusable = getFocusableElements(this.#popover);
       focusable[0]?.focus({ preventScroll: true });
       return;
     }
 
-    // Handle separator keys: absorb duplicates and zero-pad single-digit month/day segments.
+    const start = this.#control.selectionStart ?? this.#control.value.length;
+    const end = this.#control.selectionEnd ?? this.#control.value.length;
+    if (start !== end) {
+      return;
+    }
+
     if (event.key === '/' || event.key === '-' || event.key === '.') {
-      const start = this.#control.selectionStart ?? this.#control.value.length;
-      const end = this.#control.selectionEnd ?? this.#control.value.length;
-      if (start === end) {
+      const edit = applySeparatorKey(this.#control.value, start, this.#meta);
+      if (edit) {
         event.preventDefault();
-        const val = this.#control.value;
-        const sep = this.#meta.sep;
-        if (start > 0 && val[start - 1] === sep) {
-          return;
-        }
-        if (start === val.length) {
-          const parts = val.split(sep);
-          const segIdx = parts.length - 1;
-          if (segIdx >= 2) {
-            return;
-          }
-          const curSeg = parts[segIdx] ?? '';
-          if (!curSeg) {
-            return;
-          }
-          if (this.#meta.lengths[segIdx] === 2 && curSeg.length === 1) {
-            parts[segIdx] = curSeg.padStart(2, '0');
-          }
-          this.#control.value = `${parts.join(sep)}${sep}`;
-          this.#control.setSelectionRange(this.#control.value.length, this.#control.value.length);
+        this.#control.value = edit.value;
+        this.#control.setSelectionRange(edit.caret, edit.caret);
+        if (edit.changed) {
           this.#suppressInvalidWhileTyping = true;
           this.#syncValueFromText();
-        } else if (val[start] === sep) {
-          this.#control.setSelectionRange(start + 1, start + 1);
         }
       }
       return;
     }
 
     if (event.key === 'Backspace') {
-      const start = this.#control.selectionStart ?? 0;
-      const end = this.#control.selectionEnd ?? 0;
-      const val = this.#control.value;
-      if (start === end && start > 0 && val[start - 1] === this.#meta.sep) {
+      const edit = applyMaskBackspace(this.#control.value, start, this.#meta);
+      if (edit) {
         event.preventDefault();
-        const cutStart = Math.max(0, start - 2);
-        this.#control.value = val.slice(0, cutStart) + val.slice(start);
-        this.#control.setSelectionRange(cutStart, cutStart);
+        this.#control.value = edit.value;
+        this.#control.setSelectionRange(edit.caret, edit.caret);
         this.#suppressInvalidWhileTyping = true;
         this.#syncValueFromText();
       }
@@ -1447,13 +1425,36 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     if (this.isEffectivelyDisabled() || this.readOnly) {
       return;
     }
-    if (this.#isOpen) {
+    if (this.#popoverCtrl.isOpen) {
       this.#closePopover({ restoreFocus: true });
     } else {
       this.#openPopover({ focusGrid: false });
       this.#focusInput({ suppressOpen: true });
     }
   };
+
+  #handleChoiceKeyDown(
+    event: KeyboardEvent,
+    buttons: readonly HTMLButtonElement[],
+    index: number,
+  ): void {
+    const isRtl = getComputedStyle(this).direction === 'rtl';
+    let delta = 0;
+    if (event.key === 'ArrowRight') {
+      delta = isRtl ? -1 : 1;
+    } else if (event.key === 'ArrowLeft') {
+      delta = isRtl ? 1 : -1;
+    } else if (event.key === 'ArrowDown') {
+      delta = 3;
+    } else if (event.key === 'ArrowUp') {
+      delta = -3;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    const next = Math.max(0, Math.min(buttons.length - 1, index + delta));
+    buttons[next]?.focus({ preventScroll: true });
+  }
 
   #handleDayKeyDown = (event: KeyboardEvent, date: PlainDate, firstDay: number): void => {
     const isRtl = getComputedStyle(this).direction === 'rtl';
@@ -1497,7 +1498,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     this.#focusedDay = nextDate;
     this.#viewYear = nextDate.year;
     this.#viewMonth = nextDate.month;
-    this.#renderCalendar(monthChanged ? dir : 'none', nextDate);
+    this.#renderCalendar(monthChanged ? dir : 'none', nextDate, false, monthChanged);
   };
 
   #handlePopoverKeyDown = (event: KeyboardEvent): void => {
@@ -1520,37 +1521,13 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
         this.#focusInput({ suppressOpen: true });
       } else if (!event.shiftKey && active === items[items.length - 1]) {
         this.#suppressInvalidWhileTyping = false;
-        this.markTouched();
-        this.syncValidity();
+        if (this.#dirty) {
+          this.markTouched();
+          this.syncValidity();
+        }
         this.#closePopover({ restoreFocus: false });
       }
     }
-  };
-
-  #handleOutsidePointerDown = (event: PointerEvent): void => {
-    if (this.#isOpen && !event.composedPath().includes(this)) {
-      this.#suppressInvalidWhileTyping = false;
-      this.#closePopover({ restoreFocus: false });
-      this.markTouched();
-      this.syncValidity();
-    }
-  };
-
-  #handleWindowResize = (): void => {
-    if (this.#isOpen) {
-      this.#positionPopover();
-    }
-  };
-
-  #handleWindowScroll = (event: Event): void => {
-    if (!this.#isOpen) {
-      return;
-    }
-    if (this.#popover && event.composedPath().includes(this.#popover)) {
-      return;
-    }
-    // Dismiss on outer scroll instead of chasing compositor scroll frames with position: fixed.
-    this.#closePopover({ restoreFocus: false });
   };
 }
 

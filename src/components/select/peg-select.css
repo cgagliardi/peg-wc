@@ -218,28 +218,6 @@
   background-color: var(--peg-color-danger);
 }
 
-@keyframes peg-bump {
-  0% {
-    transform: translateX(0);
-  }
-  25% {
-    transform: translateX(-3px);
-  }
-  55% {
-    transform: translateX(2.5px);
-  }
-  80% {
-    transform: translateX(-1px);
-  }
-  100% {
-    transform: translateX(0);
-  }
-}
-
-.field.is-bumping {
-  animation: peg-bump calc(var(--peg-transition-duration) * 2.2) cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
 .menu {
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -254,29 +232,11 @@
 }
 
 .glide-pill {
-  position: absolute;
   left: 0.3125rem;
   right: 0.3125rem;
-  top: 0;
   height: 2rem;
   border-radius: 0.4375rem;
-  background-color: color-mix(in srgb, var(--peg-color-accent-text) 13%, transparent);
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0;
   transform: translateY(0);
-  transition:
-    transform calc(var(--peg-transition-duration) * 1.15) cubic-bezier(0.2, 0.85, 0.25, 1),
-    height calc(var(--peg-transition-duration) * 1.15) cubic-bezier(0.2, 0.85, 0.25, 1),
-    opacity calc(var(--peg-transition-duration) * 0.9) ease;
-}
-
-.glide-pill.is-visible {
-  opacity: 1;
-}
-
-.glide-pill.is-instant {
-  transition: none;
 }
 
 .group {

@@ -20,9 +20,10 @@ Follow these invariants whenever writing `peg-wc` code:
 2. **Import `<peg-toggle-button>` from `peg-wc/button` and `<peg-textarea>` from `peg-wc/input`.** `import 'peg-wc/button'` registers both `<peg-button>` and `<peg-toggle-button>`; `import 'peg-wc/input'` registers both `<peg-input>` and `<peg-textarea>`.
 3. **Never pass unsupported attributes — invalid combinations throw `Error`.** Validation runs synchronously in `connectedCallback()` and inside a `queueMicrotask()` in `attributeChangedCallback()`.
 4. **Label every control properly.**
-   - `<peg-input>`, `<peg-textarea>`, `<peg-select>`, `<peg-date-picker>`, `<peg-slider>`: use an external `<label for="id">` or `aria-label`.
-   - `<peg-checkbox>`, `<peg-radio>`, `<peg-toggle>`: use inline default-slot text (`<peg-checkbox>Accept</peg-checkbox>`), an external `<label for="id">`, or `aria-label`.
+   - `<peg-input>`, `<peg-textarea>`, `<peg-select>`, `<peg-date-picker>`, `<peg-slider>`: use an external `<label for="id">`, `aria-label`, or `aria-labelledby`.
+   - `<peg-checkbox>`, `<peg-radio>`, `<peg-toggle>`: use inline default-slot text (`<peg-checkbox>Accept</peg-checkbox>`), an external `<label for="id">`, `aria-label`, or `aria-labelledby`.
    - Icon-only `<peg-button>`, icon-only `<peg-toggle-button>`, and clickable buttons in `<peg-input>` slots: always provide `aria-label` (keep toggle-button labels stable rather than swapping text on press).
+   - `aria-describedby` and `aria-labelledby` placed on any `<peg-*>` host are bridged across Shadow DOM via ARIA Element Reflection (`ariaDescribedByElements` / `ariaLabelledByElements`) with `aria-description` / `aria-label` fallbacks for older baseline browsers.
 5. **Override global `--peg-*` tokens, not invented per-component variables.** Hover/active tints derive automatically via `color-mix()`. The only component-specific token is `--peg-textarea-resize`.
 
 ---
@@ -134,7 +135,7 @@ if (saveBtn) {
   - `loading`: `boolean` (shows animated dots, hides content with `opacity: 0` to preserve exact size and accessible name, sets `aria-busy="true"`; does **not** auto-disable)
   - `href`: `string | null` (switches inner element from `<button>` to `<a>`)
   - `target`, `rel`: `string | null` (auto-applies `rel="noopener noreferrer"` when `target="_blank"` and `rel` is omitted)
-  - `name`, `value`: `string | null` / `string` (temporarily submitted in `FormData` on submit when `name` is set)
+  - `name`, `value`: `string` (temporarily submitted in `FormData` on submit when `name` is set)
   - `form` (readonly): associated `HTMLFormElement | null`
 - **Throws on:** invalid `type`, invalid `variant`, `href` combined with `type="submit"` or `type="reset"`, or `href` combined with `disabled`.
 - **Accessibility & Usage:**
@@ -147,13 +148,13 @@ if (saveBtn) {
 - **Parts:** `control`
 - **Slots:** default (label), `icon` (unpressed / shared HTML/SVG icon), `icon-pressed` (optional pressed-state icon with vertical elevator swap; auto-circular when default slot is empty)
 - **Custom States (`:state()`):** `pressed`, `icon-only`
-- **Events:** `input` (bubbles, composed), `change` (bubbles)
+- **Events:** `input` (bubbles, composed), `change` (bubbles, composed)
 - **Attributes / Properties:**
   - `variant`: `'outline' | 'ghost'` (default `'outline'`; neutral OFF → accent ON with Seated Peg Latch inner shadow)
   - `pressed`: `boolean` (live pressed state reflected to `aria-pressed="true" | "false"`)
   - `defaultPressed`: `boolean` (reflects the `pressed` attribute; restored on `<form>` reset)
   - `disabled`: `boolean` (also respects `<fieldset disabled>`)
-  - `name`, `value`: `string | null` / `string` (default `'on'`; submits `value` in `FormData` when pressed and `name` is set)
+  - `name`, `value`: `string` (`value` defaults to `'on'`; submits `value` in `FormData` when pressed and `name` is set)
   - `form` (readonly): associated `HTMLFormElement | null`
 - **Throws on:** invalid `variant`.
 - **Accessibility & Usage:**
@@ -251,10 +252,11 @@ if (saveBtn) {
   - `value`, `defaultValue` (`string` — ISO `YYYY-MM-DD`, empty `''` when unset/incomplete)
   - `min`, `max` (`string` — optional ISO `YYYY-MM-DD` bounds)
   - `disabled`, `readonly` (`readOnly`), `required` (`boolean`)
+  - `clear-label` / `clearLabel` (default `'Clear date'`), `toggle-label` / `toggleLabel` (default `'Toggle calendar'`), `dialog-label` / `dialogLabel` (default `'Choose date'`), `previous-label` / `previousLabel` (default `'Previous'`), `next-label` / `nextLabel` (default `'Next'`), `today-label` / `todayLabel` (defaults to `Intl.RelativeTimeFormat` for active locale), `invalid-date-message` / `invalidDateMessage` (`string`)
 - **Methods:** `focus()`, `checkValidity()`, `reportValidity()`, `setCustomValidity()`
 - **Throws on:** invalid non-empty `min`/`max` (expected `YYYY-MM-DD`), or `min > max`.
-- **Localization:** Uses `Intl.DateTimeFormat` derived from `<html lang>` (preserving the browser's region subtag when `<html lang>` omits a region and matches `navigator.language`'s base language) and reacts live when `<html lang>` changes. Values are always stored and submitted as ISO `YYYY-MM-DD`.
-- **Behavior & Keyboard:** Auto-opens on focus/click while keeping focus in the input (renders the current month when empty); supports smart mask typing (`12132026` or `12/13/2026`), clean `Backspace` past auto-inserted separators, paste normalization, `Enter` to close an open calendar (second `Enter` submits owning `<form>`), `ArrowDown` into the day grid, `Tab` into popover controls / `Shift+Tab` back, and `Escape` to close and restore focus.
+- **Localization:** Uses `Intl.DateTimeFormat` and `Intl.RelativeTimeFormat` derived from the nearest `[lang]` ancestor (or `<html lang>`, preserving the browser's region subtag when `lang` omits a region and matches `navigator.language`'s base language) and reacts live when `<html lang>` or host `lang` changes. Override ARIA/UI text with the `*-label` / `invalid-date-message` attributes above. Values are always stored and submitted as ISO `YYYY-MM-DD`.
+- **Behavior & Keyboard:** Auto-opens on focus/click while keeping focus in the input (renders the current month when empty); supports smart mask typing (`12132026` or `12/13/2026`), clean `Backspace` past auto-inserted separators, paste normalization, `Enter` to close an open calendar (second `Enter` submits owning `<form>`), `ArrowDown` into the day grid, arrow-key navigation in the Month/Year speed picker, persistent header focus during Prev/Next/Month/Year activation, live polite month announcements, `Tab` into popover controls / `Shift+Tab` back, and `Escape` to close and restore focus.
 
 ### `<peg-checkbox>` (`PegCheckbox`)
 

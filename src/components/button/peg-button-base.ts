@@ -1,4 +1,10 @@
-import { createStyleSheet, PegElement } from '../../base/peg-element.ts';
+import {
+  createEl,
+  createStyleSheet,
+  PegElement,
+  syncAriaReferences,
+  syncCustomState,
+} from '../../base/peg-element.ts';
 import buttonBaseCss from './peg-button-base.css';
 
 /** Shared constructable stylesheet for `<peg-button>` and `<peg-toggle-button>`. */
@@ -20,15 +26,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Returns whether `slot` has any assigned elements or non-whitespace text nodes. */
-export function hasSlottedNodes(slot: HTMLSlotElement | null): boolean {
-  return (slot?.assignedNodes({ flatten: true }) ?? []).some(
-    (node) =>
-      node.nodeType === Node.ELEMENT_NODE ||
-      (node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim().length > 0),
-  );
-}
-
 /** Toggles `.icon-only` and the guarded `icon-only` custom state on a button control. */
 export function syncIconOnlyState(
   control: HTMLElement,
@@ -36,19 +33,13 @@ export function syncIconOnlyState(
   iconOnly: boolean,
 ): void {
   control.classList.toggle('icon-only', iconOnly);
-  if (internals && 'states' in internals && internals.states) {
-    if (iconOnly) {
-      internals.states.add('icon-only');
-    } else {
-      internals.states.delete('icon-only');
-    }
-  }
+  syncCustomState(internals, 'icon-only', iconOnly);
 }
 
 /**
  * Shared base class for button-like primitives (`<peg-button>`, `<peg-toggle-button>`).
- * Provides disabled/fieldset tracking, reduced-motion detection, and the layered
- * Pin-Pivot 3D press interaction.
+ * Provides disabled/fieldset tracking, ARIA reference bridging, base shadow layers,
+ * and the layered Pin-Pivot 3D press interaction.
  */
 export abstract class PegButtonBase extends PegElement {
   static formAssociated = true;
@@ -77,6 +68,15 @@ export abstract class PegButtonBase extends PegElement {
 
   set disabled(value: boolean) {
     this.reflectBooleanAttr('disabled', value);
+  }
+
+  /** Form control name submitted alongside `value`. */
+  get name(): string {
+    return this.getAttribute('name') ?? '';
+  }
+
+  set name(value: string) {
+    this.setAttribute('name', value);
   }
 
   /** Associated ancestor `<form>`, if any and `ElementInternals` is available. */
@@ -109,16 +109,32 @@ export abstract class PegButtonBase extends PegElement {
     return this.disabled || this.#fieldsetDisabled;
   }
 
-  /** Returns `true` when reduced motion is active via OS preference or `--peg-transition-duration`. */
-  protected isReducedMotion(): boolean {
-    if (typeof window === 'undefined') {
-      return true;
+  /** Bridges host `aria-label`, `aria-labelledby`, `aria-describedby`, and `referenceTarget`. */
+  protected syncButtonAria(root: ShadowRoot, control: HTMLElement): void {
+    syncAriaReferences(this, root, control, { includeLabels: false });
+  }
+
+  /** Ensures `.surface` and `.content` wrappers exist inside `control` (for DSD upgrades). */
+  protected ensureBaseLayers(control: HTMLElement, skipClass?: string): HTMLSpanElement {
+    if (!control.querySelector('.surface')) {
+      control.prepend(createEl('span', { class: 'surface', 'aria-hidden': 'true' }));
     }
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      return true;
+
+    let content = control.querySelector<HTMLSpanElement>('.content');
+    if (!content) {
+      content = createEl('span', { class: 'content' });
+      for (const child of [...control.childNodes]) {
+        if (
+          child instanceof HTMLElement &&
+          (child.classList.contains('surface') || (skipClass && child.classList.contains(skipClass)))
+        ) {
+          continue;
+        }
+        content.append(child);
+      }
+      control.append(content);
     }
-    const duration = getComputedStyle(this).getPropertyValue('--peg-transition-duration').trim();
-    return duration === '0s' || duration === '0ms' || duration === '0';
+    return content;
   }
 
   /** Cancels any active press hold timer and clears pressed/dragging classes. */

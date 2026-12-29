@@ -1,4 +1,4 @@
-import { createStyleSheet, defineElement } from '../../base/peg-element.ts';
+import { createEl, createStyleSheet, defineElement } from '../../base/peg-element.ts';
 import { PegCheckableElement } from '../../base/peg-checkable-element.ts';
 import toggleCss from './peg-toggle.css';
 
@@ -16,32 +16,24 @@ function ensureToggleLayers(control: HTMLInputElement): {
       : null;
 
   if (!hit) {
-    hit = document.createElement('span');
-    hit.className = 'hit';
+    hit = createEl('span', { class: 'hit' });
     control.replaceWith(hit);
     hit.append(control);
   }
 
   let track = hit.querySelector<HTMLSpanElement>('.track');
   if (!track) {
-    track = document.createElement('span');
-    track.className = 'track';
-    track.setAttribute('part', 'track');
-    track.setAttribute('aria-hidden', 'true');
+    track = createEl('span', { class: 'track', part: 'track', 'aria-hidden': 'true' });
     hit.append(track);
   }
 
   if (!track.querySelector('.fill')) {
-    const fill = document.createElement('span');
-    fill.className = 'fill';
-    track.prepend(fill);
+    track.prepend(createEl('span', { class: 'fill' }));
   }
 
   let thumb = track.querySelector<HTMLSpanElement>('.thumb');
   if (!thumb) {
-    thumb = document.createElement('span');
-    thumb.className = 'thumb';
-    thumb.setAttribute('part', 'thumb');
+    thumb = createEl('span', { class: 'thumb', part: 'thumb' });
     track.append(thumb);
   }
 
@@ -62,6 +54,8 @@ export class PegToggle extends PegCheckableElement {
     'disabled',
     'required',
     'aria-label',
+    'aria-labelledby',
+    'aria-describedby',
   ] as const;
 
   protected readonly inputType = 'checkbox';
@@ -71,14 +65,10 @@ export class PegToggle extends PegCheckableElement {
   #thumb: HTMLSpanElement | null = null;
   #mounted = false;
   #wasChecked = false;
-  #wasInvalid = false;
   #suppressMotion = false;
 
   constructor() {
     super(styles);
-    this.addEventListener('invalid', () => {
-      this.#triggerBump();
-    });
   }
 
   override connectedCallback(): void {
@@ -111,6 +101,10 @@ export class PegToggle extends PegCheckableElement {
     }
   }
 
+  protected override getBumpTarget(): HTMLElement | null {
+    return this.#track;
+  }
+
   protected override onControlCreated(control: HTMLInputElement): void {
     const { hit, track, thumb } = ensureToggleLayers(control);
     hit.addEventListener('animationend', this.#handleAnimationEnd);
@@ -131,33 +125,12 @@ export class PegToggle extends PegCheckableElement {
     this.#triggerGlide();
   }
 
-  protected override syncValidity(): void {
-    super.syncValidity();
-    const showInvalid = this.getInputControl()?.classList.contains('is-invalid') ?? false;
-    if (showInvalid && !this.#wasInvalid) {
-      this.#triggerBump();
-    }
-    this.#wasInvalid = showInvalid;
-  }
-
   #clearAnimations(): void {
-    this.#track?.classList.remove('is-bumping');
     this.#thumb?.classList.remove('is-gliding');
   }
 
-  #isReducedMotion(): boolean {
-    if (typeof window === 'undefined') {
-      return true;
-    }
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      return true;
-    }
-    const duration = getComputedStyle(this).getPropertyValue('--peg-transition-duration').trim();
-    return duration === '0s' || duration === '0ms' || duration === '0';
-  }
-
   #triggerGlide(): void {
-    if (!this.#thumb || this.isEffectivelyDisabled() || this.#isReducedMotion()) {
+    if (!this.#thumb || this.isEffectivelyDisabled() || this.isReducedMotion()) {
       return;
     }
     this.#thumb.classList.remove('is-gliding');
@@ -165,20 +138,8 @@ export class PegToggle extends PegCheckableElement {
     this.#thumb.classList.add('is-gliding');
   }
 
-  #triggerBump(): void {
-    if (!this.#track || this.isEffectivelyDisabled() || this.#isReducedMotion()) {
-      return;
-    }
-    // Force reflow so repeated invalid submits cleanly restart the bump animation.
-    this.#track.classList.remove('is-bumping');
-    void this.#track.offsetWidth;
-    this.#track.classList.add('is-bumping');
-  }
-
   #handleAnimationEnd = (event: AnimationEvent): void => {
-    if (event.animationName === 'peg-bump') {
-      this.#track?.classList.remove('is-bumping');
-    } else if (event.animationName === 'peg-glide-stretch') {
+    if (event.animationName === 'peg-glide-stretch') {
       this.#thumb?.classList.remove('is-gliding');
     }
   };
