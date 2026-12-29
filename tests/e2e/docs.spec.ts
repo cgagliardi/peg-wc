@@ -219,6 +219,12 @@ test.describe('Docs & Interactive Playground', () => {
       { label: 'Neutrals', count: 6 },
     ]);
 
+    await expect(page.locator('#install-html-code')).toContainText(
+      '\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" />',
+    );
+    await expect(page.locator('#install-npm-scss')).toContainText(
+      "\n@use 'peg-wc/themes/green.css';",
+    );
     await chooseSelectOption(presetHost, 'Blue');
     await expect(page.locator('#peg-preset-link')).toHaveAttribute('href', '/dist/themes/blue.css');
     await expect(page.locator('#install-html-code')).toContainText(

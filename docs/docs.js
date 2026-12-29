@@ -74,10 +74,10 @@ globalTheme.addEventListener('click', () => {
 function syncThemeInstallSnippets(preset = 'green') {
   const isDefault = preset === 'green';
   const htmlPresetLines = isDefault
-    ? `<!-- Optional color preset (green is included in theme.css; change Color above to preview): -->\n<!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" /> -->`
+    ? `<!-- Optional color preset (green is the default; change Color above to preview): -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" />`
     : `<!-- Selected color preset: ${preset} -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/${preset}.css" />`;
   const scssPresetLines = isDefault
-    ? `// Optional color preset (green is included in theme.css; change Color above to preview):\n// @use 'peg-wc/themes/green.css';`
+    ? `// Optional color preset (green is the default; change Color above to preview):\n@use 'peg-wc/themes/green.css';`
     : `// Selected color preset: ${preset}\n@use 'peg-wc/themes/${preset}.css';`;
 
   setCode(

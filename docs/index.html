@@ -227,8 +227,8 @@
                 <div class="code-block">
                   <pre tabindex="0"><code id="install-html-code" class="language-xml">&lt;!-- 1. Theme CSS (default: green) --&gt;
 &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" /&gt;
-&lt;!-- Optional color preset (green is included in theme.css; change Color above to preview): --&gt;
-&lt;!-- &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" /&gt; --&gt;
+&lt;!-- Optional color preset (green is the default; change Color above to preview): --&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" /&gt;
 
 &lt;!-- 2. Blocking script in &lt;head&gt; (zero flash) --&gt;
 &lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js"&gt;&lt;/script&gt;
@@ -258,8 +258,8 @@
                   <div class="install-block-label">styles.scss</div>
                   <div class="code-block">
                     <pre tabindex="0"><code id="install-npm-scss" class="language-scss">@use 'peg-wc/theme.css';
-// Optional color preset (green is included in theme.css; change Color above to preview):
-// @use 'peg-wc/themes/green.css';
+// Optional color preset (green is the default; change Color above to preview):
+@use 'peg-wc/themes/green.css';
 
 // Or override tokens directly:
 :root {
@@ -872,8 +872,8 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                   <div class="code-block">
                     <pre tabindex="0"><code id="api-install-html-theme" class="language-xml">&lt;!-- Required base theme (default: green) --&gt;
 &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" /&gt;
-&lt;!-- Optional color preset (green is included in theme.css; change Color above to preview): --&gt;
-&lt;!-- &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" /&gt; --&gt;</code></pre>
+&lt;!-- Optional color preset (green is the default; change Color above to preview): --&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" /&gt;</code></pre>
                     <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-html-theme">Copy</peg-button>
                   </div>
                 </div>
@@ -917,8 +917,8 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                   <div class="install-block-label">Theme CSS / SCSS</div>
                   <div class="code-block">
                     <pre tabindex="0"><code id="api-install-npm-scss" class="language-scss">@use 'peg-wc/theme.css';
-// Optional color preset (green is included in theme.css; change Color above to preview):
-// @use 'peg-wc/themes/green.css';
+// Optional color preset (green is the default; change Color above to preview):
+@use 'peg-wc/themes/green.css';
 
 // Override any global token directly:
 :root {
