@@ -90,6 +90,12 @@ export interface SliderAttributeSnapshot {
   readonly step: string | null;
 }
 
+/** Raw attribute snapshot used to validate `<peg-date-picker>`. */
+export interface DatePickerAttributeSnapshot {
+  readonly min: string | null;
+  readonly max: string | null;
+}
+
 const INPUT_TYPE_HINTS: Record<string, string> = {
   checkbox: 'Use <peg-checkbox> instead.',
   radio: 'Use <peg-radio> instead.',
@@ -251,6 +257,41 @@ export function validateTextareaAttributes(attrs: TextareaAttributeSnapshot): st
 export function validateSelectAttributes(attrs: SelectAttributeSnapshot): string | null {
   if (attrs.multiple) {
     return '<peg-select>: "multiple" is not supported in v1.';
+  }
+  return null;
+}
+
+const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function isValidIsoDateString(raw: string): boolean {
+  const match = ISO_DATE_RE.exec(raw.trim());
+  if (!match) {
+    return false;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 100 || month < 1 || month > 12 || day < 1) {
+    return false;
+  }
+  return day <= new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/**
+ * Validates `min` and `max` ISO date attributes on `<peg-date-picker>`.
+ */
+export function validateDatePickerAttributes(attrs: DatePickerAttributeSnapshot): string | null {
+  const minRaw = attrs.min?.trim() ?? '';
+  const maxRaw = attrs.max?.trim() ?? '';
+
+  if (minRaw !== '' && !isValidIsoDateString(minRaw)) {
+    return `<peg-date-picker>: invalid "min" date "${attrs.min}". Expected YYYY-MM-DD.`;
+  }
+  if (maxRaw !== '' && !isValidIsoDateString(maxRaw)) {
+    return `<peg-date-picker>: invalid "max" date "${attrs.max}". Expected YYYY-MM-DD.`;
+  }
+  if (minRaw !== '' && maxRaw !== '' && minRaw > maxRaw) {
+    return `<peg-date-picker>: "min" (${minRaw}) cannot be greater than "max" (${maxRaw}).`;
   }
   return null;
 }

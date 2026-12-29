@@ -5,6 +5,7 @@ const ALL_TAGS = [
   'peg-input',
   'peg-textarea',
   'peg-select',
+  'peg-date-picker',
   'peg-checkbox',
   'peg-radio',
   'peg-toggle',
@@ -28,6 +29,7 @@ test.describe('IIFE bundles and pre-JS :not(:defined) styles', () => {
     <peg-input id="inp" placeholder="Email"></peg-input>
     <peg-textarea id="ta">Notes</peg-textarea>
     <peg-select id="sel"><option value="a">Hidden option</option></peg-select>
+    <peg-date-picker id="dp"></peg-date-picker>
     <peg-checkbox id="cb" checked>Accept</peg-checkbox>
     <peg-radio id="rad" name="g">Option</peg-radio>
     <peg-toggle id="tog">Notify</peg-toggle>
@@ -36,7 +38,7 @@ test.describe('IIFE bundles and pre-JS :not(:defined) styles', () => {
   </body>
 </html>`);
 
-    for (const id of ['btn', 'btn-outline', 'inp', 'ta', 'sel', 'cb', 'rad', 'tog', 'sld']) {
+    for (const id of ['btn', 'btn-outline', 'inp', 'ta', 'sel', 'dp', 'cb', 'rad', 'tog', 'sld']) {
       const box = await page.locator(`#${id}`).boundingBox();
       expect(box, `pre-JS bounding box for #${id}`).not.toBeNull();
       expect(box!.width, `pre-JS width for #${id}`).toBeGreaterThan(0);
@@ -88,6 +90,7 @@ test.describe('IIFE bundles and pre-JS :not(:defined) styles', () => {
     <peg-input aria-label="Email"></peg-input>
     <peg-textarea aria-label="Notes"></peg-textarea>
     <peg-select aria-label="Pick"><option value="a">A</option></peg-select>
+    <peg-date-picker aria-label="Date"></peg-date-picker>
     <peg-checkbox>Accept</peg-checkbox>
     <peg-radio name="g" value="1">One</peg-radio>
     <peg-toggle>Notify</peg-toggle>

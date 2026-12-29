@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-US" data-peg-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>peg-date-picker E2E Fixture</title>
+    <link rel="stylesheet" href="/dist/theme.css" />
+    <style>
+      body {
+        margin: 0;
+        padding: 1.5rem;
+        font-family: system-ui, sans-serif;
+        background: var(--peg-color-bg);
+        color: var(--peg-color-text);
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+        margin-bottom: 1rem;
+      }
+
+      .actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+    </style>
+    <script type="module" src="/dist/index.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Date Picker fixture</h1>
+
+      <form id="date-form">
+        <div class="field">
+          <label for="dp-main">Event date</label>
+          <peg-date-picker id="dp-main" name="event_date"></peg-date-picker>
+        </div>
+
+        <div class="field">
+          <label for="dp-bounded">Bounded date</label>
+          <peg-date-picker
+            id="dp-bounded"
+            name="bounded_date"
+            value="2026-06-15"
+            min="2026-06-10"
+            max="2026-06-20"
+            required
+          ></peg-date-picker>
+        </div>
+
+        <div class="field">
+          <label for="dp-readonly">Read-only date</label>
+          <peg-date-picker id="dp-readonly" name="ro_date" value="2026-03-04" readonly></peg-date-picker>
+        </div>
+
+        <fieldset id="fs-disabled" disabled>
+          <legend>Disabled group</legend>
+          <div class="field">
+            <label for="dp-fs">Disabled date</label>
+            <peg-date-picker id="dp-fs" name="fs_date" value="2026-01-01"></peg-date-picker>
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <peg-button id="btn-submit" type="submit">Submit</peg-button>
+          <peg-button id="btn-reset" type="reset" variant="secondary">Reset</peg-button>
+        </div>
+      </form>
+
+      <output id="form-output"></output>
+    </main>
+
+    <script type="module">
+      const form = document.getElementById('date-form');
+      const output = document.getElementById('form-output');
+      window.__submitCount = 0;
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        window.__submitCount += 1;
+        output.textContent = JSON.stringify(Object.fromEntries(new FormData(form).entries()));
+      });
+    </script>
+  </body>
+</html>

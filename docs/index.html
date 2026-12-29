@@ -157,7 +157,7 @@
                 <peg-checkbox id="feat-3" checked sparks></peg-checkbox>
                 <div class="feature-copy">
                   <label class="feature-title" for="feat-3">Small payload</label>
-                  <p class="feature-desc">~21 kB gzip for all 9 components (~0.8 kB gzip base theme).</p>
+                  <p class="feature-desc">~33 kB gzip for all 10 components (~1.5 kB gzip base theme).</p>
                 </div>
               </div>
               <div class="feature-item">
@@ -319,6 +319,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                 <li><a href="#demo-input"><code>&lt;peg-input&gt;</code></a></li>
                 <li><a href="#demo-textarea"><code>&lt;peg-textarea&gt;</code></a></li>
                 <li><a href="#demo-select"><code>&lt;peg-select&gt;</code></a></li>
+                <li><a href="#demo-date-picker"><code>&lt;peg-date-picker&gt;</code></a></li>
                 <li><a href="#demo-checkbox"><code>&lt;peg-checkbox&gt;</code></a></li>
                 <li><a href="#demo-radio"><code>&lt;peg-radio&gt;</code></a></li>
                 <li><a href="#demo-toggle"><code>&lt;peg-toggle&gt;</code></a></li>
@@ -337,7 +338,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
         <div class="hero">
           <h1>Component Demos</h1>
           <p>
-            Interactive playground for all 9 <code>peg-wc</code> primitives. Adjust global Color,
+            Interactive playground for all 10 <code>peg-wc</code> primitives. Adjust global Color,
             Theme, and RTL controls in the bar above.
           </p>
         </div>
@@ -540,6 +541,51 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
             </div>
           </article>
 
+          <!-- peg-date-picker -->
+          <article id="demo-date-picker" class="demo-section" tabindex="-1">
+            <div class="demo-header">
+              <div>
+                <h2>&lt;peg-date-picker&gt;</h2>
+                <p>Localized single-date picker with smart mask typing, paste support, inline clear, and an anchored calendar popover.</p>
+              </div>
+              <a class="api-link" href="#api-date-picker">Full API →</a>
+            </div>
+            <div class="demo-layout">
+              <div class="demo-controls">
+                <div class="control-field">
+                  <label for="dp-opt-locale">locale (<code>&lt;html lang&gt;</code>)</label>
+                  <peg-select id="dp-opt-locale" value="en">
+                    <option value="en" selected>en (default)</option>
+                    <option value="en-US">en-US</option>
+                    <option value="en-GB">en-GB</option>
+                    <option value="de-DE">de-DE</option>
+                    <option value="fr-FR">fr-FR</option>
+                    <option value="es-ES">es-ES</option>
+                    <option value="ja-JP">ja-JP</option>
+                  </peg-select>
+                </div>
+                <peg-checkbox id="dp-opt-bounds">min / max (2026)</peg-checkbox>
+                <peg-checkbox id="dp-opt-disabled">disabled</peg-checkbox>
+                <peg-checkbox id="dp-opt-readonly">readonly</peg-checkbox>
+                <peg-checkbox id="dp-opt-required">required</peg-checkbox>
+                <div class="demo-control-action">
+                  <peg-button id="dp-opt-invalid" type="button" variant="secondary">Test invalid</peg-button>
+                </div>
+              </div>
+              <div class="stage">
+                <div class="stage-col">
+                  <label for="preview-date-picker">Event date</label>
+                  <peg-date-picker id="preview-date-picker"></peg-date-picker>
+                  <span id="date-picker-readout" class="value-readout">value: —</span>
+                </div>
+              </div>
+              <div class="code-block">
+                <pre tabindex="0"><code id="code-date-picker"></code></pre>
+                <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-date-picker">Copy</peg-button>
+              </div>
+            </div>
+          </article>
+
           <!-- peg-checkbox -->
           <article id="demo-checkbox" class="demo-section" tabindex="-1">
             <div class="demo-header">
@@ -736,6 +782,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                 <li><a href="#api-input"><code>&lt;peg-input&gt;</code></a></li>
                 <li><a href="#api-textarea"><code>&lt;peg-textarea&gt;</code></a></li>
                 <li><a href="#api-select"><code>&lt;peg-select&gt;</code></a></li>
+                <li><a href="#api-date-picker"><code>&lt;peg-date-picker&gt;</code></a></li>
                 <li><a href="#api-checkbox"><code>&lt;peg-checkbox&gt;</code></a></li>
                 <li><a href="#api-radio"><code>&lt;peg-radio&gt;</code></a></li>
                 <li><a href="#api-toggle"><code>&lt;peg-toggle&gt;</code></a></li>
@@ -855,7 +902,7 @@ import 'peg-wc/button';
 import 'peg-wc/input'; // also registers &lt;peg-textarea&gt;
 import type { PegButton } from 'peg-wc/button';
 
-// Or register all 9 primitives at once:
+// Or register all 10 primitives at once:
 // import 'peg-wc';</code></pre>
                     <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-npm-ts">Copy</peg-button>
                   </div>
@@ -1249,6 +1296,80 @@ import type { PegSelect } from 'peg-wc/select';</code></pre>
             <li><strong>Keyboard navigation:</strong> Supports <code>ArrowUp</code> / <code>ArrowDown</code>, <code>Home</code> / <code>End</code>, <code>Enter</code> / <code>Space</code>, <code>Escape</code>, and typing letters to jump to matching options.</li>
             <li><strong>Option icons:</strong> Decorative icons inside <code>&lt;option&gt;</code> are marked <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-hidden" target="_blank" rel="noopener noreferrer"><code>aria-hidden="true"</code></a> so screen readers announce only the option label.</li>
             <li><strong>Motion &amp; RTL:</strong> Respects <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion" target="_blank" rel="noopener noreferrer"><code>prefers-reduced-motion</code></a> and aligns the dropdown menu properly in right-to-left layouts.</li>
+          </ul>
+        </article>
+
+        <article id="api-date-picker" class="api-section" tabindex="-1">
+          <div class="api-section-header">
+            <div class="api-title-group">
+              <h2><code>&lt;peg-date-picker&gt;</code></h2>
+              <code class="api-class-name">PegDatePicker</code>
+            </div>
+            <a class="api-link" href="#demo-date-picker">← Demo</a>
+          </div>
+          <div class="card api-import-card" data-sync-tabs="code-mode">
+            <div class="install-tablist" role="tablist" aria-label="peg-date-picker import method">
+              <button type="button" role="tab" id="tab-api-date-picker-html" data-tab-mode="html" aria-selected="true" tabindex="0">Plain HTML</button>
+              <button type="button" role="tab" id="tab-api-date-picker-ts" data-tab-mode="ts" aria-selected="false" tabindex="-1">TypeScript</button>
+            </div>
+            <div id="panel-api-date-picker-html" role="tabpanel" aria-labelledby="tab-api-date-picker-html" data-tab-panel="html">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-date-picker-html" class="language-xml">&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/date-picker.iife.js"&gt;&lt;/script&gt;</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-date-picker-html">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+            <div id="panel-api-date-picker-ts" role="tabpanel" aria-labelledby="tab-api-date-picker-ts" data-tab-panel="ts" hidden="until-found">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-date-picker-ts" class="language-typescript">import 'peg-wc/date-picker';
+import type { PegDatePicker } from 'peg-wc/date-picker';</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-date-picker-ts">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="api-meta">
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part" target="_blank" rel="noopener noreferrer">CSS Parts</a></dt>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>field</code> — outer bordered input wrapper</li>
+                <li><code>control</code> — internal text input (<code>role="combobox"</code>)</li>
+                <li><code>clear</code> — inline clear button</li>
+                <li><code>toggle</code> — calendar toggle button</li>
+                <li><code>popover</code> — floating calendar dialog</li>
+                <li><code>calendar</code> — calendar grid container</li>
+              </ul>
+            </dd>
+            <dt>Events</dt>
+            <dd><code>input</code>, <code>change</code></dd>
+            <dt>Methods</dt>
+            <dd><code>focus()</code>, <code>checkValidity()</code>, <code>reportValidity()</code>, <code>setCustomValidity()</code></dd>
+          </dl>
+          <p class="muted">Formats placeholders, separators, month names, weekday headers, and week start automatically via <code>Intl.DateTimeFormat</code> using <code>&lt;html lang&gt;</code> (preserving the browser's region subtag when compatible). Always submits and stores ISO <code>YYYY-MM-DD</code> values.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="peg-date-picker attributes and properties">
+            <table>
+              <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>name</code>, <code>autocomplete</code></td><td><code>string</code></td><td><code>''</code></td><td>Forwarded for form submission and browser autofill.</td></tr>
+                <tr><td><code>value</code>, <code>defaultValue</code></td><td><code>string</code></td><td><code>''</code></td><td>ISO <code>YYYY-MM-DD</code> date string (empty when unset or incomplete).</td></tr>
+                <tr><td><code>min</code>, <code>max</code></td><td><code>string</code></td><td><code>''</code></td><td>Optional ISO <code>YYYY-MM-DD</code> bounds; disables out-of-range days and validates range.</td></tr>
+                <tr><td><code>disabled</code>, <code>readonly</code> (<code>readOnly</code>), <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Validation Rules</h3>
+          <ul class="api-list">
+            <li>Throws when <code>min</code> or <code>max</code> is non-empty and not a valid ISO <code>YYYY-MM-DD</code> calendar date.</li>
+            <li>Throws when <code>min</code> is greater than <code>max</code>.</li>
+            <li>Reports <code>badInput</code> when non-empty text does not represent a valid calendar date.</li>
+          </ul>
+          <h3>Accessibility</h3>
+          <ul class="api-list">
+            <li><strong>Auto-open &amp; focus retention:</strong> Focusing or clicking the input opens the calendar while keeping focus inside the input so users can type or paste immediately. Opening with no date selected renders the current month.</li>
+            <li><strong>Keyboard navigation:</strong> <code>Enter</code> closes the open calendar without submitting (a second <code>Enter</code> submits the form). <code>ArrowDown</code> jumps into the day grid (arrows, <code>PageUp</code>/<code>PageDown</code>, <code>Home</code>/<code>End</code>). <code>Tab</code> moves into popover controls, <code>Shift+Tab</code> returns to the input, and <code>Escape</code> closes and restores focus.</li>
+            <li><strong>Smart typing &amp; paste:</strong> Accepts digits with or without separators (e.g. <code>12132026</code> or <code>12/13/2026</code>), absorbs duplicate separators, zero-pads single-digit segments, backspaces cleanly past auto-inserted separators, and parses pasted ISO, localized, or 8-digit dates.</li>
           </ul>
         </article>
 

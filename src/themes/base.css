@@ -37,6 +37,7 @@
     peg-input,
     peg-textarea,
     peg-select,
+    peg-date-picker,
     peg-checkbox,
     peg-radio,
     peg-toggle,
@@ -50,6 +51,7 @@
     peg-input,
     peg-textarea,
     peg-select,
+    peg-date-picker,
     peg-checkbox,
     peg-radio,
     peg-toggle,
@@ -151,7 +153,8 @@ peg-toggle-button[pressed]:not(:defined) > [slot='icon']:has(~ [slot='icon-press
 }
 
 peg-input:not(:defined),
-peg-select:not(:defined) {
+peg-select:not(:defined),
+peg-date-picker:not(:defined) {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -164,7 +167,8 @@ peg-select:not(:defined) {
 }
 
 peg-input:not(:defined) > *,
-peg-select:not(:defined) > * {
+peg-select:not(:defined) > *,
+peg-date-picker:not(:defined) > * {
   display: none;
 }
 

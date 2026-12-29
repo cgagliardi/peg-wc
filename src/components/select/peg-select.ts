@@ -1,13 +1,22 @@
 import { createStyleSheet, defineElement } from '../../base/peg-element.ts';
 import { type FormControlElement, PegFormElement } from '../../base/peg-form-element.ts';
+import {
+  clearActivePopover,
+  getHostTransitionMs,
+  hideTopLayerPopover,
+  isHostReducedMotion,
+  popoverStyles,
+  positionAnchoredPopover,
+  registerActivePopover,
+  showTopLayerPopover,
+  supportsPopover,
+} from '../../base/peg-popover.ts';
 import { validateSelectAttributes } from '../../base/validators.ts';
 import selectCss from './peg-select.css';
 
 const styles = createStyleSheet(selectCss);
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const supportsPopover =
-  typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.showPopover === 'function';
 
 interface OptionEntry {
   index: number;
@@ -18,8 +27,6 @@ interface OptionEntry {
   iconSource: Element | null;
   el: HTMLDivElement;
 }
-
-let activeOpenSelect: PegSelect | null = null;
 
 function createInlineIconSvg(pathTag: 'polyline', points: string, strokeWidth: string): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
@@ -120,10 +127,13 @@ export class PegSelect extends PegFormElement {
   #typeBuffer = '';
   #typeTimer: number | null = null;
   #globalListenersAttached = false;
+  readonly #closeFromRegistry = (): void => {
+    this.#closeMenu({ restoreFocus: false });
+  };
 
   constructor() {
     super();
-    this.#root = this.attachShadowRoot(styles);
+    this.#root = this.attachShadowRoot([popoverStyles, styles]);
     this.addEventListener('invalid', () => {
       this.#triggerBump();
     });
@@ -216,9 +226,7 @@ export class PegSelect extends PegFormElement {
       this.#isOpen = false;
       this.#finishHide();
     }
-    if (activeOpenSelect === this) {
-      activeOpenSelect = null;
-    }
+    clearActivePopover(this.#closeFromRegistry);
     this.#field?.classList.remove('is-open', 'is-pressing', 'is-bumping');
   }
 
@@ -404,6 +412,7 @@ export class PegSelect extends PegFormElement {
       menu.className = 'menu';
       menu.setAttribute('part', 'listbox');
     }
+    menu.classList.add('peg-popover');
     if (supportsPopover) {
       menu.setAttribute('popover', 'manual');
     }
@@ -683,7 +692,7 @@ export class PegSelect extends PegFormElement {
       entry.el.setAttribute('aria-selected', entry.index === this.#selectedIndex ? 'true' : 'false');
     }
 
-    if (animate && !this.#isReducedMotion()) {
+    if (animate && !isHostReducedMotion(this)) {
       this.#valueDisplay.classList.remove('is-swapping');
       void this.#valueDisplay.offsetWidth;
       this.#valueDisplay.classList.add('is-swapping');
@@ -774,60 +783,18 @@ export class PegSelect extends PegFormElement {
     if (!this.#field || !this.#menu) {
       return;
     }
-    const gap = 6;
-    const rect = this.#field.getBoundingClientRect();
-    const viewportW = window.innerWidth;
-    const viewportH = window.innerHeight;
-    const viewportPad = 12;
-    const spaceBelow = viewportH - rect.bottom - viewportPad;
-    const spaceAbove = rect.top - viewportPad;
-    const desiredMax = Math.min(280, Math.max(140, Math.max(spaceBelow, spaceAbove)));
-
-    const placeTop = spaceBelow < 180 && spaceAbove > spaceBelow;
-    this.#menu.dataset.placement = placeTop ? 'top' : 'bottom';
-
-    const available = Math.max(110, (placeTop ? spaceAbove : spaceBelow) - gap);
-    const maxH = Math.min(desiredMax, available);
-
-    this.#menu.style.minWidth = `${Math.round(rect.width)}px`;
-    this.#menu.style.maxWidth = `${Math.round(Math.max(rect.width, viewportW - 16))}px`;
-    this.#menu.style.maxHeight = `${Math.round(maxH)}px`;
-
-    const menuWidth = Math.max(rect.width, this.#menu.offsetWidth);
-    const isRtl = getComputedStyle(this).direction === 'rtl';
-    if (isRtl) {
-      this.#menu.style.left = 'auto';
-      this.#menu.style.right = `${Math.round(Math.max(8, Math.min(viewportW - menuWidth - 8, viewportW - rect.right)))}px`;
-    } else {
-      this.#menu.style.right = 'auto';
-      this.#menu.style.left = `${Math.round(Math.max(8, Math.min(viewportW - menuWidth - 8, rect.left)))}px`;
-    }
-
-    if (placeTop) {
-      this.#menu.style.top = 'auto';
-      this.#menu.style.bottom = `${Math.round(viewportH - rect.top + gap)}px`;
-    } else {
-      this.#menu.style.bottom = 'auto';
-      this.#menu.style.top = `${Math.round(rect.bottom + gap)}px`;
-    }
+    positionAnchoredPopover(this.#field, this.#menu, this, {
+      gap: 6,
+      minSpaceBelow: 180,
+      maxHeight: 280,
+    });
   }
 
   #finishHide(): void {
     if (!this.#menu) {
       return;
     }
-    this.#menu.classList.remove('is-closing');
-    if (supportsPopover) {
-      try {
-        if (this.#menu.matches(':popover-open')) {
-          this.#menu.hidePopover();
-        }
-      } catch {
-        // Ignore if already removed from top layer.
-      }
-    } else {
-      this.#menu.classList.remove('is-fallback-open');
-    }
+    hideTopLayerPopover(this.#menu);
   }
 
   #openMenu(): void {
@@ -835,10 +802,7 @@ export class PegSelect extends PegFormElement {
       return;
     }
 
-    if (activeOpenSelect && activeOpenSelect !== this) {
-      activeOpenSelect.#closeMenu({ restoreFocus: false });
-    }
-    activeOpenSelect = this;
+    registerActivePopover(this.#closeFromRegistry);
 
     if (this.#closeTimer !== null) {
       window.clearTimeout(this.#closeTimer);
@@ -847,17 +811,7 @@ export class PegSelect extends PegFormElement {
     this.#menu.classList.remove('is-closing');
 
     this.#positionMenu();
-    if (supportsPopover) {
-      try {
-        if (!this.#menu.matches(':popover-open')) {
-          this.#menu.showPopover();
-        }
-      } catch {
-        this.#menu.classList.add('is-fallback-open');
-      }
-    } else {
-      this.#menu.classList.add('is-fallback-open');
-    }
+    showTopLayerPopover(this.#menu);
 
     const startIdx = this.#selectedIndex >= 0 ? this.#selectedIndex : 0;
     this.#activeIndex = this.#findNearestEnabledIndex(startIdx, 1);
@@ -887,20 +841,18 @@ export class PegSelect extends PegFormElement {
     }
 
     this.#isOpen = false;
-    if (activeOpenSelect === this) {
-      activeOpenSelect = null;
-    }
+    clearActivePopover(this.#closeFromRegistry);
     this.#detachGlobalListeners();
     this.#field.classList.remove('is-open');
     this.#trigger.setAttribute('aria-expanded', 'false');
     this.#trigger.removeAttribute('aria-activedescendant');
     this.#menu.classList.remove('is-open');
 
-    if (this.#isReducedMotion()) {
+    if (isHostReducedMotion(this)) {
       this.#finishHide();
     } else {
       this.#menu.classList.add('is-closing');
-      const wait = Math.max(120, this.#getTransitionMs() * 1.4);
+      const wait = Math.max(120, getHostTransitionMs(this) * 1.4);
       this.#closeTimer = window.setTimeout(() => {
         this.#closeTimer = null;
         this.#finishHide();
@@ -944,33 +896,8 @@ export class PegSelect extends PegFormElement {
     }
   }
 
-  #isReducedMotion(): boolean {
-    if (typeof window === 'undefined') {
-      return true;
-    }
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      return true;
-    }
-    const duration = getComputedStyle(this).getPropertyValue('--peg-transition-duration').trim();
-    return duration === '0s' || duration === '0ms' || duration === '0';
-  }
-
-  #getTransitionMs(): number {
-    if (typeof window === 'undefined' || this.#isReducedMotion()) {
-      return 0;
-    }
-    const raw = getComputedStyle(this).getPropertyValue('--peg-transition-duration').trim();
-    if (raw.endsWith('ms')) {
-      return Number.parseFloat(raw) || 0;
-    }
-    if (raw.endsWith('s')) {
-      return (Number.parseFloat(raw) || 0) * 1000;
-    }
-    return 120;
-  }
-
   #triggerBump(): void {
-    if (!this.#field || this.isEffectivelyDisabled() || this.#isReducedMotion()) {
+    if (!this.#field || this.isEffectivelyDisabled() || isHostReducedMotion(this)) {
       return;
     }
     // Force reflow so repeated invalid submits cleanly restart the bump animation.
@@ -1036,7 +963,7 @@ export class PegSelect extends PegFormElement {
     if (this.isEffectivelyDisabled() || (event.button !== 0 && event.pointerType === 'mouse')) {
       return;
     }
-    if (!this.#isReducedMotion()) {
+    if (!isHostReducedMotion(this)) {
       this.#field?.classList.add('is-pressing');
       window.addEventListener('pointerup', this.#clearPressing, { once: true });
       window.addEventListener('pointercancel', this.#clearPressing, { once: true });
