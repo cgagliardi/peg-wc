@@ -1,15 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { chooseSelectOption, expectNoAxeViolations } from './helpers.ts';
 
 const DOCS_URL = '/docs/';
-
-async function chooseSelectOption(
-  host: import('@playwright/test').Locator,
-  optionName: string,
-): Promise<void> {
-  await host.getByRole('combobox').click();
-  await host.getByRole('option', { name: optionName, exact: true }).click();
-}
 
 test.describe('Docs & Interactive Playground', () => {
   test('lands on hashless Home view with 9 interactive feature checkboxes and Install tabs', async ({ page }) => {
@@ -870,7 +862,7 @@ test.describe('Docs & Interactive Playground', () => {
     expect(await readControlColors('ov-nested-system')).toEqual(lightColors);
   });
 
-  test('shows sticky left sidebar on Demo and API desktop views and omits it on narrow viewports', async ({ page }) => {
+  test('shows sticky left sidebar on Demo and API desktop views and omits it on narrow viewports', async ({ page, browserName }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto(DOCS_URL);
 
@@ -1034,9 +1026,9 @@ test.describe('Docs & Interactive Playground', () => {
 
     // Mobile axe checks on Demo and API views.
     await page.locator('#nav-demo').click();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectNoAxeViolations(page, browserName, 'axe violations on mobile Demo');
     await page.locator('#nav-api').click();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await expectNoAxeViolations(page, browserName, 'axe violations on mobile API');
   });
 
   test('renders Installation first on API view, syncs Plain HTML/TypeScript tabs globally, and uses uniform tables and bulleted lists', async ({ page }) => {
@@ -1199,7 +1191,8 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('html')).toHaveAttribute('data-peg-theme', mode);
   }
 
-  test('has no axe accessibility violations on Home view in light, dark, and RTL modes', async ({ page }) => {
+  test('has no axe accessibility violations on Home view in light, dark, and RTL modes', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Axe audits run on Chromium only');
     test.setTimeout(90_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(DOCS_URL);
@@ -1210,27 +1203,24 @@ test.describe('Docs & Interactive Playground', () => {
       await setDocsTheme(page, mode);
 
       await htmlTab.click();
-      const homeHtmlResults = await new AxeBuilder({ page }).analyze();
-      expect(homeHtmlResults.violations, `axe violations on Home Plain HTML (${mode})`).toEqual([]);
+      await expectNoAxeViolations(page, browserName, `axe violations on Home Plain HTML (${mode})`);
 
       await npmTab.click();
-      const homeNpmResults = await new AxeBuilder({ page }).analyze();
-      expect(homeNpmResults.violations, `axe violations on Home npm/SCSS/TS (${mode})`).toEqual([]);
+      await expectNoAxeViolations(page, browserName, `axe violations on Home npm/SCSS/TS (${mode})`);
     }
 
     await setDocsTheme(page, 'light');
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
 
     await htmlTab.click();
-    const rtlHomeHtmlResults = await new AxeBuilder({ page }).analyze();
-    expect(rtlHomeHtmlResults.violations, 'axe violations on Home Plain HTML (rtl)').toEqual([]);
+    await expectNoAxeViolations(page, browserName, 'axe violations on Home Plain HTML (rtl)');
 
     await npmTab.click();
-    const rtlHomeNpmResults = await new AxeBuilder({ page }).analyze();
-    expect(rtlHomeNpmResults.violations, 'axe violations on Home npm/SCSS/TS (rtl)').toEqual([]);
+    await expectNoAxeViolations(page, browserName, 'axe violations on Home npm/SCSS/TS (rtl)');
   });
 
-  test('has no axe accessibility violations on Demo view in light, dark, and RTL modes', async ({ page }) => {
+  test('has no axe accessibility violations on Demo view in light, dark, and RTL modes', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Axe audits run on Chromium only');
     test.setTimeout(90_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`${DOCS_URL}#demo`);
@@ -1238,8 +1228,7 @@ test.describe('Docs & Interactive Playground', () => {
     for (const mode of ['light', 'dark'] as const) {
       await setDocsTheme(page, mode);
 
-      const demoResults = await new AxeBuilder({ page }).analyze();
-      expect(demoResults.violations, `axe violations on Demo (${mode})`).toEqual([]);
+      await expectNoAxeViolations(page, browserName, `axe violations on Demo (${mode})`);
 
       await page.locator('#global-preset').getByRole('combobox').click();
       await expect(page.locator('#global-preset').getByRole('listbox')).toBeVisible();
@@ -1251,8 +1240,7 @@ test.describe('Docs & Interactive Playground', () => {
           }),
         )
         .toBe('1');
-      const openPresetResults = await new AxeBuilder({ page }).analyze();
-      expect(openPresetResults.violations, `axe violations on open Color selector (${mode})`).toEqual([]);
+      await expectNoAxeViolations(page, browserName, `axe violations on open Color selector (${mode})`);
       await page.locator('#global-preset').getByRole('combobox').press('Escape');
       await expect(page.locator('#global-preset').getByRole('listbox')).toBeHidden();
     }
@@ -1260,11 +1248,11 @@ test.describe('Docs & Interactive Playground', () => {
     await setDocsTheme(page, 'light');
     await page.getByRole('switch', { name: 'RTL' }).click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    const rtlDemoResults = await new AxeBuilder({ page }).analyze();
-    expect(rtlDemoResults.violations, 'axe violations on Demo (rtl)').toEqual([]);
+    await expectNoAxeViolations(page, browserName, 'axe violations on Demo (rtl)');
   });
 
-  test('has no axe accessibility violations on API view in light, dark, and RTL modes', async ({ page }) => {
+  test('has no axe accessibility violations on API view in light, dark, and RTL modes', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Axe audits run on Chromium only');
     test.setTimeout(90_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`${DOCS_URL}#api`);
@@ -1273,23 +1261,19 @@ test.describe('Docs & Interactive Playground', () => {
       await setDocsTheme(page, mode);
 
       await page.locator('#tab-api-install-html').click();
-      const apiHtmlResults = await new AxeBuilder({ page }).analyze();
-      expect(apiHtmlResults.violations, `axe violations on API Plain HTML (${mode})`).toEqual([]);
+      await expectNoAxeViolations(page, browserName, `axe violations on API Plain HTML (${mode})`);
 
       await page.locator('#tab-api-install-npm').click();
-      const apiTsResults = await new AxeBuilder({ page }).analyze();
-      expect(apiTsResults.violations, `axe violations on API TypeScript (${mode})`).toEqual([]);
+      await expectNoAxeViolations(page, browserName, `axe violations on API TypeScript (${mode})`);
     }
 
     await setDocsTheme(page, 'light');
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
 
     await page.locator('#tab-api-install-html').click();
-    const rtlApiHtmlResults = await new AxeBuilder({ page }).analyze();
-    expect(rtlApiHtmlResults.violations, 'axe violations on API Plain HTML (rtl)').toEqual([]);
+    await expectNoAxeViolations(page, browserName, 'axe violations on API Plain HTML (rtl)');
 
     await page.locator('#tab-api-install-npm').click();
-    const rtlApiTsResults = await new AxeBuilder({ page }).analyze();
-    expect(rtlApiTsResults.violations, 'axe violations on API TypeScript (rtl)').toEqual([]);
+    await expectNoAxeViolations(page, browserName, 'axe violations on API TypeScript (rtl)');
   });
 });

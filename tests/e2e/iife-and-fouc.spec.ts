@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const ALL_TAGS = [
   'peg-button',
+  'peg-toggle-button',
   'peg-input',
   'peg-textarea',
   'peg-select',
@@ -26,6 +27,8 @@ test.describe('Classic blocking scripts and pre-JS :not(:defined) styles', () =>
   <body>
     <peg-button id="btn">Save</peg-button>
     <peg-button id="btn-outline" variant="outline">Cancel</peg-button>
+    <peg-toggle-button id="tb-hidden" hidden>Hidden toggle</peg-toggle-button>
+    <peg-toggle-button id="tb-disabled" disabled>Disabled toggle</peg-toggle-button>
     <peg-input id="inp" placeholder="Email"></peg-input>
     <peg-textarea id="ta">Notes</peg-textarea>
     <peg-select id="sel"><option value="a">Hidden option</option></peg-select>
@@ -65,6 +68,16 @@ test.describe('Classic blocking scripts and pre-JS :not(:defined) styles', () =>
       .evaluate((el) => getComputedStyle(el).display);
     expect(hiddenDisplay).toBe('none');
 
+    const tbHiddenDisplay = await page
+      .locator('#tb-hidden')
+      .evaluate((el) => getComputedStyle(el).display);
+    expect(tbHiddenDisplay).toBe('none');
+
+    const tbDisabledOpacity = await page
+      .locator('#tb-disabled')
+      .evaluate((el) => getComputedStyle(el).opacity);
+    expect(tbDisabledOpacity).toBe('0.55');
+
     const cbBeforeBg = await page.locator('#cb').evaluate((el) =>
       getComputedStyle(el, '::before').backgroundColor,
     );
@@ -87,6 +100,7 @@ test.describe('Classic blocking scripts and pre-JS :not(:defined) styles', () =>
   </head>
   <body>
     <peg-button>Save</peg-button>
+    <peg-toggle-button>Pin</peg-toggle-button>
     <peg-input aria-label="Email"></peg-input>
     <peg-textarea aria-label="Notes"></peg-textarea>
     <peg-select aria-label="Pick"><option value="a">A</option></peg-select>
@@ -129,6 +143,7 @@ test.describe('Classic blocking scripts and pre-JS :not(:defined) styles', () =>
   </head>
   <body>
     <peg-button>Save</peg-button>
+    <peg-toggle-button>Pin</peg-toggle-button>
     <peg-input aria-label="Name"></peg-input>
     <peg-textarea aria-label="Bio"></peg-textarea>
   </body>
