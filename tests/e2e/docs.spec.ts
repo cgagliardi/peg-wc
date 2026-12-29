@@ -130,10 +130,11 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#view-home')).toBeVisible();
   });
 
-  test('checks home feature checkboxes sequentially once per animation frame on initial load only', async ({ page }) => {
+  test('checks home feature checkboxes sequentially every 2 animation frames after initial render delay', async ({ page }) => {
     await page.addInitScript(() => {
-      const log: Array<{ id: string; frame: number }> = [];
+      const log: Array<{ id: string; frame: number; ts: number }> = [];
       let initialCheckedAttrs = -1;
+      let firstPaintFrameTs = -1;
       let frame = 0;
       let lastTimestamp = -1;
       const origRaf = window.requestAnimationFrame.bind(window);
@@ -143,6 +144,9 @@ test.describe('Docs & Interactive Playground', () => {
         },
         get initialCheckedAttrs() {
           return initialCheckedAttrs;
+        },
+        get firstPaintFrameTs() {
+          return firstPaintFrameTs;
         },
       };
 
@@ -155,6 +159,9 @@ test.describe('Docs & Interactive Playground', () => {
           if (ts !== lastTimestamp) {
             frame += 1;
             lastTimestamp = ts;
+            if (frame === 2 && firstPaintFrameTs < 0) {
+              firstPaintFrameTs = ts;
+            }
           }
           const boxes = [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')] as Array<
             HTMLElement & { checked?: boolean }
@@ -163,13 +170,21 @@ test.describe('Docs & Interactive Playground', () => {
           cb(ts);
           boxes.forEach((el, idx) => {
             if (!before[idx] && el.checked) {
-              log.push({ id: el.id, frame });
+              log.push({ id: el.id, frame, ts });
             }
           });
         });
     });
 
     await page.goto(DOCS_URL);
+
+    // Module scripts use blocking="render" and docs-loading is cleared once initialized.
+    await expect(page.locator('script[src="/dist/index.js"]')).toHaveAttribute('blocking', 'render');
+    await expect(page.locator('script[src="/docs/docs.js"]')).toHaveAttribute('blocking', 'render');
+    const isStillLoading = await page.evaluate(() =>
+      document.documentElement.classList.contains('docs-loading'),
+    );
+    expect(isStillLoading).toBe(false);
 
     for (let i = 1; i <= 9; i += 1) {
       await expect(page.locator(`#feat-${i}`)).toHaveJSProperty('checked', true);
@@ -179,7 +194,11 @@ test.describe('Docs & Interactive Playground', () => {
       () =>
         (
           window as unknown as {
-            __homeCbTrace: { log: Array<{ id: string; frame: number }>; initialCheckedAttrs: number };
+            __homeCbTrace: {
+              log: Array<{ id: string; frame: number; ts: number }>;
+              initialCheckedAttrs: number;
+              firstPaintFrameTs: number;
+            };
           }
         ).__homeCbTrace,
     );
@@ -195,8 +214,10 @@ test.describe('Docs & Interactive Playground', () => {
       'feat-8',
       'feat-9',
     ]);
+    expect(trace.firstPaintFrameTs).toBeGreaterThanOrEqual(0);
+    expect(trace.log[0]!.ts - trace.firstPaintFrameTs).toBeGreaterThanOrEqual(85);
     for (let i = 1; i < trace.log.length; i += 1) {
-      expect(trace.log[i]!.frame).toBeGreaterThan(trace.log[i - 1]!.frame);
+      expect(trace.log[i]!.frame - trace.log[i - 1]!.frame).toBeGreaterThanOrEqual(2);
     }
 
     // Navigating away and back to Home should not re-run the sequential check.
