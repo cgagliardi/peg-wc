@@ -245,19 +245,59 @@ test.describe('Docs & Interactive Playground', () => {
     );
     expect(postNavAnimations).toBe(false);
 
-    // Under prefers-reduced-motion: reduce, all 9 checkboxes are checked immediately on initial load.
+    // Under prefers-reduced-motion: reduce, all 9 checkboxes start checked right from HTML without rAF stepping.
+    await page.addInitScript(() => {
+      let reducedInitialCheckedAttrs = -1;
+      const reducedRafChecks: string[] = [];
+      const origRaf = window.requestAnimationFrame.bind(window);
+      (window as unknown as Record<string, unknown>).__reducedCbTrace = {
+        get initialCheckedAttrs() {
+          return reducedInitialCheckedAttrs;
+        },
+        get rafChecks() {
+          return reducedRafChecks;
+        },
+      };
+      document.addEventListener('DOMContentLoaded', () => {
+        reducedInitialCheckedAttrs = document.querySelectorAll('#view-home .feature-grid peg-checkbox[checked]').length;
+      });
+      window.requestAnimationFrame = (cb) =>
+        origRaf((ts) => {
+          const boxes = [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')] as Array<
+            HTMLElement & { checked?: boolean }
+          >;
+          const before = boxes.map((el) => Boolean(el.checked));
+          cb(ts);
+          boxes.forEach((el, idx) => {
+            if (!before[idx] && el.checked) {
+              reducedRafChecks.push(el.id);
+            }
+          });
+        });
+    });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(DOCS_URL);
-    const reducedState = await page.evaluate(() =>
-      [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')].map((el) => ({
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+    const reducedResult = await page.evaluate(() => ({
+      trace: (
+        window as unknown as {
+          __reducedCbTrace: { initialCheckedAttrs: number; rafChecks: string[] };
+        }
+      ).__reducedCbTrace,
+      boxes: [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')].map((el) => ({
+        checkedAttr: el.hasAttribute('checked'),
         checked: (el as HTMLElement & { checked: boolean }).checked,
         rising: Boolean(el.shadowRoot?.querySelector('.is-rising')),
         burst: Boolean(el.shadowRoot?.querySelector('.burst')),
       })),
-    );
-    expect(reducedState).toHaveLength(9);
-    for (const item of reducedState) {
-      expect(item).toEqual({ checked: true, rising: false, burst: false });
+    }));
+    expect(reducedResult.trace.initialCheckedAttrs).toBe(9);
+    expect(reducedResult.trace.rafChecks).toEqual([]);
+    expect(reducedResult.boxes).toHaveLength(9);
+    for (const item of reducedResult.boxes) {
+      expect(item).toEqual({ checkedAttr: true, checked: true, rising: false, burst: false });
     }
   });
 
