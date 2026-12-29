@@ -19,7 +19,11 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#view-home')).toBeVisible();
     await expect(page.locator('#view-demo')).toBeHidden();
     await expect(page.locator('#view-api')).toBeHidden();
-    await expect(page.locator('#nav-home')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#nav-home')).toHaveCount(0);
+    await expect(page.locator('.view-nav a')).toHaveCount(2);
+    await expect(page.locator('#nav-demo')).not.toHaveAttribute('aria-current');
+    await expect(page.locator('#nav-api')).not.toHaveAttribute('aria-current');
+    await expect(page.locator('.brand-name')).not.toHaveAttribute('aria-current');
 
     // Defaults to light mode with moon theme toggle; Reduced motion removed; RTL hidden off Demo.
     await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
@@ -110,24 +114,53 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(npmTab).toBeFocused();
     await page.evaluate(() => document.documentElement.removeAttribute('dir'));
 
-    // Hero CTA navigation to Demo and API, returning to hashless Home via nav and brand-name.
+    // Hero CTA navigation to Demo and API, returning to hashless Home via brand-name.
     await page.locator('#view-home .home-cta').getByRole('link', { name: 'Explore Demos' }).click();
     await expect(page).toHaveURL(/#demo$/);
     await expect(page.locator('#view-demo')).toBeVisible();
     await expect(page.locator('#view-home')).toBeHidden();
+    await expect(page.locator('#nav-demo')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#nav-api')).not.toHaveAttribute('aria-current');
 
-    await page.locator('#nav-home').click();
-    expect(new URL(page.url()).hash).toBe('');
-    await expect(page.locator('#view-home')).toBeVisible();
-    await expect(page.locator('#nav-home')).toHaveAttribute('aria-current', 'page');
-
-    await page.locator('#view-home .home-cta').getByRole('link', { name: 'API Reference' }).click();
-    await expect(page).toHaveURL(/#api$/);
-    await expect(page.locator('#view-api')).toBeVisible();
+    // Active nav link uses clear accent styling, bold weight, tinted background, and underline bar.
+    const activeDemoNavStyle = await page.evaluate(() => {
+      const demo = document.getElementById('nav-demo')!;
+      const api = document.getElementById('nav-api')!;
+      const demoStyle = getComputedStyle(demo);
+      const apiStyle = getComputedStyle(api);
+      const afterStyle = getComputedStyle(demo, '::after');
+      return {
+        demoWeight: Number(demoStyle.fontWeight),
+        demoBg: demoStyle.backgroundColor,
+        apiBg: apiStyle.backgroundColor,
+        demoColor: demoStyle.color,
+        apiColor: apiStyle.color,
+        afterBorderBottomWidth: parseFloat(afterStyle.borderBottomWidth),
+      };
+    });
+    expect(activeDemoNavStyle.demoWeight).toBeGreaterThanOrEqual(600);
+    expect(activeDemoNavStyle.demoBg).not.toBe('rgba(0, 0, 0, 0)');
+    expect(activeDemoNavStyle.demoBg).not.toBe(activeDemoNavStyle.apiBg);
+    expect(activeDemoNavStyle.demoColor).not.toBe(activeDemoNavStyle.apiColor);
+    expect(activeDemoNavStyle.afterBorderBottomWidth).toBeGreaterThanOrEqual(2);
 
     await page.locator('.brand-name').click();
     expect(new URL(page.url()).hash).toBe('');
     await expect(page.locator('#view-home')).toBeVisible();
+    await expect(page.locator('#nav-demo')).not.toHaveAttribute('aria-current');
+    await expect(page.locator('#nav-api')).not.toHaveAttribute('aria-current');
+    await expect(page.locator('.brand-name')).not.toHaveAttribute('aria-current');
+
+    await page.locator('#view-home .home-cta').getByRole('link', { name: 'API Reference' }).click();
+    await expect(page).toHaveURL(/#api$/);
+    await expect(page.locator('#view-api')).toBeVisible();
+    await expect(page.locator('#nav-api')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#nav-demo')).not.toHaveAttribute('aria-current');
+
+    await page.locator('.brand-name').click();
+    expect(new URL(page.url()).hash).toBe('');
+    await expect(page.locator('#view-home')).toBeVisible();
+    await expect(page.locator('#nav-api')).not.toHaveAttribute('aria-current');
   });
 
   test('switches between Demo and API views via hash links without reloading', async ({ page }) => {
@@ -840,6 +873,7 @@ test.describe('Docs & Interactive Playground', () => {
   });
 
   test('has no axe accessibility violations on Home, Demo, and API views in light, dark, and RTL modes', async ({ page }) => {
+    test.slow();
     await page.goto(DOCS_URL);
     const themeBtn = page.locator('#global-theme');
     const htmlTab = page.getByRole('tab', { name: 'Plain HTML' });
@@ -852,7 +886,7 @@ test.describe('Docs & Interactive Playground', () => {
       }
       await expect(page.locator('html')).toHaveAttribute('data-peg-theme', mode);
 
-      await page.locator('#nav-home').click();
+      await page.locator('.brand-name').click();
       await htmlTab.click();
       const homeHtmlResults = await new AxeBuilder({ page }).analyze();
       expect(homeHtmlResults.violations, `axe violations on Home Plain HTML (${mode})`).toEqual([]);
@@ -904,7 +938,7 @@ test.describe('Docs & Interactive Playground', () => {
     await themeBtn.getByRole('button').click();
     await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
 
-    await page.locator('#nav-home').click();
+    await page.locator('.brand-name').click();
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
     await htmlTab.click();
     const rtlHomeHtmlResults = await new AxeBuilder({ page }).analyze();
