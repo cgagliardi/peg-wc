@@ -11,7 +11,7 @@ import './components/toggle/peg-toggle.ts';
 import './components/radio/peg-radio.ts';
 import './components/slider/peg-slider.ts';
 
-export const PEG_WC_VERSION = '0.1.0';
+export const PEG_WC_VERSION = '0.1.1';
 export { PegButton, PegToggleButton } from './components/button/peg-button.ts';
 export { PegInput, PegTextarea } from './components/input/peg-input.ts';
 export { PegSelect } from './components/select/peg-select.ts';

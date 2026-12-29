@@ -1,6 +1,6 @@
 {
   "name": "peg-wc",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Lightweight, zero-dependency Web Components library providing native-feeling form elements and UI primitives.",
   "author": "Cory Gagliardi <iam@coryg.com>",
   "keywords": [
@@ -101,6 +101,7 @@
     "setup": "npm ci --prefer-offline && npm run build",
     "dev": "node scripts/test-server.ts",
     "build": "node scripts/build.ts",
+    "build:docs": "npm run build && node scripts/build-docs.ts",
     "generate:themes": "node scripts/generate-themes.ts",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.build.json --noEmit",
     "test:unit": "node --test \"tests/unit/**/*.test.ts\"",

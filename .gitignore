@@ -22,6 +22,7 @@ Thumbs.db
 # Node / Web build artifacts
 node_modules/
 dist/
+_site/
 coverage/
 test-results/
 playwright-report/

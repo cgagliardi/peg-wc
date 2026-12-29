@@ -53,52 +53,9 @@ if (saveBtn) saveBtn.loading = true;
 See the [full documentation](https://peg-wc.coryg.com/) for guides and demos. If you
 use AI coding agents with `peg-wc`, see [SKILL.md](https://github.com/cgagliardi/peg-wc/blob/main/SKILL.md).
 
----
-
 ## Contributing
 
-> Agent instructions: [AGENTS.md](https://github.com/cgagliardi/peg-wc/blob/main/AGENTS.md)
-
-### Prerequisites
-
-- Node.js `22.18+` (uses Node's native TypeScript support for build scripts and
-  unit tests) and `npm`
-- Evergreen browser baseline: Safari 16.4+, Chrome/Edge 111+, Firefox 113+
-
-### Local Setup
-
-```bash
-# 1. Install dev dependencies
-npm install
-
-# 2. Build bundles, type declarations, and theme CSS
-npm run build
-
-# 3. Preview docs & component playground locally
-npm run dev
-
-# 4. Run checks
-npm run typecheck
-npm run test:unit
-npm run test:e2e
-```
-
-### Common Commands
-
-| Task                 | Command                                                                 |
-| :------------------- | :---------------------------------------------------------------------- |
-| **Dev / Playground** | `npm run dev` (serves `docs/` at `http://127.0.0.1:4173/`)              |
-| **Build**            | `npm run build` (`esbuild` bundles + `.d.ts` + theme CSS + size report) |
-| **Typecheck**        | `npm run typecheck` (`tsc --noEmit`)                                    |
-| **Unit Tests**       | `npm run test:unit` (`node --test` on `tests/unit/`)                    |
-| **E2E & A11y Tests** | `npm run test:e2e` (`playwright test` w/ `@axe-core/playwright`)        |
-| **All Tests**        | `npm test`                                                              |
-
-### Project Layout
-
-- `AGENTS.md` — Collaboration rules, guardrails, and verification gates for
-  coding agents
-- `.agents/` — Project skills for coding agents
+See [CONTRIBUTING.md](https://github.com/cgagliardi/peg-wc/blob/main/CONTRIBUTING.md) for local setup, test commands, and contribution guidelines.
 
 ## License
 

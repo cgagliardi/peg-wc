@@ -8,7 +8,7 @@ description: >-
   customizing --peg-* CSS tokens.
 ---
 
-# peg-wc (v0.1.0)
+# peg-wc (v0.1.1)
 
 `peg-wc` is a lightweight, strictly zero-dependency Web Components library (ES modules + optional classic blocking scripts for Plain HTML) targeting March 2023+ evergreen browsers (Safari 16.4+, Chrome/Edge 111+, Firefox 113+).
 
