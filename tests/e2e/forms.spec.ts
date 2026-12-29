@@ -340,7 +340,7 @@ test.describe('<peg-input>, <peg-textarea>, and <peg-select>', () => {
         hasInput: typeof mod.PegInput === 'function',
         hasTextarea: typeof mod.PegTextarea === 'function',
       };
-    }, '/dist/input.js');
+    }, '/dist/input.mjs');
     expect(inputBundleExports).toEqual({ hasInput: true, hasTextarea: true });
 
     await page.evaluate(() => {

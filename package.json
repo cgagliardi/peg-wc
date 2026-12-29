@@ -7,7 +7,8 @@
   "sideEffects": [
     "*.css",
     "./dist/*.js",
-    "./dist/chunks/*.js",
+    "./dist/*.mjs",
+    "./dist/chunks/*.mjs",
     "./src/components/**/*.ts"
   ],
   "files": [
@@ -19,50 +20,58 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.mjs"
     },
     "./peg-wc.js": "./dist/peg-wc.js",
-    "./peg-wc.iife.js": "./dist/peg-wc.iife.js",
+    "./peg-wc.mjs": "./dist/peg-wc.mjs",
     "./button": {
       "types": "./dist/button.d.ts",
-      "import": "./dist/button.js"
+      "import": "./dist/button.mjs"
     },
-    "./button.iife.js": "./dist/button.iife.js",
+    "./button.js": "./dist/button.js",
+    "./button.mjs": "./dist/button.mjs",
     "./input": {
       "types": "./dist/input.d.ts",
-      "import": "./dist/input.js"
+      "import": "./dist/input.mjs"
     },
-    "./input.iife.js": "./dist/input.iife.js",
+    "./input.js": "./dist/input.js",
+    "./input.mjs": "./dist/input.mjs",
     "./select": {
       "types": "./dist/select.d.ts",
-      "import": "./dist/select.js"
+      "import": "./dist/select.mjs"
     },
-    "./select.iife.js": "./dist/select.iife.js",
+    "./select.js": "./dist/select.js",
+    "./select.mjs": "./dist/select.mjs",
     "./date-picker": {
       "types": "./dist/date-picker.d.ts",
-      "import": "./dist/date-picker.js"
+      "import": "./dist/date-picker.mjs"
     },
-    "./date-picker.iife.js": "./dist/date-picker.iife.js",
+    "./date-picker.js": "./dist/date-picker.js",
+    "./date-picker.mjs": "./dist/date-picker.mjs",
     "./checkbox": {
       "types": "./dist/checkbox.d.ts",
-      "import": "./dist/checkbox.js"
+      "import": "./dist/checkbox.mjs"
     },
-    "./checkbox.iife.js": "./dist/checkbox.iife.js",
+    "./checkbox.js": "./dist/checkbox.js",
+    "./checkbox.mjs": "./dist/checkbox.mjs",
     "./radio": {
       "types": "./dist/radio.d.ts",
-      "import": "./dist/radio.js"
+      "import": "./dist/radio.mjs"
     },
-    "./radio.iife.js": "./dist/radio.iife.js",
+    "./radio.js": "./dist/radio.js",
+    "./radio.mjs": "./dist/radio.mjs",
     "./toggle": {
       "types": "./dist/toggle.d.ts",
-      "import": "./dist/toggle.js"
+      "import": "./dist/toggle.mjs"
     },
-    "./toggle.iife.js": "./dist/toggle.iife.js",
+    "./toggle.js": "./dist/toggle.js",
+    "./toggle.mjs": "./dist/toggle.mjs",
     "./slider": {
       "types": "./dist/slider.d.ts",
-      "import": "./dist/slider.js"
+      "import": "./dist/slider.mjs"
     },
-    "./slider.iife.js": "./dist/slider.iife.js",
+    "./slider.js": "./dist/slider.js",
+    "./slider.mjs": "./dist/slider.mjs",
     "./theme.css": "./dist/theme.css",
     "./themes/*": "./dist/themes/*.css",
     "./SKILL.md": "./SKILL.md"
