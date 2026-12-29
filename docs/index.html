@@ -225,9 +225,10 @@
             <div id="panel-install-html" role="tabpanel" aria-labelledby="tab-install-html" data-tab-panel="html">
               <div class="install-panel-body">
                 <div class="code-block">
-                  <pre tabindex="0"><code id="install-html-code" class="language-xml">&lt;!-- 1. Theme CSS (plus any optional preset from dist/themes/) --&gt;
+                  <pre tabindex="0"><code id="install-html-code" class="language-xml">&lt;!-- 1. Theme CSS (default: green) --&gt;
 &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" /&gt;
-&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/indigo.css" /&gt;
+&lt;!-- Optional color preset (green is included in theme.css; change Color above to preview): --&gt;
+&lt;!-- &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" /&gt; --&gt;
 
 &lt;!-- 2. Blocking script in &lt;head&gt; (zero flash) --&gt;
 &lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js"&gt;&lt;/script&gt;
@@ -257,7 +258,8 @@
                   <div class="install-block-label">styles.scss</div>
                   <div class="code-block">
                     <pre tabindex="0"><code id="install-npm-scss" class="language-scss">@use 'peg-wc/theme.css';
-@use 'peg-wc/themes/indigo.css';
+// Optional color preset (green is included in theme.css; change Color above to preview):
+// @use 'peg-wc/themes/green.css';
 
 // Or override tokens directly:
 :root {
@@ -449,7 +451,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
             <div class="demo-header">
               <div>
                 <h2>&lt;peg-textarea&gt;</h2>
-                <p>Multi-line text input with light-DOM default value support.</p>
+                <p>Multi-line text input supporting standard default text content.</p>
               </div>
               <a class="api-link" href="#api-textarea">Full API →</a>
             </div>
@@ -501,7 +503,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
             <div class="demo-header">
               <div>
                 <h2>&lt;peg-select&gt;</h2>
-                <p>Single-select mirroring native <code>&lt;option&gt;</code> and <code>&lt;optgroup&gt;</code> children.</p>
+                <p>Dropdown select using standard <code>&lt;option&gt;</code> and <code>&lt;optgroup&gt;</code> children.</p>
               </div>
               <a class="api-link" href="#api-select">Full API →</a>
             </div>
@@ -603,7 +605,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
             <div class="demo-header">
               <div>
                 <h2>&lt;peg-radio&gt;</h2>
-                <p>Grouped by <code>name</code> across shadow roots with roving <code>tabindex</code> and arrow navigation.</p>
+                <p>Radio buttons grouped by <code>name</code> with arrow-key navigation and mutual exclusion.</p>
               </div>
               <a class="api-link" href="#api-radio">Full API →</a>
             </div>
@@ -697,7 +699,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
             <div class="demo-header">
               <div>
                 <h2>&lt;peg-slider&gt;</h2>
-                <p>Range slider with step clamping and pure <code>min &lt; max</code> validation.</p>
+                <p>Range slider with step snapping and <code>min</code> / <code>max</code> validation.</p>
               </div>
               <a class="api-link" href="#api-slider">Full API →</a>
             </div>
@@ -868,10 +870,10 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                 <div class="install-snippet">
                   <div class="install-block-label">Theme &amp; Optional Preset</div>
                   <div class="code-block">
-                    <pre tabindex="0"><code id="api-install-html-theme" class="language-xml">&lt;!-- Required base tokens (default: green) --&gt;
+                    <pre tabindex="0"><code id="api-install-html-theme" class="language-xml">&lt;!-- Required base theme (default: green) --&gt;
 &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" /&gt;
-&lt;!-- Optional Radix Colors preset --&gt;
-&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/indigo.css" /&gt;</code></pre>
+&lt;!-- Optional color preset (green is included in theme.css; change Color above to preview): --&gt;
+&lt;!-- &lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" /&gt; --&gt;</code></pre>
                     <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-html-theme">Copy</peg-button>
                   </div>
                 </div>
@@ -915,7 +917,8 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                   <div class="install-block-label">Theme CSS / SCSS</div>
                   <div class="code-block">
                     <pre tabindex="0"><code id="api-install-npm-scss" class="language-scss">@use 'peg-wc/theme.css';
-@use 'peg-wc/themes/indigo.css';
+// Optional color preset (green is included in theme.css; change Color above to preview):
+// @use 'peg-wc/themes/green.css';
 
 // Override any global token directly:
 :root {
@@ -941,10 +944,10 @@ import type { PegButton } from 'peg-wc/button';
             </div>
           </div>
           <ul class="api-list">
-            <li><strong>Required base theme:</strong> Load <code>theme.css</code> once (or define all global <code>--peg-*</code> tokens). Component CSS contains no hardcoded <code>var()</code> fallbacks and includes pre-JS <code>:not(:defined)</code> shell styles.</li>
-            <li><strong>Blocking IIFE vs. ES module:</strong> Classic <code>.iife.js</code> scripts in <code>&lt;head&gt;</code> register elements synchronously before <code>&lt;body&gt;</code> parses (zero flash, slightly slower cold first paint). <code>type="module"</code> scripts are non-blocking and share chunks across à la carte imports (pair with <code>theme.css</code> for clean pre-upgrade boxes).</li>
-            <li><strong>À la carte bundles:</strong> Load only the primitives you use (<code>&lt;peg-textarea&gt;</code> is bundled directly with <code>input.iife.js</code> and <code>peg-wc/input</code>).</li>
-            <li><strong>Browser baseline &amp; SSR:</strong> Targets March 2023+ evergreen browsers (Safari 16.4+, Chrome/Edge 111+, Firefox 113+) with built-in Declarative Shadow DOM hydration.</li>
+            <li><strong>Base theme required:</strong> Include <code>theme.css</code> once (or define every <code>--peg-*</code> variable yourself). It also includes lightweight <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:defined" target="_blank" rel="noopener noreferrer"><code>:not(:defined)</code></a> styles so controls keep their shape before JavaScript loads.</li>
+            <li><strong>Blocking script vs. ES module:</strong> Classic <code>.iife.js</code> scripts in <code>&lt;head&gt;</code> register elements before <code>&lt;body&gt;</code> renders — zero visual flash, at a slight first-paint cost on slow connections. <code>type="module"</code> scripts load without blocking rendering and share code when importing multiple components.</li>
+            <li><strong>Load only what you need:</strong> Use individual component files (like <code>button.iife.js</code> or <code>peg-wc/button</code>) to keep your bundle small. <code>&lt;peg-textarea&gt;</code> is bundled inside <code>input.iife.js</code> and <code>peg-wc/input</code>.</li>
+            <li><strong>Browser support &amp; SSR:</strong> Works in evergreen browsers from March 2023 onward (Safari 16.4+, Chrome/Edge 111+, Firefox 113+) and supports server-rendered <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_shadow_DOM#declaratively_with_html" target="_blank" rel="noopener noreferrer">Declarative Shadow DOM</a>.</li>
           </ul>
         </article>
 
@@ -982,13 +985,17 @@ import type { PegButton } from 'peg-wc/button';</code></pre>
             </div>
           </div>
           <dl class="api-meta">
-            <dt>Parts</dt>
-            <dd><code>control</code></dd>
-            <dt>Slots</dt>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part" target="_blank" rel="noopener noreferrer">CSS Parts</a></dt>
             <dd>
               <ul class="api-meta-list">
-                <li><code>default</code> — label text</li>
-                <li><code>icon</code> — leading HTML/SVG icon (auto-circular when default slot is empty)</li>
+                <li><code>control</code> — inner <code>&lt;button&gt;</code> or <code>&lt;a&gt;</code> element</li>
+              </ul>
+            </dd>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/slot" target="_blank" rel="noopener noreferrer">Slots</a></dt>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>default</code> — button label text</li>
+                <li><code>icon</code> — optional leading HTML/SVG icon (renders as a circle when no label text is provided)</li>
               </ul>
             </dd>
           </dl>
@@ -996,13 +1003,13 @@ import type { PegButton } from 'peg-wc/button';</code></pre>
             <table>
               <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
-                <tr><td><code>variant</code></td><td><code>'primary' | 'secondary' | 'outline' | 'ghost'</code></td><td><code>'primary'</code></td><td>Pill-shaped; derives colors from <code>--peg-color-accent</code> and <code>--peg-color-accent-text</code>.</td></tr>
-                <tr><td><code>type</code></td><td><code>'submit' | 'button' | 'reset'</code></td><td><code>'submit'</code></td><td>No-op outside a <code>&lt;form&gt;</code>.</td></tr>
-                <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Also respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
-                <tr><td><code>loading</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Visually hides slot content while preserving size, shows the loading indicator, sets <code>aria-busy="true"</code>, and does not force <code>disabled</code>.</td></tr>
-                <tr><td><code>href</code></td><td><code>string | null</code></td><td><code>null</code></td><td>Switches inner element to <code>&lt;a&gt;</code>.</td></tr>
-                <tr><td><code>target</code> / <code>rel</code></td><td><code>string | null</code></td><td><code>null</code></td><td>Auto-sets <code>rel="noopener noreferrer"</code> for <code>target="_blank"</code>.</td></tr>
-                <tr><td><code>name</code> / <code>value</code></td><td><code>string</code></td><td><code>''</code></td><td>Temporarily included in <code>FormData</code> on submit when <code>name</code> is set.</td></tr>
+                <tr><td><code>variant</code></td><td><code>'primary' | 'secondary' | 'outline' | 'ghost'</code></td><td><code>'primary'</code></td><td>Pill-shaped; colors derive from <code>--peg-color-accent</code> and <code>--peg-color-accent-text</code>.</td></tr>
+                <tr><td><code>type</code></td><td><code>'submit' | 'button' | 'reset'</code></td><td><code>'submit'</code></td><td>Harmless no-op outside a <code>&lt;form&gt;</code>.</td></tr>
+                <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Prevents interaction; also respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>loading</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Shows a loading indicator while keeping the button's exact size and setting <code>aria-busy="true"</code>. Does not automatically disable the button.</td></tr>
+                <tr><td><code>href</code></td><td><code>string | null</code></td><td><code>null</code></td><td>Renders an anchor (<code>&lt;a&gt;</code>) instead of a button.</td></tr>
+                <tr><td><code>target</code> / <code>rel</code></td><td><code>string | null</code></td><td><code>null</code></td><td>Automatically adds <code>rel="noopener noreferrer"</code> when <code>target="_blank"</code> is set.</td></tr>
+                <tr><td><code>name</code> / <code>value</code></td><td><code>string</code></td><td><code>''</code></td><td>Included in <a href="https://developer.mozilla.org/en-US/docs/Web/API/FormData" target="_blank" rel="noopener noreferrer"><code>FormData</code></a> when this button submits a form.</td></tr>
               </tbody>
             </table>
           </div>
@@ -1015,9 +1022,9 @@ import type { PegButton } from 'peg-wc/button';</code></pre>
           </ul>
           <h3>Accessibility</h3>
           <ul class="api-list">
-            <li><strong>i18n-safe loading:</strong> <code>loading</code> sets <code>aria-busy="true"</code> on the inner control and keeps slotted text in the accessibility tree instead of injecting English text like <code>"Loading"</code>.</li>
-            <li><strong>Blocking duplicate submits:</strong> Pair <code>loading</code> with <code>disabled</code> when clicks or repeat submissions should be prevented during async work.</li>
-            <li><strong>Status announcements:</strong> Update an external localized <code>aria-live="polite"</code> region (or localized <code>aria-label</code>) when screen-reader announcements are needed.</li>
+            <li><strong>Translation-friendly loading:</strong> <code>loading</code> sets <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-busy" target="_blank" rel="noopener noreferrer"><code>aria-busy="true"</code></a> and leaves your button text intact for screen readers instead of injecting hardcoded English text.</li>
+            <li><strong>Prevent duplicate clicks:</strong> Pair <code>loading</code> with <code>disabled</code> while a request is in flight if users shouldn't submit twice.</li>
+            <li><strong>Announce completion:</strong> For screen-reader feedback, update an external <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions" target="_blank" rel="noopener noreferrer"><code>aria-live="polite"</code></a> status message in your app's language.</li>
           </ul>
         </article>
 
@@ -1055,13 +1062,20 @@ import type { PegInput } from 'peg-wc/input';</code></pre>
             </div>
           </div>
           <dl class="api-meta">
-            <dt>Parts</dt>
-            <dd><code>field</code>, <code>control</code>, <code>start</code>, <code>end</code></dd>
-            <dt>Slots</dt>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part" target="_blank" rel="noopener noreferrer">CSS Parts</a></dt>
             <dd>
               <ul class="api-meta-list">
-                <li><code>start</code> — inline-start icon or clickable <code>&lt;button&gt;</code> (RTL-friendly)</li>
-                <li><code>end</code> — inline-end icon or clickable <code>&lt;button&gt;</code> (RTL-friendly)</li>
+                <li><code>field</code> — outer bordered input wrapper</li>
+                <li><code>control</code> — inner native <code>&lt;input&gt;</code> element</li>
+                <li><code>start</code> — inline-start icon or button wrapper</li>
+                <li><code>end</code> — inline-end icon or button wrapper</li>
+              </ul>
+            </dd>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/slot" target="_blank" rel="noopener noreferrer">Slots</a></dt>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>start</code> — inline-start icon or clickable <code>&lt;button&gt;</code> (flips automatically in RTL)</li>
+                <li><code>end</code> — inline-end icon or clickable <code>&lt;button&gt;</code> (flips automatically in RTL)</li>
               </ul>
             </dd>
             <dt>Events</dt>
@@ -1074,25 +1088,26 @@ import type { PegInput } from 'peg-wc/input';</code></pre>
               <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
                 <tr><td><code>type</code></td><td><code>'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number' | 'date' | 'time' | 'datetime-local' | 'month' | 'week'</code></td><td><code>'text'</code></td><td>Text and value entry types only.</td></tr>
-                <tr><td><code>name</code>, <code>value</code>, <code>defaultValue</code></td><td><code>string</code></td><td><code>''</code></td><td>IME-safe <code>Enter</code> submits owning <code>&lt;form&gt;</code>.</td></tr>
-                <tr><td><code>placeholder</code>, <code>autocomplete</code>, <code>inputmode</code>, <code>enterkeyhint</code>, <code>pattern</code></td><td><code>string</code></td><td><code>''</code></td><td>Forwarded to inner native <code>&lt;input&gt;</code>.</td></tr>
-                <tr><td><code>disabled</code>, <code>readonly</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
-                <tr><td><code>minlength</code>, <code>maxlength</code>, <code>min</code>, <code>max</code>, <code>step</code></td><td><code>number | string</code></td><td>—</td><td>Constraint validation forwarded via <code>ElementInternals</code>.</td></tr>
+                <tr><td><code>name</code>, <code>value</code>, <code>defaultValue</code></td><td><code>string</code></td><td><code>''</code></td><td>Pressing <code>Enter</code> submits the owning <code>&lt;form&gt;</code> (IME-safe).</td></tr>
+                <tr><td><code>placeholder</code>, <code>autocomplete</code>, <code>inputmode</code>, <code>enterkeyhint</code>, <code>pattern</code></td><td><code>string</code></td><td><code>''</code></td><td>Forwarded directly to the inner native <code>&lt;input&gt;</code>.</td></tr>
+                <tr><td><code>disabled</code>, <code>readonly</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>minlength</code>, <code>maxlength</code>, <code>min</code>, <code>max</code>, <code>step</code></td><td><code>number | string</code></td><td>—</td><td>Participates in native <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Constraint_validation" target="_blank" rel="noopener noreferrer">constraint validation</a> via <a href="https://developer.mozilla.org/en-US/docs/Web/API/ElementInternals" target="_blank" rel="noopener noreferrer"><code>ElementInternals</code></a>.</td></tr>
               </tbody>
             </table>
           </div>
           <h3>Validation Rules</h3>
           <ul class="api-list">
-            <li>Throws on unsupported <code>type</code> (hints point to <code>&lt;peg-checkbox&gt;</code>, <code>&lt;peg-radio&gt;</code>, <code>&lt;peg-slider&gt;</code>, or <code>&lt;peg-button&gt;</code>).</li>
+            <li>Throws on unsupported <code>type</code> values (error message suggests <code>&lt;peg-checkbox&gt;</code>, <code>&lt;peg-radio&gt;</code>, <code>&lt;peg-slider&gt;</code>, or <code>&lt;peg-button&gt;</code>).</li>
             <li>Throws on negative or non-integer <code>minlength</code> / <code>maxlength</code>, or when <code>minlength &gt; maxlength</code>.</li>
             <li>Throws when numeric <code>min &gt; max</code>.</li>
-            <li>Throws on non-positive <code>step</code>.</li>
+            <li>Throws on non-positive <code>step</code> values.</li>
           </ul>
           <h3>Accessibility</h3>
           <ul class="api-list">
-            <li><strong>RTL-friendly slots:</strong> <code>slot="start"</code> and <code>slot="end"</code> automatically mirror between inline-start and inline-end.</li>
-            <li><strong>Decorative icons:</strong> Mark non-interactive icons with <code>aria-hidden="true"</code>; clicking them focuses the inner input.</li>
-            <li><strong>Clickable actions:</strong> Slot a native <code>&lt;button type="button" aria-label="..."&gt;</code> for keyboard navigation, screen-reader roles, localized labels, and optional <code>type="submit"</code>; buttons render as bare icons at rest and automatically become <code>inert</code> when disabled.</li>
+            <li><strong>Labeling:</strong> Pair with an external <code>&lt;label for="..."&gt;</code> or <code>aria-label</code>.</li>
+            <li><strong>RTL-friendly slots:</strong> <code>slot="start"</code> and <code>slot="end"</code> automatically swap sides in right-to-left layouts.</li>
+            <li><strong>Decorative icons:</strong> Add <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-hidden" target="_blank" rel="noopener noreferrer"><code>aria-hidden="true"</code></a> to non-interactive icons; clicking them focuses the input.</li>
+            <li><strong>Clickable actions:</strong> Slot a native <code>&lt;button type="button" aria-label="..."&gt;</code> for keyboard support, screen-reader labels, and optional <code>type="submit"</code>. Slotted buttons automatically become <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert" target="_blank" rel="noopener noreferrer"><code>inert</code></a> when the input is disabled.</li>
           </ul>
         </article>
 
@@ -1131,8 +1146,13 @@ import type { PegTextarea } from 'peg-wc/input';</code></pre>
             </div>
           </div>
           <dl class="api-meta">
-            <dt>Parts</dt>
-            <dd><code>field</code>, <code>control</code></dd>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part" target="_blank" rel="noopener noreferrer">CSS Parts</a></dt>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>field</code> — outer bordered textarea wrapper</li>
+                <li><code>control</code> — inner native <code>&lt;textarea&gt;</code> element</li>
+              </ul>
+            </dd>
             <dt>Events</dt>
             <dd><code>input</code>, <code>change</code></dd>
             <dt>Methods</dt>
@@ -1142,10 +1162,10 @@ import type { PegTextarea } from 'peg-wc/input';</code></pre>
             <table>
               <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
-                <tr><td><code>name</code>, <code>value</code>, <code>defaultValue</code></td><td><code>string</code></td><td><code>''</code></td><td>Uses <code>value</code> attribute or initial light-DOM text content as default.</td></tr>
-                <tr><td><code>rows</code>, <code>cols</code>, <code>minlength</code>, <code>maxlength</code></td><td><code>number</code></td><td>—</td><td>Validated as positive (<code>rows</code>/<code>cols</code>) or non-negative integers.</td></tr>
-                <tr><td><code>wrap</code></td><td><code>'soft' | 'hard'</code></td><td><code>'soft'</code></td><td>Controls line wrapping on submission.</td></tr>
-                <tr><td><code>disabled</code>, <code>readonly</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>name</code>, <code>value</code>, <code>defaultValue</code></td><td><code>string</code></td><td><code>''</code></td><td>Reads the <code>value</code> attribute or initial text placed inside the tag.</td></tr>
+                <tr><td><code>rows</code>, <code>cols</code>, <code>minlength</code>, <code>maxlength</code></td><td><code>number</code></td><td>—</td><td><code>rows</code> and <code>cols</code> must be positive; lengths must be zero or greater.</td></tr>
+                <tr><td><code>wrap</code></td><td><code>'soft' | 'hard'</code></td><td><code>'soft'</code></td><td>Controls how lines wrap when submitted in a form.</td></tr>
+                <tr><td><code>disabled</code>, <code>readonly</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
               </tbody>
             </table>
           </div>
@@ -1157,8 +1177,8 @@ import type { PegTextarea } from 'peg-wc/input';</code></pre>
           </ul>
           <h3>Accessibility</h3>
           <ul class="api-list">
-            <li>Pair with an external <code>&lt;label for="..."&gt;</code> or <code>aria-label</code>.</li>
-            <li>Resizing via <code>--peg-textarea-resize: vertical</code> preserves keyboard focus and recomputes blur-retract geometry cleanly.</li>
+            <li><strong>Labeling:</strong> Pair with an external <code>&lt;label for="..."&gt;</code> or <code>aria-label</code>.</li>
+            <li><strong>Resize behavior:</strong> Vertically resizable by default (customize via <code>--peg-textarea-resize</code>). Focus and keyboard navigation stay intact while resizing.</li>
           </ul>
         </article>
 
@@ -1196,8 +1216,14 @@ import type { PegSelect } from 'peg-wc/select';</code></pre>
             </div>
           </div>
           <dl class="api-meta">
-            <dt>Parts</dt>
-            <dd><code>control</code>, <code>field</code>, <code>listbox</code></dd>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part" target="_blank" rel="noopener noreferrer">CSS Parts</a></dt>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>field</code> — outer bordered trigger wrapper</li>
+                <li><code>control</code> — interactive combobox trigger button</li>
+                <li><code>listbox</code> — popup dropdown options menu</li>
+              </ul>
+            </dd>
             <dt>Children</dt>
             <dd>
               <ul class="api-meta-list">
@@ -1210,27 +1236,27 @@ import type { PegSelect } from 'peg-wc/select';</code></pre>
             <dt>Methods</dt>
             <dd><code>checkValidity()</code>, <code>reportValidity()</code>, <code>setCustomValidity()</code></dd>
           </dl>
-          <p class="muted">Renders a top-layer popover listbox with a subtle Peg-Pivot 3D hinge, gliding active-option pill, and vertical elevator value swap.</p>
+          <p class="muted">Opens a floating menu using the <a href="https://developer.mozilla.org/en-US/docs/Web/API/Popover_API" target="_blank" rel="noopener noreferrer">Popover API</a> (with automatic fixed-position fallback), complete with smooth keyboard navigation and option icons.</p>
           <div class="table-wrap" tabindex="0" role="region" aria-label="peg-select attributes and properties">
             <table>
               <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
-                <tr><td><code>name</code>, <code>value</code>, <code>autocomplete</code></td><td><code>string</code></td><td><code>''</code></td><td>Mirrors light-DOM options and <code>slot="icon"</code> children dynamically via <code>MutationObserver</code>.</td></tr>
-                <tr><td><code>selectedIndex</code></td><td><code>number</code></td><td>first option</td><td>Read/write selected option index (<code>-1</code> when no options exist).</td></tr>
-                <tr><td><code>options</code></td><td><code>HTMLOptionsCollection | null</code></td><td><code>null</code></td><td>Readonly mirrored options collection before connect.</td></tr>
-                <tr><td><code>disabled</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>name</code>, <code>value</code>, <code>autocomplete</code></td><td><code>string</code></td><td><code>''</code></td><td>Automatically stays in sync when <code>&lt;option&gt;</code> elements or icons are added, updated, or removed.</td></tr>
+                <tr><td><code>selectedIndex</code></td><td><code>number</code></td><td>first option</td><td>Gets or sets the selected option index (<code>-1</code> when empty).</td></tr>
+                <tr><td><code>options</code></td><td><code>HTMLOptionsCollection | null</code></td><td><code>null</code></td><td>Read-only collection of the select's options (available once connected).</td></tr>
+                <tr><td><code>disabled</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
               </tbody>
             </table>
           </div>
           <h3>Validation Rules</h3>
           <ul class="api-list">
-            <li>Throws when <code>multiple</code> is set (not supported in v1).</li>
+            <li>Throws when <code>multiple</code> is set (multi-select is not supported in v1).</li>
           </ul>
           <h3>Accessibility</h3>
           <ul class="api-list">
-            <li><strong>Keyboard support:</strong> ARIA combobox + top-layer listbox supporting <code>ArrowUp</code> / <code>ArrowDown</code>, <code>Home</code> / <code>End</code>, <code>Enter</code> / <code>Space</code>, <code>Escape</code>, and type-ahead.</li>
-            <li><strong>Cloned icons:</strong> Direct <code>[slot="icon"]</code> children inside <code>&lt;option&gt;</code> are cloned with <code>id</code> stripped and <code>aria-hidden="true"</code>.</li>
-            <li><strong>Motion &amp; RTL:</strong> Respects <code>prefers-reduced-motion</code> and anchors the popover to the inline-start edge in RTL.</li>
+            <li><strong>Keyboard navigation:</strong> Supports <code>ArrowUp</code> / <code>ArrowDown</code>, <code>Home</code> / <code>End</code>, <code>Enter</code> / <code>Space</code>, <code>Escape</code>, and typing letters to jump to matching options.</li>
+            <li><strong>Option icons:</strong> Decorative icons inside <code>&lt;option&gt;</code> are marked <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-hidden" target="_blank" rel="noopener noreferrer"><code>aria-hidden="true"</code></a> so screen readers announce only the option label.</li>
+            <li><strong>Motion &amp; RTL:</strong> Respects <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion" target="_blank" rel="noopener noreferrer"><code>prefers-reduced-motion</code></a> and aligns the dropdown menu properly in right-to-left layouts.</li>
           </ul>
         </article>
 
@@ -1268,9 +1294,15 @@ import type { PegCheckbox } from 'peg-wc/checkbox';</code></pre>
             </div>
           </div>
           <dl class="api-meta">
-            <dt>Parts</dt>
-            <dd><code>box</code>, <code>control</code>, <code>label</code></dd>
-            <dt>Slots</dt>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part" target="_blank" rel="noopener noreferrer">CSS Parts</a></dt>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>box</code> — visual checkbox square</li>
+                <li><code>control</code> — visually hidden native checkbox overlay</li>
+                <li><code>label</code> — inline label text container</li>
+              </ul>
+            </dd>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/slot" target="_blank" rel="noopener noreferrer">Slots</a></dt>
             <dd><code>default</code> — inline label text (or use external <code>&lt;label for&gt;</code>)</dd>
             <dt>Events</dt>
             <dd><code>input</code>, <code>change</code></dd>
@@ -1279,20 +1311,20 @@ import type { PegCheckbox } from 'peg-wc/checkbox';</code></pre>
             <table>
               <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
-                <tr><td><code>name</code></td><td><code>string</code></td><td><code>''</code></td><td>Field name used in <code>FormData</code>.</td></tr>
+                <tr><td><code>name</code></td><td><code>string</code></td><td><code>''</code></td><td>Field name used in <a href="https://developer.mozilla.org/en-US/docs/Web/API/FormData" target="_blank" rel="noopener noreferrer"><code>FormData</code></a>.</td></tr>
                 <tr><td><code>value</code></td><td><code>string</code></td><td><code>'on'</code></td><td>Submitted only when <code>checked</code>.</td></tr>
-                <tr><td><code>checked</code> / <code>defaultChecked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Restored on form reset.</td></tr>
-                <tr><td><code>indeterminate</code></td><td><code>boolean</code></td><td><code>false</code></td><td>JS property; clears automatically on user toggle.</td></tr>
-                <tr><td><code>sparks</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Opt-in peg-dot confetti burst on check/indeterminate transitions.</td></tr>
-                <tr><td><code>disabled</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>checked</code> / <code>defaultChecked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Restored when the form resets.</td></tr>
+                <tr><td><code>indeterminate</code></td><td><code>boolean</code></td><td><code>false</code></td><td>JavaScript property for a "mixed" state; clears automatically when clicked.</td></tr>
+                <tr><td><code>sparks</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Optional celebratory confetti burst when checked or set indeterminate.</td></tr>
+                <tr><td><code>disabled</code>, <code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
               </tbody>
             </table>
           </div>
           <h3>Accessibility</h3>
           <ul class="api-list">
-            <li><strong>Dual labeling:</strong> Supports inline slotted text or an external <code>&lt;label for="..."&gt;</code>.</li>
-            <li><strong>Indeterminate semantics:</strong> Visually takes precedence over <code>checked</code> and clears only on user activation or form reset.</li>
-            <li><strong>Reduced motion:</strong> Seat-rise and opt-in <code>sparks</code> animations are suppressed under <code>prefers-reduced-motion</code> and <code>data-peg-reduced-motion</code>.</li>
+            <li><strong>Flexible labeling:</strong> Works with inline label text or an external <code>&lt;label for="..."&gt;</code>.</li>
+            <li><strong>Mixed state:</strong> <code>indeterminate</code> visually overrides <code>checked</code> (matching native checkboxes) and clears only on user interaction or form reset.</li>
+            <li><strong>Reduced motion:</strong> Checkmark and optional <code>sparks</code> animations automatically turn off when <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion" target="_blank" rel="noopener noreferrer"><code>prefers-reduced-motion</code></a> is enabled.</li>
           </ul>
         </article>
 
@@ -1330,9 +1362,15 @@ import type { PegRadio } from 'peg-wc/radio';</code></pre>
             </div>
           </div>
           <dl class="api-meta">
-            <dt>Parts</dt>
-            <dd><code>circle</code>, <code>control</code>, <code>label</code></dd>
-            <dt>Slots</dt>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part" target="_blank" rel="noopener noreferrer">CSS Parts</a></dt>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>circle</code> — visual circular radio button</li>
+                <li><code>control</code> — visually hidden native radio overlay</li>
+                <li><code>label</code> — inline label text container</li>
+              </ul>
+            </dd>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/slot" target="_blank" rel="noopener noreferrer">Slots</a></dt>
             <dd><code>default</code> — inline label text (or use external <code>&lt;label for&gt;</code>)</dd>
             <dt>Events</dt>
             <dd><code>input</code>, <code>change</code></dd>
@@ -1341,19 +1379,19 @@ import type { PegRadio } from 'peg-wc/radio';</code></pre>
             <table>
               <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
-                <tr><td><code>name</code></td><td><code>string</code></td><td><code>''</code></td><td>Groups radios across shadow roots for mutual exclusion.</td></tr>
+                <tr><td><code>name</code></td><td><code>string</code></td><td><code>''</code></td><td>Links radio buttons into a mutually exclusive group.</td></tr>
                 <tr><td><code>value</code></td><td><code>string</code></td><td><code>'on'</code></td><td>Submitted when this option is selected.</td></tr>
                 <tr><td><code>checked</code> / <code>defaultChecked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Only one radio per group stays checked; restored on form reset.</td></tr>
                 <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Skipped during arrow-key navigation; respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
-                <tr><td><code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Applies group-level required constraint validation.</td></tr>
+                <tr><td><code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Requires at least one option in the group to be selected.</td></tr>
               </tbody>
             </table>
           </div>
           <h3>Accessibility</h3>
           <ul class="api-list">
-            <li><strong>Group coordination:</strong> Radios sharing a <code>name</code> inside the same <code>&lt;form&gt;</code> (or root tree) coordinate mutual exclusion and group <code>required</code> validation.</li>
-            <li><strong>Keyboard navigation:</strong> Uses roving <code>tabindex</code> with wrapping arrow keys that respect RTL direction and skip disabled options.</li>
-            <li><strong>Fieldset labeling:</strong> Wrap related options in a <code>&lt;fieldset&gt;</code> with a <code>&lt;legend&gt;</code>.</li>
+            <li><strong>Group coordination:</strong> Radios sharing a <code>name</code> within the same form automatically handle mutual exclusion and group-level validation.</li>
+            <li><strong>Keyboard navigation:</strong> Arrow keys cycle and wrap through options (automatically flipping left/right in RTL and skipping disabled choices).</li>
+            <li><strong>Group labels:</strong> Wrap related options in a <code>&lt;fieldset&gt;</code> with a <code>&lt;legend&gt;</code>.</li>
           </ul>
         </article>
 
@@ -1391,11 +1429,18 @@ import type { PegToggle } from 'peg-wc/toggle';</code></pre>
             </div>
           </div>
           <dl class="api-meta">
-            <dt>Parts</dt>
-            <dd><code>track</code>, <code>thumb</code>, <code>control</code>, <code>label</code></dd>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part" target="_blank" rel="noopener noreferrer">CSS Parts</a></dt>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>track</code> — pill-shaped switch track</li>
+                <li><code>thumb</code> — sliding circular switch knob</li>
+                <li><code>control</code> — visually hidden native checkbox overlay</li>
+                <li><code>label</code> — inline label text container</li>
+              </ul>
+            </dd>
             <dt>Role</dt>
-            <dd><code>switch</code></dd>
-            <dt>Slots</dt>
+            <dd><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/switch_role" target="_blank" rel="noopener noreferrer"><code>switch</code></a></dd>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/slot" target="_blank" rel="noopener noreferrer">Slots</a></dt>
             <dd><code>default</code> — inline label text (or use external <code>&lt;label for&gt;</code>)</dd>
             <dt>Events</dt>
             <dd><code>input</code>, <code>change</code></dd>
@@ -1404,19 +1449,19 @@ import type { PegToggle } from 'peg-wc/toggle';</code></pre>
             <table>
               <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
-                <tr><td><code>name</code></td><td><code>string</code></td><td><code>''</code></td><td>Field name used in <code>FormData</code>.</td></tr>
+                <tr><td><code>name</code></td><td><code>string</code></td><td><code>''</code></td><td>Field name used in <a href="https://developer.mozilla.org/en-US/docs/Web/API/FormData" target="_blank" rel="noopener noreferrer"><code>FormData</code></a>.</td></tr>
                 <tr><td><code>value</code></td><td><code>string</code></td><td><code>'on'</code></td><td>Submitted only when <code>checked</code>.</td></tr>
-                <tr><td><code>checked</code> / <code>defaultChecked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Restored on form reset.</td></tr>
-                <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
-                <tr><td><code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Participates in native constraint validation.</td></tr>
+                <tr><td><code>checked</code> / <code>defaultChecked</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Restored when the form resets.</td></tr>
+                <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>required</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Participates in native <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Constraint_validation" target="_blank" rel="noopener noreferrer">constraint validation</a>.</td></tr>
               </tbody>
             </table>
           </div>
           <h3>Accessibility</h3>
           <ul class="api-list">
-            <li><strong>Switch semantics:</strong> Built on native checkbox semantics with <code>role="switch"</code> for cross-browser compatibility.</li>
-            <li><strong>Dual labeling:</strong> Supports inline slotted text or an external <code>&lt;label for="..."&gt;</code>.</li>
-            <li><strong>Motion &amp; RTL:</strong> Thumb glide uses logical <code>inset-inline-start</code> and respects <code>prefers-reduced-motion</code> and <code>data-peg-reduced-motion</code>.</li>
+            <li><strong>Switch semantics:</strong> Built on a native checkbox with <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/switch_role" target="_blank" rel="noopener noreferrer"><code>role="switch"</code></a> so screen readers announce on/off state consistently across browsers.</li>
+            <li><strong>Flexible labeling:</strong> Works with inline label text or an external <code>&lt;label for="..."&gt;</code>.</li>
+            <li><strong>Motion &amp; RTL:</strong> Slide direction flips automatically in RTL and respects <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion" target="_blank" rel="noopener noreferrer"><code>prefers-reduced-motion</code></a>.</li>
           </ul>
         </article>
 
@@ -1454,8 +1499,12 @@ import type { PegSlider } from 'peg-wc/slider';</code></pre>
             </div>
           </div>
           <dl class="api-meta">
-            <dt>Parts</dt>
-            <dd><code>control</code></dd>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part" target="_blank" rel="noopener noreferrer">CSS Parts</a></dt>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>control</code> — inner native <code>&lt;input type="range"&gt;</code> element</li>
+              </ul>
+            </dd>
             <dt>Events</dt>
             <dd><code>input</code>, <code>change</code></dd>
           </dl>
@@ -1463,11 +1512,11 @@ import type { PegSlider } from 'peg-wc/slider';</code></pre>
             <table>
               <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
               <tbody>
-                <tr><td><code>name</code></td><td><code>string</code></td><td><code>''</code></td><td>Field name used in <code>FormData</code>.</td></tr>
+                <tr><td><code>name</code></td><td><code>string</code></td><td><code>''</code></td><td>Field name used in <a href="https://developer.mozilla.org/en-US/docs/Web/API/FormData" target="_blank" rel="noopener noreferrer"><code>FormData</code></a>.</td></tr>
                 <tr><td><code>min</code> / <code>max</code></td><td><code>string</code></td><td><code>'0'</code> / <code>'100'</code></td><td>Must be finite numbers with <code>min &lt; max</code>.</td></tr>
                 <tr><td><code>step</code></td><td><code>string</code></td><td><code>'1'</code></td><td>Positive number or <code>'any'</code>.</td></tr>
-                <tr><td><code>value</code> / <code>valueAsNumber</code></td><td><code>string</code> / <code>number</code></td><td>midpoint</td><td>Clamped and snapped to <code>step</code>.</td></tr>
-                <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>value</code> / <code>valueAsNumber</code></td><td><code>string</code> / <code>number</code></td><td>midpoint</td><td>Automatically clamped and snapped to <code>step</code>.</td></tr>
+                <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
               </tbody>
             </table>
           </div>
@@ -1479,24 +1528,25 @@ import type { PegSlider } from 'peg-wc/slider';</code></pre>
           </ul>
           <h3>Accessibility</h3>
           <ul class="api-list">
-            <li>Pair with an external <code>&lt;label for="..."&gt;</code> or <code>aria-label</code>.</li>
-            <li>Supports native keyboard step increments and an RTL-aware progress fill anchored via <code>inset-inline-start</code>.</li>
+            <li><strong>Labeling:</strong> Pair with an external <code>&lt;label for="..."&gt;</code> or <code>aria-label</code>.</li>
+            <li><strong>Keyboard &amp; RTL:</strong> Supports standard arrow-key step increments and flips the track fill direction automatically in right-to-left layouts.</li>
           </ul>
         </article>
 
         <article id="api-theming" class="api-section" tabindex="-1">
           <div class="api-section-header"><h2>Theming &amp; Tokens</h2></div>
+          <p class="muted">
+            Every component is styled with global <code>--peg-*</code> CSS custom properties defined in <code>theme.css</code>.
+            Override them globally on <code>:root</code> or scope overrides to any container or component tag.
+          </p>
           <ul class="api-list">
             <li>
-              <strong>Radix Colors presets:</strong> Palettes are generated at build time from
+              <strong>Base theme (required):</strong> Load <code>peg-wc/theme.css</code> once. Its default palette is <strong>Green</strong> (<code>sage</code> neutrals, <code>green</code> accent, <code>red</code> danger).
+            </li>
+            <li>
+              <strong>31 color presets:</strong> Built from
               <a href="https://www.radix-ui.com/colors" target="_blank" rel="noopener noreferrer">Radix Colors</a>
-              (MIT License, WorkOS), keeping <code>peg-wc</code> zero-dependency with zero extra bytes for single-theme usage.
-            </li>
-            <li>
-              <strong>Base theme (required):</strong> Load <code>peg-wc/theme.css</code> (default: <code>sage</code> + <code>green</code> + <code>red</code>).
-            </li>
-            <li>
-              <strong>Light &amp; dark mode:</strong> Controlled via CSS <code>color-scheme: light | dark</code> (<code>light-dark()</code>), with a March 2023 <code>@supports</code> fallback and optional <code>data-peg-theme="light" | "dark"</code> on <code>&lt;html&gt;</code>.
+              (MIT License, WorkOS) and shipped as standalone CSS files so you only load the single theme you pick. Change the <strong>Color</strong> menu in the top bar to preview them and update the install snippets above.
             </li>
             <li>
               <strong>Colors (25):</strong>
@@ -1518,7 +1568,7 @@ import type { PegSlider } from 'peg-wc/slider';</code></pre>
   --peg-font-weight: inherit;
   --peg-line-height: 1.4;
   --peg-radius: 0.375rem;
-  /* 0s under prefers-reduced-motion or [data-peg-reduced-motion] */
+  /* Set to 0s automatically when reduced motion is preferred */
   --peg-transition-duration: 120ms;
 
   --peg-color-bg: light-dark(#fbfdfc, #101211);
@@ -1534,20 +1584,59 @@ import type { PegSlider } from 'peg-wc/slider';</code></pre>
 }</code></pre>
             <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-api-tokens">Copy</peg-button>
           </div>
+
+          <h3>Light &amp; Dark Mode</h3>
+          <ul class="api-list">
+            <li><strong>Follow system preference (default):</strong> Nothing extra needed — <code>theme.css</code> sets <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/color-scheme" target="_blank" rel="noopener noreferrer"><code>color-scheme: light dark</code></a> so components match the user's OS setting automatically.</li>
+            <li><strong>Force light or dark mode (or build a toggle):</strong> Set <code>data-peg-theme="light"</code> or <code>data-peg-theme="dark"</code> on <code>&lt;html&gt;</code>, or override <code>color-scheme</code> in CSS.</li>
+            <li><strong>Custom light/dark colors:</strong> Modern browsers let you use CSS <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/light-dark" target="_blank" rel="noopener noreferrer"><code>light-dark()</code></a>. To support older browsers (Safari 16.4–17.4, Chrome 111–122, Firefox 113–119), pair <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme" target="_blank" rel="noopener noreferrer"><code>@media (prefers-color-scheme: dark)</code></a> with <code>@supports not (color: light-dark(white, black))</code>, as shown below.</li>
+          </ul>
+          <div class="code-block standalone">
+            <pre tabindex="0"><code id="code-api-light-dark" class="language-css">/* 1. Force a single mode on your site */
+:root {
+  color-scheme: dark;
+}
+
+/* 2. Or toggle dynamically with HTML: &lt;html data-peg-theme="dark"&gt; */
+/* (theme.css handles both light and dark attribute values automatically) */
+
+/* 3. Override colors for both modes (modern browsers) */
+:root {
+  --peg-color-accent: light-dark(#6e56cf, #7c66dc);
+}
+
+/* 4. Optional fallback for older browsers without light-dark() */
+@supports not (color: light-dark(white, black)) {
+  :root {
+    --peg-color-accent: #6e56cf;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-peg-theme='light']) {
+      --peg-color-accent: #7c66dc;
+    }
+  }
+
+  :root[data-peg-theme='dark'] {
+    --peg-color-accent: #7c66dc;
+  }
+}</code></pre>
+            <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-api-light-dark">Copy</peg-button>
+          </div>
         </article>
 
         <article id="api-validation" class="api-section" tabindex="-1">
           <div class="api-section-header"><h2>Validation Lifecycle</h2></div>
+          <p class="muted">Components validate attribute combinations to catch configuration mistakes early without getting in the way of JavaScript updates.</p>
           <ul class="api-list">
-            <li><strong>Initial connect:</strong> Invalid attribute combinations throw synchronously inside <code>connectedCallback()</code> so bad markup fails fast.</li>
-            <li><strong>Dynamic mutations:</strong> Checks settle inside <code>queueMicrotask()</code> during <code>attributeChangedCallback()</code> so sequential JS updates never cause false errors.</li>
-            <li><strong>Pure rules:</strong> Attribute checks are isolated as pure functions in <code>src/base/validators.ts</code>.</li>
+            <li><strong>On initial render:</strong> Invalid markup throws immediately inside <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements#custom_element_lifecycle_callbacks" target="_blank" rel="noopener noreferrer"><code>connectedCallback()</code></a> so bugs fail fast.</li>
+            <li><strong>When updating attributes in JavaScript:</strong> Validation waits until the end of the current task using <a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/queueMicrotask" target="_blank" rel="noopener noreferrer"><code>queueMicrotask()</code></a> inside <code>attributeChangedCallback()</code>. That way, setting two related attributes back-to-back (like updating <code>min</code> and <code>max</code>) never triggers a false error in between.</li>
           </ul>
         </article>
 
         <article id="api-sass" class="api-section" tabindex="-1">
           <div class="api-section-header"><h2>Using with Sass / SCSS</h2></div>
-          <p class="muted">No custom Sass mixins or functions are required — shadow-encapsulated styling happens through global <code>--peg-*</code> custom properties with standard <code>#{...}</code> interpolation.</p>
+          <p class="muted">No custom Sass mixins or functions are required — override global <code>--peg-*</code> variables using standard <code>#{...}</code> interpolation.</p>
           <div class="code-block standalone">
             <pre tabindex="0"><code id="code-api-sass" class="language-scss">@use 'peg-wc/theme.css';
 

@@ -71,8 +71,41 @@ globalTheme.addEventListener('click', () => {
   applyThemeMode(currentThemeMode === 'dark' ? 'light' : 'dark');
 });
 
+function syncThemeInstallSnippets(preset = 'green') {
+  const isDefault = preset === 'green';
+  const htmlPresetLines = isDefault
+    ? `<!-- Optional color preset (green is included in theme.css; change Color above to preview): -->\n<!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" /> -->`
+    : `<!-- Selected color preset: ${preset} -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/${preset}.css" />`;
+  const scssPresetLines = isDefault
+    ? `// Optional color preset (green is included in theme.css; change Color above to preview):\n// @use 'peg-wc/themes/green.css';`
+    : `// Selected color preset: ${preset}\n@use 'peg-wc/themes/${preset}.css';`;
+
+  setCode(
+    'install-html-code',
+    `<!-- 1. Theme CSS (default: green) -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />\n${htmlPresetLines}\n\n<!-- 2. Blocking script in <head> (zero flash) -->\n<script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js"></script>\n<!-- Or non-blocking ES module (faster first paint): -->\n<!-- <script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js"></script> -->\n<!-- Or single component (IIFE or module): -->\n<!-- <script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.iife.js"></script> -->\n<!-- <script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"></script> -->\n\n<!-- 3. Use native-feeling tags directly in HTML -->\n<peg-button>Save changes</peg-button>`,
+    'xml',
+  );
+  setCode(
+    'install-npm-scss',
+    `@use 'peg-wc/theme.css';\n${scssPresetLines}\n\n// Or override tokens directly:\n:root {\n  --peg-color-accent: #7c3aed;\n}`,
+    'scss',
+  );
+  setCode(
+    'api-install-html-theme',
+    `<!-- Required base theme (default: green) -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />\n${htmlPresetLines}`,
+    'xml',
+  );
+  setCode(
+    'api-install-npm-scss',
+    `@use 'peg-wc/theme.css';\n${scssPresetLines}\n\n// Override any global token directly:\n:root {\n  --peg-color-accent: #7c3aed;\n}`,
+    'scss',
+  );
+}
+
 globalPreset.addEventListener('change', () => {
-  presetLink.href = `/dist/themes/${globalPreset.value}.css`;
+  const preset = globalPreset.value;
+  presetLink.href = `/dist/themes/${preset}.css`;
+  syncThemeInstallSnippets(preset);
 });
 
 globalRtl.addEventListener('change', () => {
@@ -80,6 +113,7 @@ globalRtl.addEventListener('change', () => {
 });
 
 applyThemeMode('light');
+syncThemeInstallSnippets(globalPreset.value);
 
 const VIEW_TITLES = {
   home: 'peg-wc — Zero-Dependency Web Components',

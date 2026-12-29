@@ -37,7 +37,10 @@ a:hover {
   text-decoration: underline;
 }
 
-.api-section p a {
+.api-section p a,
+.api-section li a,
+.api-section td a,
+.api-meta a {
   text-decoration: underline;
   text-underline-offset: 2px;
 }

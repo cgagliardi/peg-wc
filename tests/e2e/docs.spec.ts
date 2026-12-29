@@ -221,6 +221,14 @@ test.describe('Docs & Interactive Playground', () => {
 
     await chooseSelectOption(presetHost, 'Blue');
     await expect(page.locator('#peg-preset-link')).toHaveAttribute('href', '/dist/themes/blue.css');
+    await expect(page.locator('#install-html-code')).toContainText(
+      '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/blue.css" />',
+    );
+    await expect(page.locator('#api-install-html-theme')).toContainText(
+      '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/blue.css" />',
+    );
+    await expect(page.locator('#install-npm-scss')).toContainText("@use 'peg-wc/themes/blue.css';");
+    await expect(page.locator('#api-install-npm-scss')).toContainText("@use 'peg-wc/themes/blue.css';");
     await expect
       .poll(async () =>
         page.evaluate(() =>
@@ -909,11 +917,29 @@ test.describe('Docs & Interactive Playground', () => {
     });
     expect(allSyncedToHtml).toBe(true);
 
-    // Bulleted lists and copyable guide code blocks.
+    // Bulleted lists, MDN links, part descriptions, Light & Dark guide, and copyable guide code blocks.
     for (const id of ['#api-install', '#api-button', '#api-input', '#api-select']) {
       expect(await page.locator(`${id} ul.api-list li`).count(), `bullets in ${id}`).toBeGreaterThan(0);
     }
-    await expect(page.locator('#api-theming .copy-btn')).toBeVisible();
+    await expect(
+      page.locator('#api-button .api-meta').getByRole('link', { name: 'CSS Parts' }),
+    ).toHaveAttribute(
+      'href',
+      'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part',
+    );
+    await expect(
+      page.locator('#api-button .api-meta').getByRole('link', { name: 'Slots' }),
+    ).toHaveAttribute(
+      'href',
+      'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/slot',
+    );
+    expect(await page.locator('#api-button .api-meta li').count()).toBeGreaterThanOrEqual(3);
+    await expect(
+      page.locator('#api-theming').getByRole('heading', { name: 'Light & Dark Mode' }),
+    ).toBeVisible();
+    await expect(page.locator('#code-api-light-dark')).toContainText('prefers-color-scheme: dark');
+    await expect(page.locator('#code-api-light-dark')).toContainText('data-peg-theme');
+    await expect(page.locator('#api-theming .copy-btn')).toHaveCount(2);
     await expect(page.locator('#api-sass .copy-btn')).toBeVisible();
   });
 
