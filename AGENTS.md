@@ -50,7 +50,7 @@ Do not deviate from these stack choices without explicit user approval:
 4. **Single-Package Subpath Distribution:** Keep everything in one npm package with granular subpath `exports` (`./button`, `./input`, `./theme.css`, `./themes/*`, etc.) rather than splitting into a multi-package monorepo.
 5. **Graceful Degradation & Validation Lifecycle:** Guard `attachInternals()` so missing `ElementInternals` never throws. Validate attributes synchronously in `connectedCallback()` and via `queueMicrotask()` in `attributeChangedCallback()`, keeping pure validation rules in `src/base/validators.ts`.
 6. **Theming & Accessibility:** All theming uses global `--peg-*` CSS custom properties provided by `theme.css` (without hardcoded `var()` fallbacks), `color-scheme: light dark`, `prefers-color-scheme`, `color-mix()`, and `prefers-reduced-motion`. Prefer native elements inside Shadow DOM, support `:not(:defined)` FOUC mitigation and Declarative Shadow DOM, and ship MIT attribution for `@radix-ui/colors` in `THIRD_PARTY_NOTICES.md`.
-7. **Consumer Skill:** Keep root `SKILL.md` version-locked to the published component APIs, validation rules, and `--peg-*` tokens.
+7. **Docs & Consumer Skill Sync (Critical):** Any time a component, attribute, property, event, method, validation rule, CSS part, slot, package export, or `--peg-*` token changes, update **both** the docs site (`docs/`) **and** root `SKILL.md` in lockstep before committing.
 
 ---
 
@@ -73,6 +73,7 @@ Before considering any code change complete (and before committing a checkpoint)
 - **Unit Tests:** `npm run test:unit` (`node --test`)
 - **Build:** `npm run build` (`node scripts/build.ts` — `esbuild` bundles, `.d.ts` declarations, and theme CSS)
 - **E2E & A11y Tests:** `npm run test:e2e` (`playwright test` across Chromium, Firefox, WebKit + `@axe-core/playwright`)
+- **Docs & `SKILL.md` Sync:** Confirm any changes to component APIs, attributes, events, methods, validation rules, CSS parts, slots, exports, or `--peg-*` tokens are updated in both `docs/` and root `SKILL.md`.
 
 See `.agents/skills/verify-and-build/SKILL.md` for the full verification pipeline.
 

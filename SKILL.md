@@ -10,7 +10,7 @@ description: >-
 
 # peg-wc (v0.1.0)
 
-`peg-wc` is a lightweight, strictly zero-dependency ESM Web Components library targeting March 2023+ evergreen browsers (Safari 16.4+, Chrome/Edge 111+, Firefox 113+).
+`peg-wc` is a lightweight, strictly zero-dependency Web Components library (ESM modules + optional classic blocking IIFE bundles for Plain HTML) targeting March 2023+ evergreen browsers (Safari 16.4+, Chrome/Edge 111+, Firefox 113+).
 
 ## Critical Rules
 
@@ -35,6 +35,7 @@ Follow these invariants whenever writing `peg-wc` code:
 | :--- | :--- |
 | `peg-wc` | Registers all 8 elements; exports all classes, base classes, `PEG_WC_VERSION`, and TS types (`ButtonType`, `ButtonVariant`, `InputType`, `TextareaWrap`) |
 | `peg-wc/peg-wc.js` | Single-file standalone ESM bundle (ideal for `<script type="module">` / CDN) |
+| `peg-wc/peg-wc.iife.js` | Single-file classic blocking IIFE bundle registering all 8 elements — put in `<head>` for zero FOUC |
 | `peg-wc/button` | `<peg-button>` · `PegButton` |
 | `peg-wc/input` | `<peg-input>` (`PegInput`) **and** `<peg-textarea>` (`PegTextarea`) |
 | `peg-wc/select` | `<peg-select>` · `PegSelect` |
@@ -42,7 +43,14 @@ Follow these invariants whenever writing `peg-wc` code:
 | `peg-wc/radio` | `<peg-radio>` · `PegRadio` |
 | `peg-wc/toggle` | `<peg-toggle>` · `PegToggle` |
 | `peg-wc/slider` | `<peg-slider>` · `PegSlider` |
-| `peg-wc/theme.css` | **Required** base structural tokens, default `green` palette, FOUC rules, and slotted input icon sizing |
+| `peg-wc/button.iife.js` | Classic blocking IIFE bundle for `<peg-button>` |
+| `peg-wc/input.iife.js` | Classic blocking IIFE bundle for `<peg-input>` **and** `<peg-textarea>` |
+| `peg-wc/select.iife.js` | Classic blocking IIFE bundle for `<peg-select>` |
+| `peg-wc/checkbox.iife.js` | Classic blocking IIFE bundle for `<peg-checkbox>` |
+| `peg-wc/radio.iife.js` | Classic blocking IIFE bundle for `<peg-radio>` |
+| `peg-wc/toggle.iife.js` | Classic blocking IIFE bundle for `<peg-toggle>` |
+| `peg-wc/slider.iife.js` | Classic blocking IIFE bundle for `<peg-slider>` |
+| `peg-wc/theme.css` | **Required** base structural tokens, default `green` palette, pre-JS `:not(:defined)` shell styles (FOUC mitigation), and slotted input icon sizing |
 | `peg-wc/themes/<name>.css` | Optional color-only override from the 31 Radix Colors presets |
 | `peg-wc/SKILL.md` | This skill file |
 
@@ -78,11 +86,24 @@ if (saveBtn) {
 
 ### Plain HTML / CDN
 
+`green` is built into `dist/theme.css`. Add `dist/themes/<name>.css` after it to switch presets.
+
+**Blocking (IIFE) — zero flash (recommended in `<head>`):** defines elements before first paint so there is no flash of unstyled content.
+
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/indigo.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" />
+<script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js"></script>
+<!-- Or individual component: .../dist/button.iife.js -->
+```
+
+**Non-blocking (ES module):** defers JS for faster first paint and relies on `theme.css`'s pre-JS `:not(:defined)` shell styles until elements upgrade.
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" />
 <script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js"></script>
-<!-- Or single component: .../dist/button.js -->
+<!-- Or individual component: .../dist/button.js -->
 ```
 
 ---
@@ -92,7 +113,8 @@ if (saveBtn) {
 ### `<peg-button>` (`PegButton`)
 
 - **Import:** `peg-wc/button`
-- **Parts:** `control`
+- **CSS Parts (`::part(...)`):**
+  - `control` — inner `<button>` or `<a>` element
 - **Slots:** default (label), `icon` (leading HTML/SVG icon; auto-circular when `icon` is populated and default slot is empty)
 - **Custom States (`:state()`):** `icon-only`, `loading`
 - **Attributes / Properties:**
@@ -112,7 +134,11 @@ if (saveBtn) {
 ### `<peg-input>` (`PegInput`)
 
 - **Import:** `peg-wc/input` (also registers `<peg-textarea>`)
-- **Parts:** `field`, `control`, `start`, `end`
+- **CSS Parts (`::part(...)`):**
+  - `field` — outer bordered input wrapper
+  - `control` — inner native `<input>` element
+  - `start` — inline-start icon or button wrapper
+  - `end` — inline-end icon or button wrapper
 - **Slots:** `start` (inline-start adornment), `end` (inline-end adornment) — RTL-friendly
 - **Events:** `input`, `change` (bubbles, composed)
 - **Attributes / Properties:**
@@ -140,7 +166,9 @@ if (saveBtn) {
 ### `<peg-textarea>` (`PegTextarea`)
 
 - **Import:** `peg-wc/input`
-- **Parts:** `field`, `control`
+- **CSS Parts (`::part(...)`):**
+  - `field` — outer bordered textarea wrapper
+  - `control` — inner native `<textarea>` element
 - **Token:** `--peg-textarea-resize` (default `vertical`)
 - **Events:** `input`, `change`
 - **Attributes / Properties:**
@@ -155,7 +183,10 @@ if (saveBtn) {
 ### `<peg-select>` (`PegSelect`)
 
 - **Import:** `peg-wc/select`
-- **Parts:** `field`, `control`, `listbox`
+- **CSS Parts (`::part(...)`):**
+  - `field` — outer bordered trigger wrapper
+  - `control` — interactive combobox trigger button
+  - `listbox` — popup dropdown options menu
 - **Children:** native `<option>` and `<optgroup>` elements (observed dynamically via `MutationObserver`)
 - **Events:** `input`, `change`
 - **Attributes / Properties:**
@@ -184,7 +215,10 @@ if (saveBtn) {
 ### `<peg-checkbox>` (`PegCheckbox`)
 
 - **Import:** `peg-wc/checkbox`
-- **Parts:** `box`, `control`, `label`
+- **CSS Parts (`::part(...)`):**
+  - `box` — visual checkbox square
+  - `control` — visually hidden native checkbox overlay
+  - `label` — inline label text container
 - **Slots:** default (optional inline label text)
 - **Events:** `input`, `change`
 - **Attributes / Properties:**
@@ -197,7 +231,10 @@ if (saveBtn) {
 ### `<peg-radio>` (`PegRadio`)
 
 - **Import:** `peg-wc/radio`
-- **Parts:** `circle`, `control`, `label`
+- **CSS Parts (`::part(...)`):**
+  - `circle` — visual circular radio button
+  - `control` — visually hidden native radio overlay
+  - `label` — inline label text container
 - **Slots:** default (optional inline label text)
 - **Events:** `input`, `change`
 - **Attributes / Properties:** `name`, `value` (default `'on'`), `checked` / `defaultChecked`, `disabled`, `required`
@@ -206,7 +243,11 @@ if (saveBtn) {
 ### `<peg-toggle>` (`PegToggle`)
 
 - **Import:** `peg-wc/toggle`
-- **Parts:** `track`, `thumb`, `control`, `label`
+- **CSS Parts (`::part(...)`):**
+  - `track` — pill-shaped switch track
+  - `thumb` — sliding circular switch knob
+  - `control` — visually hidden native checkbox overlay
+  - `label` — inline label text container
 - **Slots:** default (optional inline label text)
 - **ARIA:** inner `<input type="checkbox" role="switch">`
 - **Events:** `input`, `change`
@@ -215,7 +256,8 @@ if (saveBtn) {
 ### `<peg-slider>` (`PegSlider`)
 
 - **Import:** `peg-wc/slider`
-- **Parts:** `control`
+- **CSS Parts (`::part(...)`):**
+  - `control` — inner native `<input type="range">` element
 - **Events:** `input`, `change`
 - **Attributes / Properties:**
   - `name`
@@ -308,15 +350,49 @@ All 31 WCAG AA-verified presets (load after `peg-wc/theme.css`):
 
 ### Light/Dark Mode & Reduced Motion
 
-- **Automatic dark mode:** Works out of the box via `:root { color-scheme: light dark; }` and `light-dark()` (with `@supports not (color: light-dark(white, black))` fallbacks for March 2023 browsers).
-- **Explicit theme override:** Set `data-peg-theme="light"` or `data-peg-theme="dark"` on `<html>` (updates `color-scheme` and March 2023 fallbacks).
+- **Follow system preference (default):** No extra setup is needed — `theme.css` sets `color-scheme: light dark` so components match the visitor's OS preference automatically.
+
+- **Force or toggle light/dark mode:** Add `data-peg-theme="light"` or `data-peg-theme="dark"` to `<html>` (or swap it from JavaScript for a theme toggle).
+
+```html
+<html lang="en" data-peg-theme="dark">
+```
+
+- **Custom light & dark colors (modern browsers — Chrome 123+, Firefox 120+, Safari 17.5+):** Use CSS `light-dark()` to define both modes in a single declaration.
+
+```css
+:root {
+  --peg-color-accent: light-dark(#6e56cf, #7c66dc);
+}
+```
+
+- **Older March 2023 browsers (without `light-dark()`):** To support Safari 16.4–17.4, Chrome 111–122, and Firefox 113–119, wrap `@media (prefers-color-scheme: dark)` and `[data-peg-theme]` overrides inside `@supports not (color: light-dark(white, black))`.
+
+```css
+@supports not (color: light-dark(white, black)) {
+  :root {
+    --peg-color-accent: #6e56cf;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-peg-theme='light']) {
+      --peg-color-accent: #7c66dc;
+    }
+  }
+
+  :root[data-peg-theme='dark'] {
+    --peg-color-accent: #7c66dc;
+  }
+}
+```
+
 - **Reduced motion:** Automatically respected via `@media (prefers-reduced-motion: reduce)`. To force reduced motion programmatically, set `data-peg-reduced-motion` on `<html>` or `--peg-transition-duration: 0s` on `:root` or any subtree.
 
 ---
 
 ## SSR / Declarative Shadow DOM, FOUC & RTL
 
-- **FOUC mitigation:** `peg-wc/theme.css` includes `:not(:defined)` layout defaults for all 8 elements.
+- **FOUC mitigation:** Loading a classic blocking `.iife.js` bundle (`peg-wc/peg-wc.iife.js` or `peg-wc/<name>.iife.js`) in `<head>` defines custom elements before first paint and eliminates FOUC completely. When using non-blocking `<script type="module">`, `peg-wc/theme.css` provides pre-JS `:not(:defined)` shell styles for all 8 elements (pill buttons, recessed input/textarea/select boxes, `::before` checkbox/radio/toggle sockets & slider tracks, while respecting `[hidden]` and `[disabled]`).
 - **Declarative Shadow DOM (DSD):** Components reuse existing shadow roots and `[part="control"]` elements, upgrade missing visual layers cleanly, and suppress upgrade transition flashes:
 
 ```html
