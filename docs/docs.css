@@ -231,7 +231,6 @@ code {
 }
 
 .view-nav a {
-  position: relative;
   padding: 0.375rem 0.75rem;
   border-radius: var(--peg-radius);
   color: var(--peg-color-text-muted);
@@ -253,22 +252,10 @@ code {
   font-weight: 600;
 }
 
-.view-nav a[aria-current='page']::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0.5rem;
-  inset-block-end: 0;
-  border-block-end: 2px solid var(--peg-color-accent-text);
-}
-
 @media (forced-colors: active) {
   .view-nav a[aria-current='page'] {
     outline: 1px solid Highlight;
     outline-offset: -1px;
-  }
-
-  .view-nav a[aria-current='page']::after {
-    border-block-end-color: Highlight;
   }
 }
 

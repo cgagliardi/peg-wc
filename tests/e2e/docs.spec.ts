@@ -122,27 +122,26 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#nav-demo')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#nav-api')).not.toHaveAttribute('aria-current');
 
-    // Active nav link uses clear accent styling, bold weight, tinted background, and underline bar.
+    // Active nav link uses clear accent styling, bold weight, and tinted background (without underline).
     const activeDemoNavStyle = await page.evaluate(() => {
       const demo = document.getElementById('nav-demo')!;
       const api = document.getElementById('nav-api')!;
       const demoStyle = getComputedStyle(demo);
       const apiStyle = getComputedStyle(api);
-      const afterStyle = getComputedStyle(demo, '::after');
       return {
         demoWeight: Number(demoStyle.fontWeight),
         demoBg: demoStyle.backgroundColor,
         apiBg: apiStyle.backgroundColor,
         demoColor: demoStyle.color,
         apiColor: apiStyle.color,
-        afterBorderBottomWidth: parseFloat(afterStyle.borderBottomWidth),
+        afterContent: getComputedStyle(demo, '::after').content,
       };
     });
     expect(activeDemoNavStyle.demoWeight).toBeGreaterThanOrEqual(600);
     expect(activeDemoNavStyle.demoBg).not.toBe('rgba(0, 0, 0, 0)');
     expect(activeDemoNavStyle.demoBg).not.toBe(activeDemoNavStyle.apiBg);
     expect(activeDemoNavStyle.demoColor).not.toBe(activeDemoNavStyle.apiColor);
-    expect(activeDemoNavStyle.afterBorderBottomWidth).toBeGreaterThanOrEqual(2);
+    expect(activeDemoNavStyle.afterContent).toBe('none');
 
     await page.locator('.brand-name').click();
     expect(new URL(page.url()).hash).toBe('');
