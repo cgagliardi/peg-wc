@@ -29,7 +29,6 @@ for (const codeEl of document.querySelectorAll('pre code[class*="language-"]')) 
   }
 }
 
-const navHome = document.getElementById('nav-home');
 const navDemo = document.getElementById('nav-demo');
 const navApi = document.getElementById('nav-api');
 const viewHome = document.getElementById('view-home');
@@ -394,7 +393,6 @@ function routeFromHash() {
   syncRtlState(active);
 
   const navMap = {
-    home: navHome,
     demo: navDemo,
     api: navApi,
   };
@@ -440,7 +438,6 @@ function goHomeWithoutHash(event) {
   routeFromHash();
 }
 
-navHome.addEventListener('click', goHomeWithoutHash);
 brandNameLink?.addEventListener('click', goHomeWithoutHash);
 window.addEventListener('hashchange', routeFromHash);
 window.addEventListener('popstate', routeFromHash);
