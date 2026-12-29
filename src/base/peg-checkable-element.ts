@@ -1,4 +1,13 @@
+import {
+  createStyleSheet,
+  hasSlottedNodes,
+  syncAriaReferences,
+} from './peg-element.ts';
 import { type FormControlElement, PegFormElement } from './peg-form-element.ts';
+import checkableCss from './peg-checkable-element.css';
+
+/** Shared constructable stylesheet for checkable primitives (`checkbox`, `radio`, `toggle`). */
+export const checkableBaseStyles = createStyleSheet(checkableCss);
 
 /**
  * Shared base class for checkable form primitives (`<peg-checkbox>`, `<peg-radio>`, `<peg-toggle>`).
@@ -14,11 +23,12 @@ export abstract class PegCheckableElement extends PegFormElement {
   readonly #root: ShadowRoot;
   #control: HTMLInputElement | null = null;
   #labelSpan: HTMLSpanElement | null = null;
+  #slot: HTMLSlotElement | null = null;
   #dirty = false;
 
   constructor(sheet: CSSStyleSheet) {
     super();
-    this.#root = this.attachShadowRoot(sheet);
+    this.#root = this.attachShadowRoot([checkableBaseStyles, sheet]);
     this.addEventListener('click', (event) => {
       // External `<label for="id">` clicks and `host.click()` target the host directly.
       if (
@@ -67,12 +77,7 @@ export abstract class PegCheckableElement extends PegFormElement {
     this.#syncControl(control);
     this.#syncSlotLabel();
     this.onCheckedChanged();
-    this.#syncLabel();
-    queueMicrotask(() => {
-      if (this.isConnected && this.#control) {
-        this.#syncLabel();
-      }
-    });
+    this.initAccessibleName(this.#root, control);
   }
 
   override attributeChangedCallback(
@@ -92,8 +97,8 @@ export abstract class PegCheckableElement extends PegFormElement {
     if (name === 'checked' || name === 'value' || name === 'required' || name === 'disabled') {
       this.onCheckedChanged();
     }
-    if (name === 'aria-label') {
-      this.#syncLabel();
+    if (name === 'aria-label' || name === 'aria-labelledby' || name === 'aria-describedby') {
+      this.syncAccessibleName(this.#root, control);
     }
   }
 
@@ -113,6 +118,20 @@ export abstract class PegCheckableElement extends PegFormElement {
 
   protected override getFormControl(): FormControlElement | null {
     return this.#control;
+  }
+
+  protected override syncAccessibleName(root: ShadowRoot, control: HTMLElement): void {
+    // When inline slotted text provides the native `<label>` wrapping the input, avoid
+    // setting an empty `aria-label` unless the host explicitly carries label attributes.
+    if (
+      hasSlottedNodes(this.#slot) &&
+      !this.hasAttribute('aria-label') &&
+      !this.hasAttribute('aria-labelledby')
+    ) {
+      syncAriaReferences(this, root, control, { includeLabels: false });
+      return;
+    }
+    super.syncAccessibleName(root, control);
   }
 
   /** Returns the typed internal `<input>` element, or `null` before creation. */
@@ -189,6 +208,7 @@ export abstract class PegCheckableElement extends PegFormElement {
 
     this.#control = control;
     this.#labelSpan = labelSpan;
+    this.#slot = slot;
     this.onControlCreated(control);
     return control;
   }
@@ -206,45 +226,17 @@ export abstract class PegCheckableElement extends PegFormElement {
     }
   }
 
-  #hasSlottedLabel(): boolean {
-    const slot = this.#root.querySelector<HTMLSlotElement>('slot');
-    if (!slot) {
-      return false;
-    }
-    return slot.assignedNodes({ flatten: true }).some((node) => {
-      if (node.nodeType === Node.ELEMENT_NODE) {
-        return true;
-      }
-      return node.nodeType === Node.TEXT_NODE && (node.textContent?.trim().length ?? 0) > 0;
-    });
-  }
-
   #syncSlotLabel(): void {
     if (this.#labelSpan) {
-      this.#labelSpan.hidden = !this.#hasSlottedLabel();
+      this.#labelSpan.hidden = !hasSlottedNodes(this.#slot);
     }
-  }
-
-  #syncLabel(): void {
-    const control = this.#control;
-    if (!control) {
-      return;
-    }
-    // When inline slotted text provides the native `<label>` wrapping the input, avoid
-    // setting an empty `aria-label` unless the host explicitly carries `aria-label`.
-    if (this.#hasSlottedLabel() && !this.hasAttribute('aria-label')) {
-      control.removeAttribute('aria-label');
-      if ('ariaLabelledByElements' in control) {
-        control.ariaLabelledByElements = null;
-      }
-      return;
-    }
-    this.syncAccessibleName(this.#root, control);
   }
 
   #handleSlotChange = (): void => {
     this.#syncSlotLabel();
-    this.#syncLabel();
+    if (this.#control) {
+      this.syncAccessibleName(this.#root, this.#control);
+    }
   };
 
   #handleInput = (): void => {

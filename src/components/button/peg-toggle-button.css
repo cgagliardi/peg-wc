@@ -10,7 +10,7 @@
 
 :host(:not([variant='ghost'])) .control:hover:not(:disabled) .surface {
   background-color: var(--peg-color-surface);
-  border-color: color-mix(in srgb, var(--peg-color-border) 72%, var(--peg-color-text));
+  border-color: color-mix(in srgb, var(--peg-color-border) 68%, var(--peg-color-text));
 }
 
 :host(:not([variant='ghost'])) .control[aria-pressed='true'] {

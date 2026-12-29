@@ -54,10 +54,38 @@
   transform: perspective(720px) rotateX(6deg) translateY(3px) scale(0.985);
 }
 
+/* Shared gliding highlight pill used inside <peg-select> and <peg-date-picker> grids. */
+.glide-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  background-color: color-mix(in srgb, var(--peg-color-accent-text) 13%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    transform calc(var(--peg-transition-duration) * 1.15) cubic-bezier(0.2, 0.85, 0.25, 1),
+    width calc(var(--peg-transition-duration) * 1.15) cubic-bezier(0.2, 0.85, 0.25, 1),
+    height calc(var(--peg-transition-duration) * 1.15) cubic-bezier(0.2, 0.85, 0.25, 1),
+    opacity calc(var(--peg-transition-duration) * 0.9) ease;
+}
+
+.glide-pill.is-visible {
+  opacity: 1;
+}
+
+.glide-pill.is-instant {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .peg-popover {
     transition: none !important;
     animation: none !important;
     transform: none !important;
+  }
+
+  .glide-pill {
+    transition: none !important;
   }
 }

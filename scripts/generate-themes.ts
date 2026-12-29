@@ -55,7 +55,8 @@ function rgbToHex(rgb: readonly [number, number, number]): string {
   return `#${rgb.map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
 }
 
-function mixHex(foreground: string, background: string, weight: number): string {
+/** Linearly mixes two `#rrggbb` hex colors by `weight` (`0..1`) of `foreground`. */
+export function mixHex(foreground: string, background: string, weight: number): string {
   const fg = hexToRgb(foreground);
   const bg = hexToRgb(background);
   return rgbToHex([
@@ -73,7 +74,8 @@ function relativeLuminance(hex: string): number {
   return 0.2126 * (channels[0] ?? 0) + 0.7152 * (channels[1] ?? 0) + 0.0722 * (channels[2] ?? 0);
 }
 
-function contrastRatio(foreground: string, background: string): number {
+/** Computes the WCAG 2.x contrast ratio between two `#rrggbb` hex colors. */
+export function contrastRatio(foreground: string, background: string): number {
   const lumA = relativeLuminance(foreground);
   const lumB = relativeLuminance(background);
   const lighter = Math.max(lumA, lumB);
@@ -238,7 +240,11 @@ export async function generateThemes(outDir = DIST_THEMES_DIR): Promise<string[]
 
   for (const preset of THEME_PRESETS) {
     const rawCss = buildPresetCss(preset);
-    const { code } = await transform(rawCss, { loader: 'css', minify: true });
+    const { code } = await transform(rawCss, {
+      loader: 'css',
+      minify: true,
+      target: ['chrome111', 'firefox113', 'safari16.4'],
+    });
     const outPath = path.join(outDir, `${preset.name}.css`);
     await writeFile(outPath, `${RADIX_HEADER}${code}`, 'utf8');
     written.push(outPath);

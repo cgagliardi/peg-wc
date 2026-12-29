@@ -25,7 +25,11 @@ const inlineMinifiedCssPlugin: Plugin = {
   setup(pluginBuild) {
     pluginBuild.onLoad({ filter: /\.css$/ }, async (args) => {
       const source = await readFile(args.path, 'utf8');
-      const { code } = await transform(source, { loader: 'css', minify: true });
+      const { code } = await transform(source, {
+        loader: 'css',
+        minify: true,
+        target: BROWSER_TARGETS,
+      });
       return {
         contents: `export default ${JSON.stringify(code.trim())};`,
         loader: 'js',
@@ -63,7 +67,11 @@ async function buildBaseThemeCss(): Promise<void> {
   const baseCssPath = path.join(SRC_DIR, 'themes', 'base.css');
   const source = await readFile(baseCssPath, 'utf8');
   const combined = `${source}\n${buildPresetCss(DEFAULT_THEME)}`;
-  const { code } = await transform(combined, { loader: 'css', minify: true });
+  const { code } = await transform(combined, {
+    loader: 'css',
+    minify: true,
+    target: BROWSER_TARGETS,
+  });
   await writeFile(path.join(DIST_DIR, 'theme.css'), `${RADIX_HEADER}${code}`, 'utf8');
 }
 

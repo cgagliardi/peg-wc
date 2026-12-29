@@ -1,12 +1,17 @@
-import { createStyleSheet, defineElement } from '../../base/peg-element.ts';
-import type { FormControlElement } from '../../base/peg-form-element.ts';
-import { PegTextFieldElement, textFieldStyles } from '../../base/peg-text-field.ts';
+import {
+  createEl,
+  createStyleSheet,
+  defineElement,
+  hasSlottedNodes,
+} from '../../base/peg-element.ts';
+import { textFieldStyles } from '../../base/peg-text-field.ts';
 import {
   INPUT_TYPES,
   type InputType,
   validateInputAttributes,
-} from '../../base/validators.ts';
+} from './input-validators.ts';
 import inputCss from './peg-input.css';
+import { PegTextEntryElement } from './peg-text-entry.ts';
 import './peg-textarea.ts';
 
 export { PegTextarea } from './peg-textarea.ts';
@@ -26,20 +31,12 @@ const OPTIONAL_ATTRS = [
   'step',
 ] as const;
 
-function hasSlottedContent(slot: HTMLSlotElement | null): boolean {
-  return (slot?.assignedNodes({ flatten: true }) ?? []).some(
-    (node) =>
-      node.nodeType === Node.ELEMENT_NODE ||
-      (node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim().length > 0),
-  );
-}
-
 /**
  * Form-associated single-line input limited to text and value entry types.
  * Supports RTL-friendly `start` and `end` slots for decorative icons or clickable buttons.
  * Use `<peg-checkbox>`, `<peg-radio>`, `<peg-slider>`, or `<peg-button>` for other types.
  */
-export class PegInput extends PegTextFieldElement<HTMLInputElement> {
+export class PegInput extends PegTextEntryElement<HTMLInputElement> {
   static observedAttributes = [
     'type',
     'name',
@@ -58,20 +55,18 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
     'max',
     'step',
     'aria-label',
+    'aria-labelledby',
+    'aria-describedby',
   ] as const;
 
-  readonly #root: ShadowRoot;
-  #field: HTMLDivElement | null = null;
-  #control: HTMLInputElement | null = null;
+  protected readonly optionalAttrs = OPTIONAL_ATTRS;
   #startWrapper: HTMLSpanElement | null = null;
   #endWrapper: HTMLSpanElement | null = null;
   #startSlot: HTMLSlotElement | null = null;
   #endSlot: HTMLSlotElement | null = null;
-  #dirty = false;
 
   constructor() {
-    super();
-    this.#root = this.attachShadowRoot([textFieldStyles, styles]);
+    super([textFieldStyles, styles]);
     this.addEventListener('click', this.#handleHostClick);
   }
 
@@ -88,52 +83,6 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
     this.setAttribute('type', value);
   }
 
-  /** Current input value. */
-  get value(): string {
-    return this.#control?.value ?? this.getAttribute('value') ?? '';
-  }
-
-  set value(value: string) {
-    this.#dirty = true;
-    const control = this.#ensureControl();
-    control.value = value;
-    this.internals?.setFormValue(control.value);
-    this.syncValidity();
-  }
-
-  /** Initial value reflected from the `value` attribute, restored on form reset. */
-  get defaultValue(): string {
-    return this.getAttribute('value') ?? '';
-  }
-
-  set defaultValue(value: string) {
-    this.setAttribute('value', value);
-  }
-
-  get placeholder(): string {
-    return this.getAttribute('placeholder') ?? '';
-  }
-
-  set placeholder(value: string) {
-    this.setAttribute('placeholder', value);
-  }
-
-  get readOnly(): boolean {
-    return this.hasAttribute('readonly');
-  }
-
-  set readOnly(value: boolean) {
-    this.reflectBooleanAttr('readonly', value);
-  }
-
-  get autocomplete(): string {
-    return this.getAttribute('autocomplete') ?? '';
-  }
-
-  set autocomplete(value: string) {
-    this.setAttribute('autocomplete', value);
-  }
-
   override get inputMode(): string {
     return this.getAttribute('inputmode') ?? '';
   }
@@ -142,38 +91,12 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
     this.setAttribute('inputmode', value);
   }
 
-  override get enterKeyHint(): string {
-    return this.getAttribute('enterkeyhint') ?? '';
-  }
-
-  override set enterKeyHint(value: string) {
-    this.setAttribute('enterkeyhint', value);
-  }
-
   get pattern(): string {
     return this.getAttribute('pattern') ?? '';
   }
 
   set pattern(value: string) {
     this.setAttribute('pattern', value);
-  }
-
-  get minLength(): number {
-    const raw = this.getAttribute('minlength');
-    return raw === null ? -1 : Number(raw);
-  }
-
-  set minLength(value: number) {
-    this.reflectStringAttr('minlength', value < 0 ? null : String(value));
-  }
-
-  get maxLength(): number {
-    const raw = this.getAttribute('maxlength');
-    return raw === null ? -1 : Number(raw);
-  }
-
-  set maxLength(value: number) {
-    this.reflectStringAttr('maxlength', value < 0 ? null : String(value));
   }
 
   get min(): string {
@@ -200,80 +123,10 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
     this.setAttribute('step', value);
   }
 
-  /** Selects all text in the internal input. */
-  select(): void {
-    this.#control?.select();
-  }
-
-  /** Sets the text selection range in the internal input. */
-  setSelectionRange(
-    start: number | null,
-    end: number | null,
-    direction?: 'forward' | 'backward' | 'none',
-  ): void {
-    this.#control?.setSelectionRange(start, end, direction);
-  }
-
-  override connectedCallback(): void {
-    super.connectedCallback();
-    const control = this.#ensureControl();
-    this.#syncControl(control);
-    this.internals?.setFormValue(control.value);
-    this.syncValidity();
-    this.syncAccessibleName(this.#root, control);
-    // Re-sync after initial HTML parsing so trailing `<label for="...">` elements resolve.
-    queueMicrotask(() => {
-      if (this.isConnected && this.#control) {
-        this.syncAccessibleName(this.#root, this.#control);
-      }
-    });
-  }
-
-  override attributeChangedCallback(
-    name: string,
-    oldValue: string | null,
-    newValue: string | null,
-  ): void {
-    super.attributeChangedCallback(name, oldValue, newValue);
-    if (oldValue === newValue || !this.isConnected) {
-      return;
-    }
-    const control = this.#ensureControl();
-    this.#syncControl(control);
-    if (name === 'value' && !this.#dirty) {
-      this.internals?.setFormValue(control.value);
-    }
-    this.syncValidity();
-    if (name === 'aria-label') {
-      this.syncAccessibleName(this.#root, control);
-    }
-  }
-
-  /** Restores the initial `value` attribute on `<form>` reset. */
-  formResetCallback(): void {
-    this.#dirty = false;
-    const control = this.#ensureControl();
-    control.value = this.defaultValue;
-    this.internals?.setFormValue(control.value);
-    this.resetTouched();
-    this.syncValidity();
-  }
-
-  /** Restores persisted value from browser session/autofill state. */
-  formStateRestoreCallback(state: string | File | FormData | null): void {
-    if (typeof state === 'string') {
-      this.value = state;
-    }
-  }
-
   /** Syncs fieldset disabled state onto the input and adornment wrappers. */
   override formDisabledCallback(disabled: boolean): void {
     super.formDisabledCallback(disabled);
     this.#syncAdornmentDisabled();
-  }
-
-  protected override getFormControl(): FormControlElement | null {
-    return this.#control;
   }
 
   protected override validateAttributes(): string | null {
@@ -285,6 +138,34 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
       max: this.getAttribute('max'),
       step: this.getAttribute('step'),
     });
+  }
+
+  protected override createOrAdoptControl(): HTMLInputElement {
+    return (
+      this.root.querySelector<HTMLInputElement>('[part="control"]') ??
+      createEl('input', { id: 'control', class: 'control', part: 'control' })
+    );
+  }
+
+  protected override onControlReady(control: HTMLInputElement): void {
+    const field = control.parentElement as HTMLDivElement;
+    const start = this.#ensureAdornment(field, control, 'start');
+    const end = this.#ensureAdornment(field, control, 'end');
+    this.#startWrapper = start.wrapper;
+    this.#startSlot = start.slot;
+    this.#endWrapper = end.wrapper;
+    this.#endSlot = end.slot;
+
+    start.slot.addEventListener('slotchange', this.#handleSlotChange);
+    end.slot.addEventListener('slotchange', this.#handleSlotChange);
+    control.addEventListener('keydown', this.#handleKeydown);
+    this.#syncSlots();
+  }
+
+  protected override syncControl(control: HTMLInputElement): void {
+    control.type = this.type;
+    super.syncControl(control);
+    this.#syncAdornmentDisabled();
   }
 
   #ensureAdornment(
@@ -300,10 +181,11 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
         : field.querySelector<HTMLSpanElement>(`.adornment-${position}`);
 
     if (!wrapper) {
-      wrapper = document.createElement('span');
-      wrapper.className = `adornment adornment-${position}`;
-      wrapper.setAttribute('part', position);
-      wrapper.hidden = true;
+      wrapper = createEl('span', {
+        class: `adornment adornment-${position}`,
+        part: position,
+        hidden: true,
+      });
     } else {
       wrapper.classList.add('adornment', `adornment-${position}`);
       if (!wrapper.hasAttribute('part')) {
@@ -312,8 +194,7 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
     }
 
     if (!slot) {
-      slot = document.createElement('slot');
-      slot.name = position;
+      slot = createEl('slot', { name: position });
     }
     if (slot.parentElement !== wrapper) {
       wrapper.append(slot);
@@ -330,50 +211,18 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
     return { wrapper, slot };
   }
 
-  #ensureControl(): HTMLInputElement {
-    if (this.#control) {
-      return this.#control;
-    }
-    let control = this.#root.querySelector<HTMLInputElement>('[part="control"]');
-    if (!control) {
-      control = document.createElement('input');
-      control.id = 'control';
-      control.className = 'control';
-      control.setAttribute('part', 'control');
-    }
-    const field = this.bindFieldControl(this.#root, control);
-    this.#field = field;
-
-    const start = this.#ensureAdornment(field, control, 'start');
-    const end = this.#ensureAdornment(field, control, 'end');
-    this.#startWrapper = start.wrapper;
-    this.#startSlot = start.slot;
-    this.#endWrapper = end.wrapper;
-    this.#endSlot = end.slot;
-
-    start.slot.addEventListener('slotchange', this.#handleSlotChange);
-    end.slot.addEventListener('slotchange', this.#handleSlotChange);
-
-    control.addEventListener('input', this.#handleInput);
-    control.addEventListener('change', this.#handleChange);
-    control.addEventListener('blur', this.#handleBlur);
-    control.addEventListener('keydown', this.#handleKeydown);
-    this.#control = control;
-    this.#syncSlots();
-    return control;
-  }
-
   #syncSlots(): void {
-    const hasStart = hasSlottedContent(this.#startSlot);
-    const hasEnd = hasSlottedContent(this.#endSlot);
+    const hasStart = hasSlottedNodes(this.#startSlot);
+    const hasEnd = hasSlottedNodes(this.#endSlot);
+    const field = this.getTextControl()?.parentElement;
     if (this.#startWrapper) {
       this.#startWrapper.hidden = !hasStart;
     }
     if (this.#endWrapper) {
       this.#endWrapper.hidden = !hasEnd;
     }
-    this.#field?.classList.toggle('has-start', hasStart);
-    this.#field?.classList.toggle('has-end', hasEnd);
+    field?.classList.toggle('has-start', hasStart);
+    field?.classList.toggle('has-end', hasEnd);
     this.#syncAdornmentDisabled();
   }
 
@@ -387,59 +236,22 @@ export class PegInput extends PegTextFieldElement<HTMLInputElement> {
     }
   }
 
-  #syncControl(control: HTMLInputElement): void {
-    control.type = this.type;
-    control.disabled = this.isEffectivelyDisabled();
-    control.readOnly = this.readOnly;
-    control.required = this.required;
-    this.syncFieldState(this.readOnly);
-    this.#syncAdornmentDisabled();
-
-    for (const attr of OPTIONAL_ATTRS) {
-      this.syncOptionalAttr(control, attr, this.getAttribute(attr));
-    }
-
-    if (!this.#dirty) {
-      control.value = this.defaultValue;
-    }
-  }
-
   #handleSlotChange = (): void => {
     this.#syncSlots();
   };
 
   #handleHostClick = (event: MouseEvent): void => {
+    const control = this.getTextControl();
     if (
       event.defaultPrevented ||
       this.isEffectivelyDisabled() ||
-      !this.#control ||
+      !control ||
       this.isInteractiveEvent(event)
     ) {
       return;
     }
-    if (!event.composedPath().includes(this.#control)) {
-      this.#control.focus();
-    }
-  };
-
-  #handleInput = (): void => {
-    if (!this.#control) {
-      return;
-    }
-    this.#dirty = true;
-    this.internals?.setFormValue(this.#control.value);
-    this.syncValidity();
-  };
-
-  #handleChange = (): void => {
-    this.dispatchChange();
-  };
-
-  #handleBlur = (): void => {
-    this.handleFieldBlur();
-    if (this.#dirty) {
-      this.markTouched();
-      this.syncValidity();
+    if (!event.composedPath().includes(control)) {
+      control.focus();
     }
   };
 

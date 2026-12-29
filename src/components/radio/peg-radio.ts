@@ -1,4 +1,9 @@
-import { createStyleSheet, defineElement } from '../../base/peg-element.ts';
+import {
+  createEl,
+  createStyleSheet,
+  defineElement,
+  triggerBumpAnimation,
+} from '../../base/peg-element.ts';
 import { PegCheckableElement } from '../../base/peg-checkable-element.ts';
 import radioCss from './peg-radio.css';
 
@@ -16,31 +21,24 @@ function ensureRadioLayers(control: HTMLInputElement): {
       : null;
 
   if (!hit) {
-    hit = document.createElement('span');
-    hit.className = 'hit';
+    hit = createEl('span', { class: 'hit' });
     control.replaceWith(hit);
     hit.append(control);
   }
 
   let circle = hit.querySelector<HTMLSpanElement>('.circle');
   if (!circle) {
-    circle = document.createElement('span');
-    circle.className = 'circle';
-    circle.setAttribute('part', 'circle');
-    circle.setAttribute('aria-hidden', 'true');
+    circle = createEl('span', { class: 'circle', part: 'circle', 'aria-hidden': 'true' });
     hit.append(circle);
   }
 
   if (!circle.querySelector('.fill')) {
-    const fill = document.createElement('span');
-    fill.className = 'fill';
-    circle.prepend(fill);
+    circle.prepend(createEl('span', { class: 'fill' }));
   }
 
   let dot = circle.querySelector<HTMLSpanElement>('.dot');
   if (!dot) {
-    dot = document.createElement('span');
-    dot.className = 'dot';
+    dot = createEl('span', { class: 'dot' });
     circle.append(dot);
   }
 
@@ -60,6 +58,8 @@ export class PegRadio extends PegCheckableElement {
     'disabled',
     'required',
     'aria-label',
+    'aria-labelledby',
+    'aria-describedby',
   ] as const;
 
   protected readonly inputType = 'radio';
@@ -136,6 +136,10 @@ export class PegRadio extends PegCheckableElement {
     } finally {
       this.#suppressMotion = false;
     }
+  }
+
+  protected override getBumpTarget(): HTMLElement | null {
+    return this.#circle;
   }
 
   protected override onControlCreated(control: HTMLInputElement): void {
@@ -274,9 +278,10 @@ export class PegRadio extends PegCheckableElement {
       }
       if (member.internals) {
         if (groupInvalid && member.required && !member.isEffectivelyDisabled()) {
+          // Use the native radio control's browser-localized validation message.
           member.internals.setValidity(
             { valueMissing: true },
-            'Please select one of these options.',
+            control.validationMessage || 'Please select one of these options.',
             control,
           );
         } else {
@@ -288,34 +293,21 @@ export class PegRadio extends PegCheckableElement {
       if (mark) {
         control.setAttribute('aria-invalid', 'true');
         if (forceBump || !member.#wasInvalid) {
-          member.#triggerBump();
+          triggerBumpAnimation(member.#circle, member);
         }
       } else {
         control.removeAttribute('aria-invalid');
-        member.#circle?.classList.remove('is-bumping');
       }
       member.#wasInvalid = mark;
     }
   }
 
   #clearAnimations(): void {
-    this.#circle?.classList.remove('is-bumping');
     this.#dot?.classList.remove('is-leaving', 'is-entering', 'is-entering-center');
   }
 
-  #isReducedMotion(): boolean {
-    if (typeof window === 'undefined') {
-      return true;
-    }
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      return true;
-    }
-    const duration = getComputedStyle(this).getPropertyValue('--peg-transition-duration').trim();
-    return duration === '0s' || duration === '0ms' || duration === '0';
-  }
-
   #triggerSelectionImpulse(previous: PegRadio | null): void {
-    if (this.isEffectivelyDisabled() || this.#isReducedMotion() || !this.#circle || !this.#dot) {
+    if (this.isEffectivelyDisabled() || this.isReducedMotion() || !this.#circle || !this.#dot) {
       return;
     }
 
@@ -351,20 +343,8 @@ export class PegRadio extends PegCheckableElement {
     this.#dot.classList.add('is-entering-center');
   }
 
-  #triggerBump(): void {
-    if (!this.#circle || this.isEffectivelyDisabled() || this.#isReducedMotion()) {
-      return;
-    }
-    // Force reflow so repeated invalid submits cleanly restart the bump animation.
-    this.#circle.classList.remove('is-bumping');
-    void this.#circle.offsetWidth;
-    this.#circle.classList.add('is-bumping');
-  }
-
   #handleAnimationEnd = (event: AnimationEvent): void => {
-    if (event.animationName === 'peg-bump') {
-      this.#circle?.classList.remove('is-bumping');
-    } else if (
+    if (
       event.animationName === 'peg-impulse-out' ||
       event.animationName === 'peg-impulse-in' ||
       event.animationName === 'peg-seat-rise'

@@ -115,7 +115,7 @@
 }
 
 .wrapper:hover:not(.is-disabled) .track {
-  border-color: color-mix(in srgb, var(--peg-color-border) 78%, var(--peg-color-text));
+  border-color: color-mix(in srgb, var(--peg-color-border) 68%, var(--peg-color-text));
 }
 
 .fill {

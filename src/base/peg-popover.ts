@@ -1,8 +1,17 @@
-import { createStyleSheet } from './peg-element.ts';
+import {
+  createStyleSheet,
+  getElementTransitionMs,
+  isElementReducedMotion,
+} from './peg-element.ts';
 import popoverCss from './peg-popover.css';
 
 /** Shared constructable stylesheet for top-layer anchored `<peg-*>` popovers. */
 export const popoverStyles = createStyleSheet(popoverCss);
+
+export {
+  getElementTransitionMs as getHostTransitionMs,
+  isElementReducedMotion as isHostReducedMotion,
+};
 
 /** Whether the runtime supports the native Popover API. */
 export const supportsPopover =
@@ -69,33 +78,6 @@ export function hideTopLayerPopover(el: HTMLElement): void {
   el.classList.remove('is-fallback-open');
 }
 
-/** Returns `true` when reduced motion is active via media query or `--peg-transition-duration: 0s`. */
-export function isHostReducedMotion(host: HTMLElement): boolean {
-  if (typeof window === 'undefined') {
-    return true;
-  }
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    return true;
-  }
-  const duration = getComputedStyle(host).getPropertyValue('--peg-transition-duration').trim();
-  return duration === '0s' || duration === '0ms' || duration === '0';
-}
-
-/** Parses `--peg-transition-duration` in milliseconds for JS hide timers. */
-export function getHostTransitionMs(host: HTMLElement): number {
-  if (typeof window === 'undefined' || isHostReducedMotion(host)) {
-    return 0;
-  }
-  const raw = getComputedStyle(host).getPropertyValue('--peg-transition-duration').trim();
-  if (raw.endsWith('ms')) {
-    return Number.parseFloat(raw) || 0;
-  }
-  if (raw.endsWith('s')) {
-    return (Number.parseFloat(raw) || 0) * 1000;
-  }
-  return 120;
-}
-
 /**
  * Positions `popover` relative to `anchor` with automatic top/bottom flipping
  * and RTL-aware inline alignment.
@@ -158,4 +140,145 @@ export function positionAnchoredPopover(
   }
 
   return placement;
+}
+
+/** Callbacks driving `PopoverController` lifecycle events. */
+export interface PopoverControllerCallbacks {
+  readonly onOutsidePointerDown: () => void;
+  readonly onResize: () => void;
+  readonly onScrollOutside: () => void;
+  readonly onCloseFromRegistry: () => void;
+}
+
+/**
+ * Shared top-layer popover lifecycle manager handling exclusive registration,
+ * closing transition timers, and global outside-pointer/resize/scroll dismissal.
+ */
+export class PopoverController {
+  readonly #host: HTMLElement;
+  readonly #callbacks: PopoverControllerCallbacks;
+  #isOpen = false;
+  #popover: HTMLElement | null = null;
+  #closeTimer: number | null = null;
+  #scrollAttachFrame: number | null = null;
+  #listenersAttached = false;
+
+  readonly #closeFromRegistry = (): void => {
+    this.#callbacks.onCloseFromRegistry();
+  };
+
+  constructor(host: HTMLElement, callbacks: PopoverControllerCallbacks) {
+    this.#host = host;
+    this.#callbacks = callbacks;
+  }
+
+  /** Whether the controlled popover is currently open. */
+  get isOpen(): boolean {
+    return this.#isOpen;
+  }
+
+  /** Registers as active popover, cancels pending close timers, and promotes `popover`. */
+  open(popover: HTMLElement): void {
+    this.#popover = popover;
+    registerActivePopover(this.#closeFromRegistry);
+    this.clearCloseTimer();
+    popover.classList.remove('is-closing');
+    showTopLayerPopover(popover);
+    this.#isOpen = true;
+    this.#attachGlobalListeners();
+  }
+
+  /** Marks the popover closed, detaches global listeners, and animates or hides immediately. */
+  close(popover: HTMLElement): void {
+    this.#isOpen = false;
+    this.#popover = popover;
+    clearActivePopover(this.#closeFromRegistry);
+    this.#detachGlobalListeners();
+    popover.classList.remove('is-open');
+
+    if (isElementReducedMotion(this.#host)) {
+      hideTopLayerPopover(popover);
+    } else {
+      popover.classList.add('is-closing');
+      const wait = Math.max(120, getElementTransitionMs(this.#host) * 1.4);
+      this.#closeTimer = window.setTimeout(() => {
+        this.#closeTimer = null;
+        hideTopLayerPopover(popover);
+      }, wait);
+    }
+  }
+
+  /** Cancels any pending exit hide timeout. */
+  clearCloseTimer(): void {
+    if (this.#closeTimer !== null) {
+      window.clearTimeout(this.#closeTimer);
+      this.#closeTimer = null;
+    }
+  }
+
+  /** Immediately tears down listeners, timers, and open top-layer state on disconnect. */
+  destroy(popover: HTMLElement | null): void {
+    this.#detachGlobalListeners();
+    this.clearCloseTimer();
+    if (this.#isOpen) {
+      this.#isOpen = false;
+      if (popover) {
+        hideTopLayerPopover(popover);
+      }
+    }
+    clearActivePopover(this.#closeFromRegistry);
+  }
+
+  #attachGlobalListeners(): void {
+    if (this.#listenersAttached) {
+      return;
+    }
+    this.#listenersAttached = true;
+    document.addEventListener('pointerdown', this.#handleOutsidePointerDown);
+    window.addEventListener('resize', this.#handleWindowResize);
+    // Defer scroll listener by one frame so focus-induced scroll on open does not dismiss immediately.
+    this.#scrollAttachFrame = requestAnimationFrame(() => {
+      this.#scrollAttachFrame = null;
+      if (this.#isOpen && this.#listenersAttached) {
+        window.addEventListener('scroll', this.#handleWindowScroll, true);
+      }
+    });
+  }
+
+  #detachGlobalListeners(): void {
+    if (this.#scrollAttachFrame !== null) {
+      cancelAnimationFrame(this.#scrollAttachFrame);
+      this.#scrollAttachFrame = null;
+    }
+    if (!this.#listenersAttached) {
+      return;
+    }
+    this.#listenersAttached = false;
+    document.removeEventListener('pointerdown', this.#handleOutsidePointerDown);
+    window.removeEventListener('resize', this.#handleWindowResize);
+    window.removeEventListener('scroll', this.#handleWindowScroll, true);
+  }
+
+  #handleOutsidePointerDown = (event: PointerEvent): void => {
+    if (this.#isOpen && !event.composedPath().includes(this.#host)) {
+      this.#callbacks.onOutsidePointerDown();
+    }
+  };
+
+  #handleWindowResize = (): void => {
+    if (this.#isOpen) {
+      this.#callbacks.onResize();
+    }
+  };
+
+  #handleWindowScroll = (event: Event): void => {
+    if (!this.#isOpen) {
+      return;
+    }
+    if (this.#popover && event.composedPath().includes(this.#popover)) {
+      return;
+    }
+    // Dismiss on outer scroll instead of chasing compositor scroll frames with position: fixed.
+    this.#callbacks.onScrollOutside();
+  };
 }

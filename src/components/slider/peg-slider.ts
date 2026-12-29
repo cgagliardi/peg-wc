@@ -1,6 +1,6 @@
-import { createStyleSheet, defineElement } from '../../base/peg-element.ts';
+import { createEl, createStyleSheet, defineElement } from '../../base/peg-element.ts';
 import { type FormControlElement, PegFormElement } from '../../base/peg-form-element.ts';
-import { clampSliderValue, validateSliderAttributes } from '../../base/validators.ts';
+import { clampSliderValue, validateSliderAttributes } from './slider-validators.ts';
 import sliderCss from './peg-slider.css';
 
 const styles = createStyleSheet(sliderCss);
@@ -27,16 +27,16 @@ function ensureSliderLayers(root: ShadowRoot): SliderLayers {
       : root.querySelector<HTMLDivElement>('.wrapper');
 
   if (!control) {
-    control = document.createElement('input');
-    control.id = 'control';
-    control.className = 'control';
-    control.type = 'range';
-    control.setAttribute('part', 'control');
+    control = createEl('input', {
+      id: 'control',
+      class: 'control',
+      type: 'range',
+      part: 'control',
+    });
   }
 
   if (!wrapper) {
-    wrapper = document.createElement('div');
-    wrapper.className = 'wrapper';
+    wrapper = createEl('div', { class: 'wrapper' });
     if (control.isConnected && control.parentNode === root) {
       control.replaceWith(wrapper);
     } else {
@@ -49,17 +49,13 @@ function ensureSliderLayers(root: ShadowRoot): SliderLayers {
 
   let visual = wrapper.querySelector<HTMLSpanElement>('.visual');
   if (!visual) {
-    visual = document.createElement('span');
-    visual.className = 'visual';
-    visual.setAttribute('aria-hidden', 'true');
+    visual = createEl('span', { class: 'visual', 'aria-hidden': 'true' });
     wrapper.append(visual);
   }
 
   let track = wrapper.querySelector<HTMLSpanElement>('.track');
   if (!track) {
-    track = document.createElement('span');
-    track.className = 'track';
-    track.setAttribute('part', 'track');
+    track = createEl('span', { class: 'track', part: 'track' });
     visual.prepend(track);
   } else {
     if (!track.hasAttribute('part')) {
@@ -71,24 +67,18 @@ function ensureSliderLayers(root: ShadowRoot): SliderLayers {
   }
 
   if (!track.querySelector('.fill')) {
-    const fill = document.createElement('span');
-    fill.className = 'fill';
-    track.append(fill);
+    track.append(createEl('span', { class: 'fill' }));
   }
 
   let ticksLayer = visual.querySelector<HTMLSpanElement>('.ticks');
   if (!ticksLayer) {
-    ticksLayer = document.createElement('span');
-    ticksLayer.className = 'ticks';
-    ticksLayer.hidden = true;
+    ticksLayer = createEl('span', { class: 'ticks', hidden: true });
     visual.append(ticksLayer);
   }
 
   let thumb = visual.querySelector<HTMLSpanElement>('.thumb');
   if (!thumb) {
-    thumb = document.createElement('span');
-    thumb.className = 'thumb';
-    thumb.setAttribute('part', 'thumb');
+    thumb = createEl('span', { class: 'thumb', part: 'thumb' });
     visual.append(thumb);
   }
 
@@ -111,6 +101,8 @@ export class PegSlider extends PegFormElement {
     'disabled',
     'ticks',
     'aria-label',
+    'aria-labelledby',
+    'aria-describedby',
   ] as const;
 
   readonly #root: ShadowRoot;
@@ -165,7 +157,7 @@ export class PegSlider extends PegFormElement {
   }
 
   set ticks(value: boolean) {
-    this.toggleAttribute('ticks', Boolean(value));
+    this.reflectBooleanAttr('ticks', value);
   }
 
   /** Current slider value as a string. */
@@ -227,12 +219,7 @@ export class PegSlider extends PegFormElement {
     this.#mounted = true;
     this.internals?.setFormValue(control.value);
     this.syncValidity();
-    this.syncAccessibleName(this.#root, control);
-    queueMicrotask(() => {
-      if (this.isConnected && this.#control) {
-        this.syncAccessibleName(this.#root, this.#control);
-      }
-    });
+    this.initAccessibleName(this.#root, control);
   }
 
   /** Clears transient animation and drag state when detached. */
@@ -258,7 +245,7 @@ export class PegSlider extends PegFormElement {
       this.internals?.setFormValue(control.value);
     }
     this.syncValidity();
-    if (name === 'aria-label') {
+    if (name === 'aria-label' || name === 'aria-labelledby' || name === 'aria-describedby') {
       this.syncAccessibleName(this.#root, control);
     }
   }
@@ -442,17 +429,6 @@ export class PegSlider extends PegFormElement {
     this.#wrapper?.classList.remove('is-dragging');
   }
 
-  #isReducedMotion(): boolean {
-    if (typeof window === 'undefined') {
-      return true;
-    }
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      return true;
-    }
-    const duration = getComputedStyle(this).getPropertyValue('--peg-transition-duration').trim();
-    return duration === '0s' || duration === '0ms' || duration === '0';
-  }
-
   #triggerLean(prevVal: number | null, nextVal: number): void {
     if (
       !this.#thumb ||
@@ -460,7 +436,7 @@ export class PegSlider extends PegFormElement {
       prevVal === null ||
       prevVal === nextVal ||
       this.isEffectivelyDisabled() ||
-      this.#isReducedMotion()
+      this.isReducedMotion()
     ) {
       return;
     }

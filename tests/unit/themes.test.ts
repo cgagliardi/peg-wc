@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import radixColors from '@radix-ui/colors';
-import { buildPresetCss } from '../../scripts/generate-themes.ts';
+import { buildPresetCss, contrastRatio, mixHex } from '../../scripts/generate-themes.ts';
 import { DEFAULT_THEME, THEME_PRESETS } from '../../src/themes/presets.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -36,41 +36,6 @@ function parseLightDarkTokens(css: string): Map<string, { light: string; dark: s
     }
   }
   return tokens;
-}
-
-function hexToRgb(hex: string): readonly [number, number, number] {
-  return [
-    Number.parseInt(hex.slice(1, 3), 16),
-    Number.parseInt(hex.slice(3, 5), 16),
-    Number.parseInt(hex.slice(5, 7), 16),
-  ];
-}
-
-function mixHex(foreground: string, background: string, weight: number): string {
-  const fg = hexToRgb(foreground);
-  const bg = hexToRgb(background);
-  const mixed = [
-    fg[0] * weight + bg[0] * (1 - weight),
-    fg[1] * weight + bg[1] * (1 - weight),
-    fg[2] * weight + bg[2] * (1 - weight),
-  ];
-  return `#${mixed.map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
-}
-
-function relativeLuminance(hex: string): number {
-  const channels = hexToRgb(hex).map((channel) => {
-    const value = channel / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * (channels[0] ?? 0) + 0.7152 * (channels[1] ?? 0) + 0.0722 * (channels[2] ?? 0);
-}
-
-function contrastRatio(foreground: string, background: string): number {
-  const lumA = relativeLuminance(foreground);
-  const lumB = relativeLuminance(background);
-  const lighter = Math.max(lumA, lumB);
-  const darker = Math.min(lumA, lumB);
-  return (lighter + 0.05) / (darker + 0.05);
 }
 
 function getRadixBaseScales(): string[] {

@@ -182,6 +182,103 @@ export function resolveLocale(docLang: string, navLang: string): string {
   }
 }
 
+export function validateDatePickerAttributes(attrs: DatePickerAttributeSnapshot): string | null {
+  const minRaw = attrs.min?.trim() ?? '';
+  const maxRaw = attrs.max?.trim() ?? '';
+
+  if (minRaw !== '' && !parseIsoDate(minRaw)) {
+    return `<peg-date-picker>: invalid "min" date "${attrs.min}". Expected YYYY-MM-DD.`;
+  }
+  if (maxRaw !== '' && !parseIsoDate(maxRaw)) {
+    return `<peg-date-picker>: invalid "max" date "${attrs.max}". Expected YYYY-MM-DD.`;
+  }
+  if (minRaw !== '' && maxRaw !== '' && minRaw > maxRaw) {
+    return `<peg-date-picker>: "min" (${minRaw}) cannot be greater than "max" (${maxRaw}).`;
+  }
+  return null;
+}
+
+/** Raw attribute snapshot used to validate `<peg-date-picker>`. */
+export interface DatePickerAttributeSnapshot {
+  readonly min: string | null;
+  readonly max: string | null;
+}
+
+/** Result of handling a mask separator or Backspace key inside a date input. */
+export interface MaskEditResult {
+  readonly value: string;
+  readonly caret: number;
+  readonly changed: boolean;
+}
+
+/**
+ * Handles typing a separator key (`/`, `-`, `.`) in a collapsed masked date input.
+ * Absorbs duplicates, zero-pads single-digit day/month segments, and skips existing separators.
+ */
+export function applySeparatorKey(
+  value: string,
+  caret: number,
+  meta: DateMaskMeta,
+): MaskEditResult | null {
+  const sep = meta.sep;
+  if (caret > 0 && value[caret - 1] === sep) {
+    return { value, caret, changed: false };
+  }
+  if (caret === value.length) {
+    const parts = value.split(sep);
+    const segIdx = parts.length - 1;
+    if (segIdx >= 2) {
+      return { value, caret, changed: false };
+    }
+    const curSeg = parts[segIdx] ?? '';
+    if (!curSeg) {
+      return { value, caret, changed: false };
+    }
+    if (meta.lengths[segIdx] === 2 && curSeg.length === 1) {
+      parts[segIdx] = curSeg.padStart(2, '0');
+    }
+    const nextValue = `${parts.join(sep)}${sep}`;
+    return { value: nextValue, caret: nextValue.length, changed: true };
+  }
+  if (value[caret] === sep) {
+    return { value, caret: caret + 1, changed: false };
+  }
+  return null;
+}
+
+/**
+ * Handles Backspace immediately after an auto-inserted separator by deleting
+ * both the separator and the digit before it.
+ */
+export function applyMaskBackspace(
+  value: string,
+  caret: number,
+  meta: DateMaskMeta,
+): MaskEditResult | null {
+  if (caret > 0 && value[caret - 1] === meta.sep) {
+    const cutStart = Math.max(0, caret - 2);
+    return {
+      value: value.slice(0, cutStart) + value.slice(caret),
+      caret: cutStart,
+      changed: true,
+    };
+  }
+  return null;
+}
+
+/** Returns the localized label for "today" via `Intl.RelativeTimeFormat`, falling back to `'Today'`. */
+export function getLocalizedTodayLabel(locale: string): string {
+  try {
+    const raw = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day');
+    if (!raw) {
+      return 'Today';
+    }
+    return raw.charAt(0).toLocaleUpperCase(locale) + raw.slice(1);
+  } catch {
+    return 'Today';
+  }
+}
+
 /** Derives segment order, separator, and placeholder template for `locale`. */
 export function getDateMaskMeta(locale: string): DateMaskMeta {
   let parts: Intl.DateTimeFormatPart[];

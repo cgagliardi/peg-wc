@@ -3,11 +3,14 @@ import { describe, it } from 'node:test';
 import {
   addDays,
   addMonths,
+  applyMaskBackspace,
+  applySeparatorKey,
   dayOfWeek,
   daysInMonth,
   formatDateForMask,
   formatMaskedInput,
   getDateMaskMeta,
+  getLocalizedTodayLabel,
   parseFlexibleDate,
   parseIsoDate,
   parseStrictMaskDate,
@@ -124,5 +127,27 @@ describe('mask metadata, formatting, and flexible parsing', () => {
     assert.deepEqual(parseFlexibleDate('20261213', jpOrder), { year: 2026, month: 12, day: 13 });
     assert.equal(parseFlexibleDate('99/99/2026', usOrder), null);
     assert.equal(parseFlexibleDate('not-a-date', usOrder), null);
+  });
+});
+
+describe('localization and mask key-editing helpers', () => {
+  it('returns localized Today labels via Intl.RelativeTimeFormat with fallback', () => {
+    assert.equal(getLocalizedTodayLabel('en-US'), 'Today');
+    assert.equal(getLocalizedTodayLabel('de-DE'), 'Heute');
+    assert.equal(getLocalizedTodayLabel('ja-JP'), '今日');
+    assert.equal(getLocalizedTodayLabel('not_a_valid_tag!!!'), 'Today');
+  });
+
+  it('handles separator insertion, duplicate absorption, zero-padding, and backspace', () => {
+    const us = getDateMaskMeta('en-US');
+    assert.deepEqual(applySeparatorKey('3', 1, us), { value: '03/', caret: 3, changed: true });
+    assert.deepEqual(applySeparatorKey('03/', 3, us), { value: '03/', caret: 3, changed: false });
+    assert.deepEqual(applySeparatorKey('03/05/2026', 2, us), {
+      value: '03/05/2026',
+      caret: 3,
+      changed: false,
+    });
+    assert.deepEqual(applyMaskBackspace('12/', 3, us), { value: '1', caret: 1, changed: true });
+    assert.equal(applyMaskBackspace('12', 2, us), null);
   });
 });

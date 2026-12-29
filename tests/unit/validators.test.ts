@@ -138,135 +138,71 @@ describe('validateToggleButtonAttributes', () => {
   });
 });
 
+function inputAttrs(overrides: Partial<Parameters<typeof validateInputAttributes>[0]> = {}) {
+  return {
+    type: null,
+    minlength: null,
+    maxlength: null,
+    min: null,
+    max: null,
+    step: null,
+    ...overrides,
+  };
+}
+
+function textareaAttrs(overrides: Partial<Parameters<typeof validateTextareaAttributes>[0]> = {}) {
+  return {
+    wrap: null,
+    minlength: null,
+    maxlength: null,
+    rows: null,
+    cols: null,
+    ...overrides,
+  };
+}
+
 describe('validateInputAttributes', () => {
   it('accepts supported text/value entry types and valid constraints', () => {
-    assert.equal(
-      validateInputAttributes({
-        type: null,
-        minlength: null,
-        maxlength: null,
-        min: null,
-        max: null,
-        step: null,
-      }),
-      null,
-    );
+    assert.equal(validateInputAttributes(inputAttrs()), null);
     for (const type of INPUT_TYPES) {
       assert.equal(
-        validateInputAttributes({
-          type,
-          minlength: '2',
-          maxlength: '10',
-          min: '0',
-          max: '100',
-          step: '0.5',
-        }),
+        validateInputAttributes(
+          inputAttrs({ type, minlength: '2', maxlength: '10', min: '0', max: '100', step: '0.5' }),
+        ),
         null,
       );
     }
     assert.equal(
-      validateInputAttributes({
-        type: 'number',
-        minlength: null,
-        maxlength: null,
-        min: '5',
-        max: '5',
-        step: 'any',
-      }),
+      validateInputAttributes(inputAttrs({ type: 'number', min: '5', max: '5', step: 'any' })),
       null,
     );
   });
 
   it('rejects non-text types with helpful component hints', () => {
+    assert.match(validateInputAttributes(inputAttrs({ type: 'checkbox' })) ?? '', /<peg-checkbox>/);
+    assert.match(validateInputAttributes(inputAttrs({ type: 'radio' })) ?? '', /<peg-radio>/);
+    assert.match(validateInputAttributes(inputAttrs({ type: 'range' })) ?? '', /<peg-slider>/);
     assert.match(
-      validateInputAttributes({
-        type: 'checkbox',
-        minlength: null,
-        maxlength: null,
-        min: null,
-        max: null,
-        step: null,
-      }) ?? '',
-      /<peg-checkbox>/,
-    );
-    assert.match(
-      validateInputAttributes({
-        type: 'radio',
-        minlength: null,
-        maxlength: null,
-        min: null,
-        max: null,
-        step: null,
-      }) ?? '',
-      /<peg-radio>/,
-    );
-    assert.match(
-      validateInputAttributes({
-        type: 'range',
-        minlength: null,
-        maxlength: null,
-        min: null,
-        max: null,
-        step: null,
-      }) ?? '',
-      /<peg-slider>/,
-    );
-    assert.match(
-      validateInputAttributes({
-        type: 'submit',
-        minlength: null,
-        maxlength: null,
-        min: null,
-        max: null,
-        step: null,
-      }) ?? '',
+      validateInputAttributes(inputAttrs({ type: 'submit' })) ?? '',
       /<peg-button type="submit">/,
     );
   });
 
   it('rejects invalid minlength/maxlength, number min/max, and step', () => {
     assert.match(
-      validateInputAttributes({
-        type: 'text',
-        minlength: '-1',
-        maxlength: null,
-        min: null,
-        max: null,
-        step: null,
-      }) ?? '',
+      validateInputAttributes(inputAttrs({ type: 'text', minlength: '-1' })) ?? '',
       /non-negative integer/,
     );
     assert.match(
-      validateInputAttributes({
-        type: 'text',
-        minlength: '10',
-        maxlength: '5',
-        min: null,
-        max: null,
-        step: null,
-      }) ?? '',
+      validateInputAttributes(inputAttrs({ type: 'text', minlength: '10', maxlength: '5' })) ?? '',
       /cannot be greater than "maxlength"/,
     );
     assert.match(
-      validateInputAttributes({
-        type: 'number',
-        minlength: null,
-        maxlength: null,
-        min: '20',
-        max: '10',
-        step: null,
-      }) ?? '',
+      validateInputAttributes(inputAttrs({ type: 'number', min: '20', max: '10' })) ?? '',
       /cannot be greater than "max"/,
     );
     assert.match(
-      validateInputAttributes({
-        type: 'number',
-        minlength: null,
-        maxlength: null,
-        min: null,
-        max: null,
-        step: '0',
-      }) ?? '',
+      validateInputAttributes(inputAttrs({ type: 'number', step: '0' })) ?? '',
       /"step" must be "any" or a positive number/,
     );
   });
@@ -276,7 +212,9 @@ describe('validateTextareaAttributes', () => {
   it('accepts valid wrap, length bounds, rows, and cols', () => {
     for (const wrap of TEXTAREA_WRAPS) {
       assert.equal(
-        validateTextareaAttributes({ wrap, minlength: '0', maxlength: '200', rows: '4', cols: '40' }),
+        validateTextareaAttributes(
+          textareaAttrs({ wrap, minlength: '0', maxlength: '200', rows: '4', cols: '40' }),
+        ),
         null,
       );
     }
@@ -284,19 +222,19 @@ describe('validateTextareaAttributes', () => {
 
   it('rejects invalid wrap, rows/cols, and length bounds', () => {
     assert.match(
-      validateTextareaAttributes({ wrap: 'off', minlength: null, maxlength: null, rows: null, cols: null }) ?? '',
+      validateTextareaAttributes(textareaAttrs({ wrap: 'off' })) ?? '',
       /invalid "wrap" value "off"/,
     );
     assert.match(
-      validateTextareaAttributes({ wrap: null, minlength: null, maxlength: null, rows: '0', cols: null }) ?? '',
+      validateTextareaAttributes(textareaAttrs({ rows: '0' })) ?? '',
       /"rows" must be a positive integer/,
     );
     assert.match(
-      validateTextareaAttributes({ wrap: null, minlength: null, maxlength: null, rows: null, cols: '-3' }) ?? '',
+      validateTextareaAttributes(textareaAttrs({ cols: '-3' })) ?? '',
       /"cols" must be a positive integer/,
     );
     assert.match(
-      validateTextareaAttributes({ wrap: null, minlength: '8', maxlength: '4', rows: null, cols: null }) ?? '',
+      validateTextareaAttributes(textareaAttrs({ minlength: '8', maxlength: '4' })) ?? '',
       /cannot be greater than "maxlength"/,
     );
   });

@@ -56,7 +56,8 @@ function ensureFieldLayers(
 
 /**
  * Shared base class for single- and multi-line text controls providing the
- * recessed slot shell, click-origin focus ring sweep, and invalid bump.
+ * recessed slot shell, click-origin focus ring sweep, invalid bump, and
+ * shared `readOnly` / `autocomplete` / selection APIs.
  */
 export abstract class PegTextFieldElement<
   T extends HTMLInputElement | HTMLTextAreaElement,
@@ -65,15 +66,39 @@ export abstract class PegTextFieldElement<
   #field: HTMLDivElement | null = null;
   #textControl: T | null = null;
   #pointerFocusPending = false;
-  #wasInvalid = false;
   #originX: number | null = null;
   #originY: number | null = null;
 
-  constructor() {
-    super();
-    this.addEventListener('invalid', () => {
-      this.#triggerBump();
-    });
+  /** Whether the control is read-only. */
+  get readOnly(): boolean {
+    return this.hasAttribute('readonly');
+  }
+
+  set readOnly(value: boolean) {
+    this.reflectBooleanAttr('readonly', value);
+  }
+
+  /** Browser autocomplete hint forwarded to the internal control. */
+  get autocomplete(): string {
+    return this.getAttribute('autocomplete') ?? '';
+  }
+
+  set autocomplete(value: string) {
+    this.setAttribute('autocomplete', value);
+  }
+
+  /** Selects all text in the internal text control. */
+  select(): void {
+    this.#textControl?.select();
+  }
+
+  /** Sets the text selection range in the internal text control. */
+  setSelectionRange(
+    start: number | null,
+    end: number | null,
+    direction?: 'forward' | 'backward' | 'none',
+  ): void {
+    this.#textControl?.setSelectionRange(start, end, direction);
   }
 
   /** Focuses the internal text control instead of any leading focusable adornment. */
@@ -88,7 +113,7 @@ export abstract class PegTextFieldElement<
   /** Clears transient animation state when detached. */
   disconnectedCallback(): void {
     this.#pointerFocusPending = false;
-    this.#field?.classList.remove('is-focused', 'is-sweeping', 'is-retracting', 'is-bumping');
+    this.#field?.classList.remove('is-focused', 'is-sweeping', 'is-retracting');
   }
 
   /** Syncs fieldset disabled state onto the recessed `.field` shell. */
@@ -96,19 +121,19 @@ export abstract class PegTextFieldElement<
     super.formDisabledCallback(disabled);
     this.#field?.classList.toggle('is-disabled', this.isEffectivelyDisabled());
     if (disabled) {
-      this.#field?.classList.remove('is-focused', 'is-sweeping', 'is-retracting', 'is-bumping');
+      this.#field?.classList.remove('is-focused', 'is-sweeping', 'is-retracting');
     }
   }
 
-  /** Mirrors invalid state onto `.field` and triggers the bump when entering invalid state. */
+  protected override getBumpTarget(): HTMLElement | null {
+    return this.#field;
+  }
+
+  /** Mirrors invalid state onto `.field`. */
   protected override syncValidity(): void {
     super.syncValidity();
     const showInvalid = this.#textControl?.classList.contains('is-invalid') ?? false;
     this.#field?.classList.toggle('is-invalid', showInvalid);
-    if (showInvalid && !this.#wasInvalid) {
-      this.#triggerBump();
-    }
-    this.#wasInvalid = showInvalid;
   }
 
   /** Ensures `.field` / `.ring` / `.inner` layers wrap `control` and binds focus-sweep listeners. */
@@ -155,7 +180,7 @@ export abstract class PegTextFieldElement<
       return;
     }
     this.#field.classList.remove('is-focused', 'is-sweeping');
-    if (!this.isEffectivelyDisabled() && !this.#isReducedMotion()) {
+    if (!this.isEffectivelyDisabled() && !this.isReducedMotion()) {
       const rect = this.#field.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
         const x = this.#originX !== null ? Math.min(this.#originX, rect.width) : rect.width / 2;
@@ -165,17 +190,6 @@ export abstract class PegTextFieldElement<
       this.#field.classList.remove('is-retracting');
       this.#field.classList.add('is-retracting');
     }
-  }
-
-  #isReducedMotion(): boolean {
-    if (typeof window === 'undefined') {
-      return true;
-    }
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      return true;
-    }
-    const duration = getComputedStyle(this).getPropertyValue('--peg-transition-duration').trim();
-    return duration === '0s' || duration === '0ms' || duration === '0';
   }
 
   #setOrigin(x: number, y: number, rect: DOMRect): void {
@@ -188,16 +202,6 @@ export abstract class PegTextFieldElement<
     this.#field.style.setProperty('--_fx', `${x.toFixed(1)}px`);
     this.#field.style.setProperty('--_fy', `${y.toFixed(1)}px`);
     this.#field.style.setProperty('--_fr', `${radius.toFixed(1)}px`);
-  }
-
-  #triggerBump(): void {
-    if (!this.#field || this.isEffectivelyDisabled() || this.#isReducedMotion()) {
-      return;
-    }
-    // Force reflow so repeated invalid submits cleanly restart the bump animation.
-    this.#field.classList.remove('is-bumping');
-    void this.#field.offsetWidth;
-    this.#field.classList.add('is-bumping');
   }
 
   #handlePointerDown = (event: PointerEvent): void => {
@@ -238,7 +242,7 @@ export abstract class PegTextFieldElement<
     }
     this.#pointerFocusPending = false;
 
-    if (this.#field && !this.isEffectivelyDisabled() && !this.#isReducedMotion()) {
+    if (this.#field && !this.isEffectivelyDisabled() && !this.isReducedMotion()) {
       this.#field.classList.remove('is-retracting', 'is-sweeping');
       this.#field.classList.add('is-sweeping');
     }
@@ -249,8 +253,6 @@ export abstract class PegTextFieldElement<
       this.#field?.classList.remove('is-sweeping');
     } else if (event.animationName === 'fill-retract') {
       this.#field?.classList.remove('is-retracting');
-    } else if (event.animationName === 'peg-bump') {
-      this.#field?.classList.remove('is-bumping');
     }
   };
 }
