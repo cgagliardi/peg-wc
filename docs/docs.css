@@ -4,12 +4,24 @@
   box-sizing: border-box;
 }
 
+:root {
+  --docs-text-muted: color-mix(in srgb, var(--peg-color-text) 85%, var(--peg-color-bg));
+  --docs-peg-dot: color-mix(in srgb, var(--peg-color-text) 11%, transparent);
+}
+
 :root[data-peg-theme='light'] {
   color-scheme: light;
 }
 
 :root[data-peg-theme='dark'] {
   color-scheme: dark;
+  --docs-peg-dot: color-mix(in srgb, var(--peg-color-text) 9%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-peg-theme='light']) {
+    --docs-peg-dot: color-mix(in srgb, var(--peg-color-text) 9%, transparent);
+  }
 }
 
 html.docs-loading body {
@@ -24,10 +36,10 @@ body {
   background-color: var(--peg-color-bg);
   background-image: radial-gradient(
     circle,
-    color-mix(in srgb, var(--peg-color-text) 9%, transparent) 1.25px,
+    var(--docs-peg-dot) 1.25px,
     transparent 1.25px
   );
-  background-size: 20px 20px;
+  background-size: 24px 24px;
   background-position: center top;
   color: var(--peg-color-text);
 }
@@ -240,7 +252,7 @@ code {
 .view-nav a {
   padding: 0.375rem 0.75rem;
   border-radius: var(--peg-radius);
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
   font-weight: 500;
   transition:
     color var(--peg-transition-duration) ease,
@@ -288,7 +300,7 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
   font-size: 0.8125rem;
 }
 
@@ -315,7 +327,7 @@ code {
 .hero p {
   margin: 0 0 1.25rem;
   max-width: 44rem;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
 }
 
 /* Home page (Option A: Pegboard Spec Sheet) */
@@ -336,7 +348,7 @@ code {
   margin: 0 auto 1.5rem;
   max-width: 34rem;
   font-size: 1rem;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
 }
 
 .home-cta {
@@ -398,7 +410,7 @@ code {
   margin: 0.1875rem 0 0;
   font-size: 0.8125rem;
   line-height: 1.45;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
 }
 
 .feature-desc a {
@@ -427,7 +439,7 @@ code {
   min-block-size: 2.5rem;
   border: 0;
   background: transparent;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
   font-family: inherit;
   font-size: 0.875rem;
   font-weight: 500;
@@ -495,7 +507,7 @@ code {
   padding-block-end: 0.375rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
 }
 
 .install-radio-row {
@@ -523,7 +535,7 @@ code {
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
   background-color: var(--peg-color-surface);
 }
 
@@ -579,7 +591,7 @@ code {
 
 .demo-header p {
   margin: 0.25rem 0 0;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
   font-size: 0.875rem;
 }
 
@@ -620,7 +632,7 @@ code {
   gap: 0.3125rem;
   inline-size: 100%;
   font-size: 0.8125rem;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
 }
 
 .control-field peg-select,
@@ -811,7 +823,7 @@ code {
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
 }
 
 .form-field {
@@ -900,7 +912,7 @@ code {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
 }
 
 .side-nav ul {
@@ -917,7 +929,7 @@ code {
   border-end-end-radius: var(--peg-radius);
   font-size: 0.8125rem;
   line-height: 1.35;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
   text-decoration: none;
   transition:
     color var(--peg-transition-duration) ease,
@@ -1017,7 +1029,7 @@ code {
 
 .api-class-name {
   font-size: 0.875rem;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
 }
 
 .api-section h2 {
@@ -1030,7 +1042,7 @@ code {
   font-size: 0.8125rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
 }
 
 .api-section h4 {
@@ -1082,7 +1094,7 @@ code {
 
 .api-meta dt {
   font-weight: 600;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
   white-space: nowrap;
 }
 
@@ -1103,7 +1115,7 @@ code {
 .api-list {
   margin: 0.375rem 0 0;
   padding-inline-start: 1.25rem;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
   font-size: 0.875rem;
   line-height: 1.6;
 }
@@ -1145,7 +1157,7 @@ td {
 
 th {
   background-color: var(--peg-color-surface);
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1155,13 +1167,13 @@ tbody tr:last-child td {
 }
 
 .muted {
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
 }
 
 .value-readout {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.8125rem;
-  color: var(--peg-color-text-muted);
+  color: var(--docs-text-muted);
 }
 
 /* Syntax highlighting (highlight.js) — Rose Pine (Dawn / Moon), WCAG AA+ on light & dark surfaces */

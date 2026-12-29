@@ -173,9 +173,9 @@ applyThemeMode('light');
 syncThemeInstallSnippets(globalPreset.value);
 
 const VIEW_TITLES = {
-  home: 'peg-wc — Zero-Dependency Web Components',
-  demo: 'Demo | peg-wc',
-  api: 'API Reference | peg-wc',
+  home: 'Peg Web Components',
+  demo: 'Demo - Peg Web Components',
+  api: 'API - Peg Web Components',
 };
 
 const sideNavMap = {

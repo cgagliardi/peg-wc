@@ -121,10 +121,12 @@ function createStaticServer(): http.Server {
   return http.createServer(async (req, res) => {
     const urlPath = (req.url ?? '/').split('?')[0] ?? '/';
     const decoded = decodeURIComponent(urlPath);
-    const mappedPath =
-      decoded === '/' || decoded === '/docs' || decoded === '/docs/'
-        ? '/docs/index.html'
-        : decoded;
+    if (decoded === '/' || decoded === '/docs') {
+      res.writeHead(302, { Location: '/docs/' });
+      res.end();
+      return;
+    }
+    const mappedPath = decoded === '/docs/' ? '/docs/index.html' : decoded;
     const resolved = path.resolve(ROOT_DIR, `.${mappedPath}`);
 
     // Prevent path traversal outside the repository root.
