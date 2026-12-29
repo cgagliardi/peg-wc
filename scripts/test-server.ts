@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
+const DOCS_DIR = path.join(ROOT_DIR, 'docs');
 const HOST = '127.0.0.1';
 const DEFAULT_PORT = 4173;
 const MAX_FALLBACK_ATTEMPTS = 20;
@@ -117,37 +118,59 @@ async function listenWithFallback(
   throw new Error(`Unable to bind to any port in range ${DEFAULT_PORT}-${DEFAULT_PORT + MAX_FALLBACK_ATTEMPTS}`);
 }
 
+function resolveWithin(baseDir: string, urlPath: string): string | null {
+  const resolved = path.resolve(baseDir, `.${urlPath}`);
+  if (resolved !== baseDir && !resolved.startsWith(`${baseDir}${path.sep}`)) {
+    return null;
+  }
+  return resolved;
+}
+
 function createStaticServer(): http.Server {
   return http.createServer(async (req, res) => {
     const urlPath = (req.url ?? '/').split('?')[0] ?? '/';
     const decoded = decodeURIComponent(urlPath);
-    if (decoded === '/' || decoded === '/docs') {
-      res.writeHead(302, { Location: '/docs/' });
+    if (decoded === '/docs' || decoded === '/docs/') {
+      res.writeHead(302, { Location: '/' });
       res.end();
       return;
     }
-    const mappedPath = decoded === '/docs/' ? '/docs/index.html' : decoded;
-    const resolved = path.resolve(ROOT_DIR, `.${mappedPath}`);
 
-    // Prevent path traversal outside the repository root.
-    if (resolved !== ROOT_DIR && !resolved.startsWith(`${ROOT_DIR}${path.sep}`)) {
+    const rootCandidate = resolveWithin(ROOT_DIR, decoded);
+    if (rootCandidate === null) {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Forbidden');
       return;
     }
 
-    try {
-      const content = await readFile(resolved);
-      const ext = path.extname(resolved).toLowerCase();
-      res.writeHead(200, {
-        'Content-Type': MIME_TYPES[ext] ?? 'application/octet-stream',
-        'Cache-Control': 'no-store',
-      });
-      res.end(content);
-    } catch {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Not Found');
+    const candidates: string[] = [];
+    if (decoded === '/') {
+      candidates.push(path.join(DOCS_DIR, 'index.html'));
+    } else {
+      const docsCandidate = resolveWithin(DOCS_DIR, decoded);
+      if (docsCandidate !== null) {
+        candidates.push(docsCandidate);
+      }
+      candidates.push(rootCandidate);
     }
+
+    for (const candidate of candidates) {
+      try {
+        const content = await readFile(candidate);
+        const ext = path.extname(candidate).toLowerCase();
+        res.writeHead(200, {
+          'Content-Type': MIME_TYPES[ext] ?? 'application/octet-stream',
+          'Cache-Control': 'no-store',
+        });
+        res.end(content);
+        return;
+      } catch {
+        // Try next candidate path.
+      }
+    }
+
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
   });
 }
 

@@ -1,4 +1,4 @@
-# <img src="docs/logo.svg" alt="" width="28" height="28" align="absmiddle" /> peg-wc
+# <img src="https://raw.githubusercontent.com/cgagliardi/peg-wc/main/docs/logo.svg" alt="" width="28" height="28" align="absmiddle" /> peg-wc
 
 A zero-dependency Web Components library with just the right amount of whimsy.
 
@@ -51,13 +51,13 @@ if (saveBtn) saveBtn.loading = true;
 ```
 
 See the [full documentation](https://peg-wc.coryg.com/) for guides and demos. If you
-use AI coding agents with `peg-wc`, see [SKILL.md](./SKILL.md).
+use AI coding agents with `peg-wc`, see [SKILL.md](https://github.com/cgagliardi/peg-wc/blob/main/SKILL.md).
 
 ---
 
 ## Contributing
 
-> Agent instructions: [AGENTS.md](./AGENTS.md)
+> Agent instructions: [AGENTS.md](https://github.com/cgagliardi/peg-wc/blob/main/AGENTS.md)
 
 ### Prerequisites
 
@@ -87,7 +87,7 @@ npm run test:e2e
 
 | Task                 | Command                                                                 |
 | :------------------- | :---------------------------------------------------------------------- |
-| **Dev / Playground** | `npm run dev` (serves `docs/` at `http://127.0.0.1:4173/docs/`)         |
+| **Dev / Playground** | `npm run dev` (serves `docs/` at `http://127.0.0.1:4173/`)              |
 | **Build**            | `npm run build` (`esbuild` bundles + `.d.ts` + theme CSS + size report) |
 | **Typecheck**        | `npm run typecheck` (`tsc --noEmit`)                                    |
 | **Unit Tests**       | `npm run test:unit` (`node --test` on `tests/unit/`)                    |
@@ -102,6 +102,6 @@ npm run test:e2e
 
 ## License
 
-MIT — see [LICENSE](./LICENSE). Theme color scales are derived from
+MIT — see [LICENSE](https://github.com/cgagliardi/peg-wc/blob/main/LICENSE). Theme color scales are derived from
 [Radix Colors](https://www.radix-ui.com/colors); see
-[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+[THIRD_PARTY_NOTICES.md](https://github.com/cgagliardi/peg-wc/blob/main/THIRD_PARTY_NOTICES.md).

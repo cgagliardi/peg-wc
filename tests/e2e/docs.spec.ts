@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { chooseSelectOption, expectNoAxeViolations } from './helpers.ts';
 
-const DOCS_URL = '/docs/';
+const DOCS_URL = '/';
 
 test.describe('Docs & Interactive Playground', () => {
   test('lands on hashless Home view with 9 interactive feature checkboxes and Install tabs', async ({ page }) => {
@@ -193,7 +193,7 @@ test.describe('Docs & Interactive Playground', () => {
     await page.goto(DOCS_URL);
 
     await expect(page.locator('script[src="/dist/index.mjs"]')).toHaveAttribute('blocking', 'render');
-    await expect(page.locator('script[src="/docs/docs.js"]')).toHaveAttribute('blocking', 'render');
+    await expect(page.locator('script[src="./docs.js"]')).toHaveAttribute('blocking', 'render');
 
     const readyState = await page.evaluate(() => ({
       isLoading: document.documentElement.classList.contains('docs-loading'),
@@ -372,13 +372,13 @@ test.describe('Docs & Interactive Playground', () => {
     await page.goto(DOCS_URL);
 
     const favicon = page.locator('link[rel="icon"][type="image/svg+xml"]');
-    await expect(favicon).toHaveAttribute('href', '/docs/logo.svg');
+    await expect(favicon).toHaveAttribute('href', './logo.svg');
 
-    const response = await request.get('/docs/logo.svg');
+    const response = await request.get('/logo.svg');
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('image/svg+xml');
 
-    const githubResponse = await request.get('/docs/github.svg');
+    const githubResponse = await request.get('/github.svg');
     expect(githubResponse.status()).toBe(200);
     expect(githubResponse.headers()['content-type']).toContain('image/svg+xml');
   });
