@@ -172,6 +172,10 @@ peg-date-picker:not(:defined) > * {
   display: none;
 }
 
+peg-date-picker:not(:defined) {
+  width: 11.5rem;
+}
+
 peg-textarea:not(:defined) {
   box-sizing: border-box;
   display: inline-block;

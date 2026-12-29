@@ -536,6 +536,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     control.classList.add('control');
     control.setAttribute('part', 'control');
     control.inputMode = 'numeric';
+    control.size = 10;
     control.setAttribute('autocomplete', this.autocomplete || 'off');
     control.spellcheck = false;
     control.placeholder = this.#meta.template;
@@ -664,8 +665,14 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     }
     if (this.#clearBtn) {
       const hasText = (this.#control?.value.length ?? 0) > 0;
-      this.#clearBtn.disabled = disabled || readOnly;
-      this.#clearBtn.hidden = !hasText || disabled || readOnly;
+      const hideClear = !hasText || disabled || readOnly;
+      this.#clearBtn.disabled = hideClear;
+      this.#clearBtn.classList.toggle('is-hidden', hideClear);
+      if (hideClear) {
+        this.#clearBtn.setAttribute('aria-hidden', 'true');
+      } else {
+        this.#clearBtn.removeAttribute('aria-hidden');
+      }
     }
     if (this.#toggleBtn) {
       this.#toggleBtn.disabled = disabled || readOnly;
@@ -833,7 +840,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     const placement = positionAnchoredPopover(this.#field, this.#popover, this, {
       gap: 6,
       minSpaceBelow: 320,
-      fixedWidth: true,
+      matchAnchorWidth: false,
     });
     this.#field.dataset.placement = placement;
   }

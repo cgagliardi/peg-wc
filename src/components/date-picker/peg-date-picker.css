@@ -1,7 +1,7 @@
 :host {
   display: inline-flex;
   vertical-align: middle;
-  min-width: 11.5rem;
+  width: 11.5rem;
 }
 
 :host([hidden]) {
@@ -9,8 +9,8 @@
 }
 
 .control {
-  flex: 1 1 auto;
-  width: auto;
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
   padding-inline: 0.75rem 0.25rem;
   letter-spacing: 0.01em;
@@ -49,11 +49,14 @@
   transition:
     background-color var(--peg-transition-duration) ease,
     color var(--peg-transition-duration) ease,
+    opacity var(--peg-transition-duration) ease,
     transform calc(var(--peg-transition-duration) * 0.6) ease;
 }
 
-.icon-btn[hidden] {
-  display: none;
+.icon-btn.is-clear.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .icon-btn:hover:not(:disabled) {

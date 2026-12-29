@@ -35,11 +35,24 @@ test.describe('<peg-date-picker>', () => {
     const dp = page.locator('#dp-main');
     const input = dp.getByRole('combobox', { name: 'Event date' });
 
+    // Measure empty width (inline clear hidden) before typing.
+    const emptyBox = await dp.boundingBox();
+    expect(emptyBox).not.toBeNull();
+    expect(emptyBox!.width).toBeLessThanOrEqual(200);
+
     // Type raw digits (no slashes).
     await input.click();
     await input.pressSequentially('12132026');
     await expect(input).toHaveValue('12/13/2026');
     await expect(dp).toHaveJSProperty('value', '2026-12-13');
+
+    // Width stays identical when inline clear button appears, and popover stays full calendar width.
+    const filledBox = await dp.boundingBox();
+    expect(filledBox).not.toBeNull();
+    expect(Math.abs(filledBox!.width - emptyBox!.width)).toBeLessThanOrEqual(0.5);
+    const popoverBox = await dp.getByRole('dialog').boundingBox();
+    expect(popoverBox).not.toBeNull();
+    expect(popoverBox!.width).toBeGreaterThanOrEqual(260);
 
     // Backspace past auto-inserted separator cleanly.
     await input.fill('');

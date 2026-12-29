@@ -18,6 +18,8 @@ export interface PositionPopoverOptions {
   maxHeight?: number;
   /** When `true`, forces popover width to match the anchor width instead of `min-width`. */
   fixedWidth?: boolean;
+  /** When `false`, leaves popover sizing to CSS instead of tying it to the anchor width. Defaults to `true`. */
+  matchAnchorWidth?: boolean;
 }
 
 let activePopoverCloser: (() => void) | null = null;
@@ -117,7 +119,10 @@ export function positionAnchoredPopover(
   const placement: 'top' | 'bottom' = placeTop ? 'top' : 'bottom';
   popover.dataset.placement = placement;
 
-  if (options.fixedWidth) {
+  const matchAnchorWidth = options.matchAnchorWidth ?? true;
+  if (!matchAnchorWidth) {
+    popover.style.maxWidth = `${Math.round(viewportW - 16)}px`;
+  } else if (options.fixedWidth) {
     popover.style.width = `${Math.round(rect.width)}px`;
   } else {
     popover.style.minWidth = `${Math.round(rect.width)}px`;
@@ -130,7 +135,11 @@ export function positionAnchoredPopover(
     popover.style.maxHeight = `${Math.round(Math.min(desiredMax, available))}px`;
   }
 
-  const popWidth = options.fixedWidth ? rect.width : Math.max(rect.width, popover.offsetWidth);
+  const popWidth = !matchAnchorWidth
+    ? popover.offsetWidth || 280
+    : options.fixedWidth
+      ? rect.width
+      : Math.max(rect.width, popover.offsetWidth);
   const isRtl = getComputedStyle(host).direction === 'rtl';
   if (isRtl) {
     popover.style.left = 'auto';
