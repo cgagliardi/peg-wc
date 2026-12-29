@@ -582,6 +582,11 @@ test.describe('Docs & Interactive Playground', () => {
       () => document.getElementById('preview-toggle')?.shadowRoot?.querySelector('.control')?.classList.contains('is-invalid') ?? false,
     );
     expect(toggleCleared).toBe(false);
+
+    const sliderCard = page.locator('#demo-slider');
+    await sliderCard.getByRole('checkbox', { name: 'ticks' }).click();
+    await expect(page.locator('#preview-slider')).toHaveAttribute('ticks', '');
+    await expect(page.locator('#code-slider')).toContainText('ticks');
   });
 
   test('renders borderless radio group fieldsets with legend aligned above options in LTR and RTL', async ({ page }) => {

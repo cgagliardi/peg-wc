@@ -9,97 +9,257 @@
 }
 
 .wrapper {
+  --_p: 0.5;
+  --_tw: 0.625rem;
+  --_lean: 0deg;
+  --_glide: calc(var(--peg-transition-duration) * 1.15);
+  --_ease: cubic-bezier(0.2, 0.85, 0.25, 1);
   position: relative;
   display: inline-flex;
   align-items: center;
   width: 100%;
+  height: 1.75rem;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.wrapper:has(.control:disabled) {
+.wrapper.is-disabled {
   opacity: 0.55;
 }
 
 .control {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   appearance: none;
   box-sizing: border-box;
   width: 100%;
-  height: 1.5rem;
+  height: 100%;
   margin: 0;
+  padding: 0;
+  border: 0;
   background: transparent;
+  opacity: 0;
   cursor: pointer;
 }
 
-.track {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline: 0;
-  z-index: 0;
-  height: 0.375rem;
-  border-radius: 9999px;
-  background-color: var(--peg-color-border);
-  overflow: hidden;
-  pointer-events: none;
-  transform: translateY(-50%);
-}
-
-.fill {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: var(--_pct, 50%);
-  background-color: var(--peg-color-accent);
-}
-
 .control::-webkit-slider-runnable-track {
-  height: 0.375rem;
-  border-radius: 9999px;
+  height: 100%;
   background: transparent;
 }
 
 .control::-webkit-slider-thumb {
   appearance: none;
-  width: 1.125rem;
-  height: 1.125rem;
-  margin-top: -0.375rem;
-  border: 2px solid var(--peg-color-accent-contrast);
-  border-radius: 50%;
-  background-color: var(--peg-color-accent);
+  width: var(--_tw);
+  height: 1.75rem;
+  border: 0;
+  background: transparent;
   cursor: pointer;
 }
 
 .control::-moz-range-track {
-  height: 0.375rem;
+  height: 100%;
   background: transparent;
 }
 
 .control::-moz-range-progress {
-  height: 0.375rem;
+  height: 100%;
   background: transparent;
 }
 
 .control::-moz-range-thumb {
   box-sizing: border-box;
-  width: 1.125rem;
-  height: 1.125rem;
-  border: 2px solid var(--peg-color-accent-contrast);
-  border-radius: 50%;
-  background-color: var(--peg-color-accent);
+  width: var(--_tw);
+  height: 1.75rem;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-}
-
-.control:focus-visible {
-  outline: 2px solid var(--peg-color-focus);
-  outline-offset: 2px;
-  border-radius: var(--peg-radius);
 }
 
 .control:disabled {
   cursor: not-allowed;
 }
 
-.control:disabled::-webkit-slider-thumb,
+.control:disabled::-webkit-slider-thumb {
+  cursor: not-allowed;
+}
+
 .control:disabled::-moz-range-thumb {
   cursor: not-allowed;
+}
+
+.control:focus-visible ~ .visual .track {
+  outline: 2px solid var(--peg-color-focus);
+  outline-offset: 3px;
+}
+
+.visual {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.track {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 0.5rem;
+  border: 1px solid var(--peg-color-border);
+  border-radius: 9999px;
+  background-color: var(--peg-color-surface);
+  box-shadow: inset 0 1.5px 2.5px color-mix(in srgb, var(--peg-color-text) 9%, transparent);
+  overflow: hidden;
+  transition: border-color var(--peg-transition-duration) ease;
+}
+
+.wrapper:hover:not(.is-disabled) .track {
+  border-color: color-mix(in srgb, var(--peg-color-border) 78%, var(--peg-color-text));
+}
+
+.fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(var(--_p) * 100%);
+  border-radius: 9999px;
+  background-color: var(--peg-color-accent);
+  box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.16);
+  transition: width var(--_glide) var(--_ease);
+}
+
+.ticks {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ticks[hidden] {
+  display: none;
+}
+
+.tick {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: calc(var(--_tw) / 2 + (100% - var(--_tw)) * var(--_tp));
+  width: 0.21875rem;
+  height: 0.21875rem;
+  margin-inline-start: -0.109375rem;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--peg-color-text) 24%, transparent);
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: background-color var(--peg-transition-duration) ease;
+}
+
+.tick.is-filled {
+  background-color: color-mix(in srgb, var(--peg-color-accent-contrast) 48%, transparent);
+}
+
+/* Framed halo pill thumb with crisp background cutout separating it from the fill bar. */
+.thumb {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: calc((100% - var(--_tw)) * var(--_p));
+  z-index: 3;
+  box-sizing: border-box;
+  width: var(--_tw);
+  height: 1.375rem;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--peg-color-accent);
+  box-shadow:
+    0 0 0 2px var(--peg-color-bg),
+    0 2px 4px rgb(0 0 0 / 0.24),
+    inset 0 1px 1px rgb(255 255 255 / 0.25);
+  transform: translateY(-50%) rotate(0deg);
+  transform-origin: center;
+  transition:
+    inset-inline-start var(--_glide) var(--_ease),
+    transform calc(var(--peg-transition-duration) * 0.75) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.thumb::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.125rem;
+  height: 0.625rem;
+  border-radius: 9999px;
+  background-color: var(--peg-color-accent-contrast);
+  opacity: 0.92;
+  transform: translate(-50%, -50%);
+}
+
+.wrapper:active:not(.is-disabled) .thumb {
+  transform: translateY(-50%) scaleX(1.14) scaleY(0.92);
+}
+
+@keyframes peg-slider-lean {
+  0% {
+    transform: translateY(-50%) rotate(0deg) scaleX(1);
+  }
+  36% {
+    transform: translateY(-50%) rotate(var(--_lean)) scaleX(1.12);
+  }
+  100% {
+    transform: translateY(-50%) rotate(0deg) scaleX(1);
+  }
+}
+
+.thumb.is-gliding {
+  animation: peg-slider-lean calc(var(--peg-transition-duration) * 1.75) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Snap directly to the pointer when continuously dragging fine-step sliders. */
+.wrapper.is-dragging .fill,
+.wrapper.is-dragging .thumb {
+  transition-duration: 0s;
+}
+
+@media (forced-colors: active) {
+  .track {
+    border-color: ButtonText;
+    background-color: Canvas;
+    box-shadow: none;
+  }
+
+  .fill {
+    background-color: Highlight;
+    box-shadow: none;
+  }
+
+  .thumb {
+    background-color: Highlight;
+    box-shadow: none;
+  }
+
+  .thumb::after {
+    background-color: HighlightText;
+  }
+
+  .tick {
+    background-color: ButtonText;
+  }
+
+  .tick.is-filled {
+    background-color: HighlightText;
+  }
+
+  .control:focus-visible ~ .visual .track {
+    outline: 2px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb.is-gliding {
+    animation: none;
+  }
+
+  .wrapper:active:not(.is-disabled) .thumb {
+    transform: translateY(-50%);
+  }
 }

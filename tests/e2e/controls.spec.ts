@@ -739,6 +739,11 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
         const el = tgRoot?.querySelector(selector);
         values.push(el ? getComputedStyle(el).transitionDuration : null);
       }
+      const slRoot = document.getElementById('volume')?.shadowRoot;
+      for (const selector of ['.track', '.fill', '.thumb']) {
+        const el = slRoot?.querySelector(selector);
+        values.push(el ? getComputedStyle(el).transitionDuration : null);
+      }
       return values;
     });
     expect(
@@ -746,6 +751,14 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
         (value) => value !== null && value.split(',').every((part) => part.trim() === '0s'),
       ),
     ).toBe(true);
+
+    await page.evaluate(() => {
+      (document.getElementById('volume') as HTMLElement & { value: string }).value = '50';
+    });
+    const reducedSlider = await page.evaluate(
+      () => document.getElementById('volume')?.shadowRoot?.querySelector('.thumb')?.classList.contains('is-gliding') ?? false,
+    );
+    expect(reducedSlider).toBe(false);
 
     await page.getByRole('switch', { name: 'Enable notifications' }).click();
     const reducedToggle = await page.evaluate(
@@ -793,6 +806,7 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
         const root = document.getElementById('volume')!.shadowRoot!;
         const track = root.querySelector('.track')!.getBoundingClientRect();
         const fill = root.querySelector('.fill')!.getBoundingClientRect();
+        const thumb = root.querySelector('.thumb')!.getBoundingClientRect();
         return {
           trackLeft: track.left,
           trackRight: track.right,
@@ -800,17 +814,20 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
           fillLeft: fill.left,
           fillRight: fill.right,
           fillWidth: fill.width,
+          thumbCenter: thumb.left + thumb.width / 2,
         };
       });
 
     const ltrSlider = await readSliderBoxes();
     expect(Math.abs(ltrSlider.fillLeft - ltrSlider.trackLeft)).toBeLessThanOrEqual(1);
     expect(ltrSlider.fillWidth / ltrSlider.trackWidth).toBeCloseTo(0.25, 1);
+    expect((ltrSlider.thumbCenter - ltrSlider.trackLeft) / ltrSlider.trackWidth).toBeLessThan(0.4);
 
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
     const rtlSlider = await readSliderBoxes();
     expect(Math.abs(rtlSlider.fillRight - rtlSlider.trackRight)).toBeLessThanOrEqual(1);
     expect(rtlSlider.fillWidth / rtlSlider.trackWidth).toBeCloseTo(0.25, 1);
+    expect((rtlSlider.trackRight - rtlSlider.thumbCenter) / rtlSlider.trackWidth).toBeLessThan(0.4);
 
     const readToggleThumb = () =>
       page.evaluate(() => {
@@ -851,6 +868,115 @@ test.describe('<peg-checkbox>, <peg-toggle>, <peg-radio>, and <peg-slider>', () 
     await expect(free).toBeChecked();
     await page.keyboard.press('ArrowDown');
     await expect(team).toBeChecked();
+  });
+
+  test('renders framed halo pill slider layers, lean glide, ticks, and upgrades DSD cleanly', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+
+    const initialMeta = await page.evaluate(() => {
+      const root = document.getElementById('volume')?.shadowRoot;
+      const ticks = root?.querySelector<HTMLElement>('.ticks');
+      return {
+        hasWrapper: Boolean(root?.querySelector('.wrapper')),
+        hasTrack: Boolean(root?.querySelector('.track[part="track"]')),
+        hasFill: Boolean(root?.querySelector('.fill')),
+        hasThumb: Boolean(root?.querySelector('.thumb[part="thumb"]')),
+        idleGliding: root?.querySelector('.thumb')?.classList.contains('is-gliding') ?? false,
+        ticksHidden: ticks?.hidden ?? false,
+        tickCount: ticks?.querySelectorAll('.tick').length ?? 0,
+      };
+    });
+    expect(initialMeta).toEqual({
+      hasWrapper: true,
+      hasTrack: true,
+      hasFill: true,
+      hasThumb: true,
+      idleGliding: false,
+      ticksHidden: true,
+      tickCount: 0,
+    });
+
+    // Programmatic value change triggers lean glide with distance-scaled --_lean.
+    const glideState = await page.evaluate(() => {
+      const slider = document.getElementById('volume') as HTMLElement & { value: string };
+      slider.value = '75';
+      const root = slider.shadowRoot!;
+      const wrapper = root.querySelector<HTMLElement>('.wrapper')!;
+      const thumb = root.querySelector<HTMLElement>('.thumb')!;
+      return {
+        gliding: thumb.classList.contains('is-gliding'),
+        lean: Number.parseFloat(wrapper.style.getPropertyValue('--_lean')),
+      };
+    });
+    expect(glideState.gliding).toBe(true);
+    expect(glideState.lean).toBeGreaterThan(5);
+
+    // Form reset restores default without triggering glide.
+    await page.getByRole('button', { name: 'Reset' }).click();
+    const afterReset = await page.evaluate(() => {
+      const slider = document.getElementById('volume') as HTMLElement & { value: string };
+      return {
+        value: slider.value,
+        gliding: slider.shadowRoot?.querySelector('.thumb')?.classList.contains('is-gliding') ?? false,
+      };
+    });
+    expect(afterReset).toEqual({ value: '25', gliding: false });
+
+    // Ticks attribute renders discrete dots and auto-hides above 20 intervals or step="any".
+    const tickStates = await page.evaluate(() => {
+      const mount = document.getElementById('dynamic-mount')!;
+      const slider = document.createElement('peg-slider');
+      slider.setAttribute('min', '0');
+      slider.setAttribute('max', '100');
+      slider.setAttribute('step', '25');
+      slider.setAttribute('value', '50');
+      slider.setAttribute('ticks', '');
+      mount.appendChild(slider);
+
+      const read = () => {
+        const ticks = slider.shadowRoot!.querySelector<HTMLElement>('.ticks')!;
+        return {
+          hidden: ticks.hidden,
+          total: ticks.querySelectorAll('.tick').length,
+          filled: ticks.querySelectorAll('.tick.is-filled').length,
+        };
+      };
+
+      const stepped = read();
+      slider.setAttribute('step', '1');
+      const fine = read();
+      slider.setAttribute('step', 'any');
+      const anyStep = read();
+      return { stepped, fine, anyStep };
+    });
+    expect(tickStates).toEqual({
+      stepped: { hidden: false, total: 5, filled: 3 },
+      fine: { hidden: true, total: 0, filled: 0 },
+      anyStep: { hidden: true, total: 0, filled: 0 },
+    });
+
+    // Bare and legacy Declarative Shadow DOM sliders upgrade without duplicating [part="control"].
+    const dsdMeta = await page.evaluate(() => {
+      const tpl = document.createElement('template');
+      tpl.innerHTML =
+        '<peg-slider id="dsd-sl-bare"><template shadowrootmode="open"><input part="control" class="control" type="range"></template></peg-slider>' +
+        '<peg-slider id="dsd-sl-legacy"><template shadowrootmode="open"><div class="wrapper"><input part="control" class="control" type="range"><span class="track" aria-hidden="true"><span class="fill"></span></span></div></template></peg-slider>';
+      document.getElementById('dynamic-mount')!.appendChild(tpl.content.cloneNode(true));
+      const read = (id: string) => {
+        const root = document.getElementById(id)?.shadowRoot;
+        return {
+          controls: root?.querySelectorAll('[part="control"]').length ?? 0,
+          hasTrack: Boolean(root?.querySelector('.track[part="track"]')),
+          hasFill: Boolean(root?.querySelector('.fill')),
+          hasThumb: Boolean(root?.querySelector('.thumb[part="thumb"]')),
+        };
+      };
+      return { bare: read('dsd-sl-bare'), legacy: read('dsd-sl-legacy') };
+    });
+    expect(dsdMeta).toEqual({
+      bare: { controls: 1, hasTrack: true, hasFill: true, hasThumb: true },
+      legacy: { controls: 1, hasTrack: true, hasFill: true, hasThumb: true },
+    });
   });
 
   test('has no axe accessibility violations in light and dark modes', async ({ page }) => {

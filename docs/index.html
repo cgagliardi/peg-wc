@@ -650,6 +650,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                     <option value="25">25</option>
                   </peg-select>
                 </div>
+                <peg-checkbox id="slider-opt-ticks">ticks</peg-checkbox>
                 <peg-checkbox id="slider-opt-disabled">disabled</peg-checkbox>
               </div>
               <div class="stage">
@@ -1485,6 +1486,8 @@ import type { PegSlider } from 'peg-wc/slider';</code></pre>
             <dt><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part" target="_blank" rel="noopener noreferrer">CSS Parts</a></dt>
             <dd>
               <ul class="api-meta-list">
+                <li><code>track</code> — styled range track bar</li>
+                <li><code>thumb</code> — styled draggable slider thumb</li>
                 <li><code>control</code> — inner native <code>&lt;input type="range"&gt;</code> element</li>
               </ul>
             </dd>
@@ -1499,6 +1502,7 @@ import type { PegSlider } from 'peg-wc/slider';</code></pre>
                 <tr><td><code>min</code> / <code>max</code></td><td><code>string</code></td><td><code>'0'</code> / <code>'100'</code></td><td>Must be finite numbers with <code>min &lt; max</code>.</td></tr>
                 <tr><td><code>step</code></td><td><code>string</code></td><td><code>'1'</code></td><td>Positive number or <code>'any'</code>.</td></tr>
                 <tr><td><code>value</code> / <code>valueAsNumber</code></td><td><code>string</code> / <code>number</code></td><td>midpoint</td><td>Automatically clamped and snapped to <code>step</code>.</td></tr>
+                <tr><td><code>ticks</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Displays discrete step dots along the track (auto-hidden above 20 intervals).</td></tr>
                 <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Mirrors native states and respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
               </tbody>
             </table>
