@@ -11,7 +11,7 @@ const ALL_TAGS = [
   'peg-slider',
 ] as const;
 
-test.describe('IIFE bundles and pre-JS :not(:defined) styles', () => {
+test.describe('Classic blocking scripts and pre-JS :not(:defined) styles', () => {
   test('renders styled pre-JS shells with theme.css alone and preserves [hidden]', async ({
     page,
     baseURL,
@@ -69,7 +69,7 @@ test.describe('IIFE bundles and pre-JS :not(:defined) styles', () => {
     expect(cbBeforeBg).toBe(btnStyle.backgroundColor);
   });
 
-  test('upgrades all 8 primitives synchronously via classic peg-wc.iife.js in <head>', async ({
+  test('upgrades all 8 primitives synchronously via classic peg-wc.js in <head>', async ({
     page,
     baseURL,
   }) => {
@@ -81,7 +81,7 @@ test.describe('IIFE bundles and pre-JS :not(:defined) styles', () => {
   <head>
     <meta charset="utf-8" />
     <link rel="stylesheet" href="${baseURL}/dist/theme.css" />
-    <script src="${baseURL}/dist/peg-wc.iife.js"></script>
+    <script src="${baseURL}/dist/peg-wc.js"></script>
   </head>
   <body>
     <peg-button>Save</peg-button>
@@ -109,7 +109,7 @@ test.describe('IIFE bundles and pre-JS :not(:defined) styles', () => {
     }
   });
 
-  test('loads multiple à la carte IIFE bundles without duplicate-definition errors', async ({
+  test('loads multiple à la carte classic script bundles without duplicate-definition errors', async ({
     page,
     baseURL,
   }) => {
@@ -121,8 +121,8 @@ test.describe('IIFE bundles and pre-JS :not(:defined) styles', () => {
   <head>
     <meta charset="utf-8" />
     <link rel="stylesheet" href="${baseURL}/dist/theme.css" />
-    <script src="${baseURL}/dist/button.iife.js"></script>
-    <script src="${baseURL}/dist/input.iife.js"></script>
+    <script src="${baseURL}/dist/button.js"></script>
+    <script src="${baseURL}/dist/input.js"></script>
   </head>
   <body>
     <peg-button>Save</peg-button>

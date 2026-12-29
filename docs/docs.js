@@ -65,7 +65,7 @@ globalTheme.addEventListener('change', () => {
   applyThemeMode(globalTheme.pressed ? 'dark' : 'light');
 });
 
-let htmlScriptFormat = 'iife';
+let htmlScriptFormat = 'classic';
 let htmlBundleScope = 'all';
 
 const COMPONENT_IMPORT_ENTRIES = [
@@ -82,8 +82,8 @@ const COMPONENT_IMPORT_ENTRIES = [
 
 function formatScriptTag(file, format) {
   return format === 'module'
-    ? `<script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/${file}.js"></script>`
-    : `<script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/${file}.iife.js"></script>`;
+    ? `<script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/${file}.mjs"></script>`
+    : `<script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/${file}.js"></script>`;
 }
 
 function formatBundleScripts(format, scope) {
@@ -138,7 +138,7 @@ for (const radio of document.querySelectorAll('peg-radio[data-html-format]')) {
     if (!radio.checked) {
       return;
     }
-    htmlScriptFormat = radio.dataset.htmlFormat === 'module' ? 'module' : 'iife';
+    htmlScriptFormat = radio.dataset.htmlFormat === 'module' ? 'module' : 'classic';
     for (const other of document.querySelectorAll('peg-radio[data-html-format]')) {
       other.checked = other.dataset.htmlFormat === htmlScriptFormat;
     }

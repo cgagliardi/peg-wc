@@ -10,7 +10,7 @@ description: >-
 
 # peg-wc (v0.1.0)
 
-`peg-wc` is a lightweight, strictly zero-dependency Web Components library (ESM modules + optional classic blocking IIFE bundles for Plain HTML) targeting March 2023+ evergreen browsers (Safari 16.4+, Chrome/Edge 111+, Firefox 113+).
+`peg-wc` is a lightweight, strictly zero-dependency Web Components library (ES modules + optional classic blocking scripts for Plain HTML) targeting March 2023+ evergreen browsers (Safari 16.4+, Chrome/Edge 111+, Firefox 113+).
 
 ## Critical Rules
 
@@ -34,8 +34,8 @@ Follow these invariants whenever writing `peg-wc` code:
 | Import Path | Registers / Exports |
 | :--- | :--- |
 | `peg-wc` | Registers all 9 elements; exports all classes, base classes, `PEG_WC_VERSION`, and TS types (`ButtonType`, `ButtonVariant`, `ToggleButtonVariant`, `InputType`, `TextareaWrap`) |
-| `peg-wc/peg-wc.js` | Single-file standalone ESM bundle (ideal for `<script type="module">` / CDN) |
-| `peg-wc/peg-wc.iife.js` | Single-file classic blocking IIFE bundle registering all 9 elements — put in `<head>` for zero FOUC |
+| `peg-wc/peg-wc.js` | Single-file classic blocking script registering all 9 elements — put in `<head>` for zero FOUC |
+| `peg-wc/peg-wc.mjs` | Single-file standalone ES module bundle (ideal for `<script type="module">` / CDN) |
 | `peg-wc/button` | `<peg-button>` (`PegButton`) **and** `<peg-toggle-button>` (`PegToggleButton`) |
 | `peg-wc/input` | `<peg-input>` (`PegInput`) **and** `<peg-textarea>` (`PegTextarea`) |
 | `peg-wc/select` | `<peg-select>` · `PegSelect` |
@@ -43,13 +43,20 @@ Follow these invariants whenever writing `peg-wc` code:
 | `peg-wc/radio` | `<peg-radio>` · `PegRadio` |
 | `peg-wc/toggle` | `<peg-toggle>` · `PegToggle` |
 | `peg-wc/slider` | `<peg-slider>` · `PegSlider` |
-| `peg-wc/button.iife.js` | Classic blocking IIFE bundle for `<peg-button>` **and** `<peg-toggle-button>` |
-| `peg-wc/input.iife.js` | Classic blocking IIFE bundle for `<peg-input>` **and** `<peg-textarea>` |
-| `peg-wc/select.iife.js` | Classic blocking IIFE bundle for `<peg-select>` |
-| `peg-wc/checkbox.iife.js` | Classic blocking IIFE bundle for `<peg-checkbox>` |
-| `peg-wc/radio.iife.js` | Classic blocking IIFE bundle for `<peg-radio>` |
-| `peg-wc/toggle.iife.js` | Classic blocking IIFE bundle for `<peg-toggle>` |
-| `peg-wc/slider.iife.js` | Classic blocking IIFE bundle for `<peg-slider>` |
+| `peg-wc/button.js` | Classic blocking script for `<peg-button>` **and** `<peg-toggle-button>` |
+| `peg-wc/button.mjs` | ES module bundle for `<peg-button>` **and** `<peg-toggle-button>` |
+| `peg-wc/input.js` | Classic blocking script for `<peg-input>` **and** `<peg-textarea>` |
+| `peg-wc/input.mjs` | ES module bundle for `<peg-input>` **and** `<peg-textarea>` |
+| `peg-wc/select.js` | Classic blocking script for `<peg-select>` |
+| `peg-wc/select.mjs` | ES module bundle for `<peg-select>` |
+| `peg-wc/checkbox.js` | Classic blocking script for `<peg-checkbox>` |
+| `peg-wc/checkbox.mjs` | ES module bundle for `<peg-checkbox>` |
+| `peg-wc/radio.js` | Classic blocking script for `<peg-radio>` |
+| `peg-wc/radio.mjs` | ES module bundle for `<peg-radio>` |
+| `peg-wc/toggle.js` | Classic blocking script for `<peg-toggle>` |
+| `peg-wc/toggle.mjs` | ES module bundle for `<peg-toggle>` |
+| `peg-wc/slider.js` | Classic blocking script for `<peg-slider>` |
+| `peg-wc/slider.mjs` | ES module bundle for `<peg-slider>` |
 | `peg-wc/theme.css` | **Required** base structural tokens, default `green` palette, pre-JS `:not(:defined)` shell styles (FOUC mitigation), and slotted input icon sizing |
 | `peg-wc/themes/<name>.css` | Optional color-only override from the 31 Radix Colors presets |
 | `peg-wc/SKILL.md` | This skill file |
@@ -88,13 +95,13 @@ if (saveBtn) {
 
 `green` is built into `dist/theme.css`. Add `dist/themes/<name>.css` after it to switch presets.
 
-**Blocking (IIFE) — zero flash (recommended in `<head>`):** defines elements before first paint so there is no flash of unstyled content.
+**Blocking (classic script) — zero flash (recommended in `<head>`):** defines elements before first paint so there is no flash of unstyled content.
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" />
-<script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js"></script>
-<!-- Or individual component: .../dist/button.iife.js -->
+<script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js"></script>
+<!-- Or individual component: .../dist/button.js -->
 ```
 
 **Non-blocking (ES module):** defers JS for faster first paint and relies on `theme.css`'s pre-JS `:not(:defined)` shell styles until elements upgrade.
@@ -102,8 +109,8 @@ if (saveBtn) {
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" />
-<script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js"></script>
-<!-- Or individual component: .../dist/button.js -->
+<script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.mjs"></script>
+<!-- Or individual component: .../dist/button.mjs -->
 ```
 
 ---
@@ -411,7 +418,7 @@ All 31 WCAG AA-verified presets (load after `peg-wc/theme.css`):
 
 ## SSR / Declarative Shadow DOM, FOUC & RTL
 
-- **FOUC mitigation:** Loading a classic blocking `.iife.js` bundle (`peg-wc/peg-wc.iife.js` or `peg-wc/<name>.iife.js`) in `<head>` defines custom elements before first paint and eliminates FOUC completely. When using non-blocking `<script type="module">`, `peg-wc/theme.css` provides pre-JS `:not(:defined)` shell styles for all 9 elements (pill buttons and toggle buttons, recessed input/textarea/select boxes, `::before` checkbox/radio/toggle sockets & slider tracks, while respecting `[hidden]` and `[disabled]`).
+- **FOUC mitigation:** Loading a classic blocking `.js` bundle (`peg-wc/peg-wc.js` or `peg-wc/<name>.js`) in `<head>` defines custom elements before first paint and eliminates FOUC completely. When using non-blocking `<script type="module">` (`.mjs`), `peg-wc/theme.css` provides pre-JS `:not(:defined)` shell styles for all 9 elements (pill buttons and toggle buttons, recessed input/textarea/select boxes, `::before` checkbox/radio/toggle sockets & slider tracks, while respecting `[hidden]` and `[disabled]`).
 - **Declarative Shadow DOM (DSD):** Components reuse existing shadow roots and `[part="control"]` elements, upgrade missing visual layers cleanly, and suppress upgrade transition flashes:
 
 ```html

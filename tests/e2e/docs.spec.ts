@@ -87,16 +87,16 @@ test.describe('Docs & Interactive Playground', () => {
     // Check highlight.js spans and raw text preservation on HTML snippet.
     const htmlHljsCount = await page.locator('#install-html-code .hljs-name, #install-html-code .hljs-attr, #install-html-code .hljs-string').count();
     expect(htmlHljsCount).toBeGreaterThan(0);
-    await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js');
+    await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js');
     await expect(page.locator('#install-html-code')).not.toContainText('type="module"');
     await page.locator('#view-home').getByRole('radio', { name: 'Non-blocking (ES module)' }).click();
     await page.locator('#view-home').getByRole('radio', { name: 'Individual components' }).click();
     await expect(page.locator('#install-html-code')).toContainText(
-      '<script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"></script>',
+      '<script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.mjs"></script>',
     );
-    await page.locator('#view-home').getByRole('radio', { name: 'Blocking (IIFE)' }).click();
+    await page.locator('#view-home').getByRole('radio', { name: 'Blocking (classic script)' }).click();
     await page.locator('#view-home').getByRole('radio', { name: 'All components' }).click();
-    await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js');
+    await expect(page.locator('#install-html-code')).toContainText('https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.js');
 
     await npmTab.click();
     await expect(npmTab).toHaveAttribute('aria-selected', 'true');
@@ -180,7 +180,7 @@ test.describe('Docs & Interactive Playground', () => {
   test('blocks render until docs scripts initialize and starts home checkboxes checked without animation', async ({ page }) => {
     await page.goto(DOCS_URL);
 
-    await expect(page.locator('script[src="/dist/index.js"]')).toHaveAttribute('blocking', 'render');
+    await expect(page.locator('script[src="/dist/index.mjs"]')).toHaveAttribute('blocking', 'render');
     await expect(page.locator('script[src="/docs/docs.js"]')).toHaveAttribute('blocking', 'render');
 
     const readyState = await page.evaluate(() => ({
@@ -1031,7 +1031,7 @@ test.describe('Docs & Interactive Playground', () => {
     expect(firstSectionId).toBe('api-install');
     await expect(page.locator('#api-install').getByRole('tab', { name: 'Plain HTML' })).toBeVisible();
     await expect(page.locator('#api-install').getByRole('tab', { name: 'npm / SCSS / TypeScript' })).toBeVisible();
-    await expect(page.locator('#api-install-html-scripts')).toContainText('peg-wc.iife.js');
+    await expect(page.locator('#api-install-html-scripts')).toContainText('peg-wc.js');
     await expect(page.locator('#api-install')).not.toContainText('visibility: hidden');
 
     const loadComponentsLayout = await page.evaluate(() => {
@@ -1077,7 +1077,9 @@ test.describe('Docs & Interactive Playground', () => {
       const section = page.locator(`#api-${name}`);
       await expect(section.getByRole('tab', { name: 'Plain HTML' })).toBeVisible();
       await expect(section.getByRole('tab', { name: 'TypeScript' })).toBeVisible();
-      await expect(section.locator(`#import-${name}-html`)).toContainText('.iife.js');
+      await expect(section.locator(`#import-${name}-html`)).toContainText('.js"');
+      await expect(section.locator(`#import-${name}-html`)).not.toContainText('.iife.js');
+      await expect(section.locator(`#import-${name}-html`)).not.toContainText('type="module"');
       await expect(section.locator('dl.api-meta')).toBeVisible();
 
       const tableWrap = section.locator('.table-wrap');
@@ -1131,17 +1133,17 @@ test.describe('Docs & Interactive Playground', () => {
     await page.locator('#api-install').getByRole('radio', { name: 'Non-blocking (ES module)' }).click();
     await page.locator('#api-install').getByRole('radio', { name: 'Individual components' }).click();
     await expect(page.locator('#api-install-html-scripts')).toContainText(
-      '<script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.js"></script>',
+      '<script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.mjs"></script>',
     );
     await expect(page.locator('#install-html-code')).toContainText('type="module"');
+    await expect(page.locator('#import-button-html')).toContainText('button.mjs');
+    await expect(page.locator('#import-toggle-button-html')).toContainText('button.mjs');
+    await expect(page.locator('#import-textarea-html')).toContainText('input.mjs');
+    await page.locator('#api-install').getByRole('radio', { name: 'Blocking (classic script)' }).click();
+    await page.locator('#api-install').getByRole('radio', { name: 'All components' }).click();
+    await expect(page.locator('#api-install-html-scripts')).toContainText('peg-wc.js');
     await expect(page.locator('#import-button-html')).toContainText('button.js');
     await expect(page.locator('#import-toggle-button-html')).toContainText('button.js');
-    await expect(page.locator('#import-textarea-html')).toContainText('input.js');
-    await page.locator('#api-install').getByRole('radio', { name: 'Blocking (IIFE)' }).click();
-    await page.locator('#api-install').getByRole('radio', { name: 'All components' }).click();
-    await expect(page.locator('#api-install-html-scripts')).toContainText('peg-wc.iife.js');
-    await expect(page.locator('#import-button-html')).toContainText('button.iife.js');
-    await expect(page.locator('#import-toggle-button-html')).toContainText('button.iife.js');
 
     // Bulleted lists, MDN links, part descriptions, Light & Dark guide, and copyable guide code blocks.
     for (const id of ['#api-install', '#api-button', '#api-toggle-button', '#api-input', '#api-select']) {

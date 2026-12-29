@@ -101,7 +101,7 @@ async function collectFiles(dir: string): Promise<string[]> {
 
 async function printSizeReport(): Promise<void> {
   const files = (await collectFiles(DIST_DIR))
-    .filter((f) => f.endsWith('.js') || f.endsWith('.css'))
+    .filter((f) => f.endsWith('.js') || f.endsWith('.mjs') || f.endsWith('.css'))
     .sort();
 
   console.log('\nBuild output sizes:');
@@ -127,16 +127,17 @@ async function runBuild(): Promise<void> {
     bundle: true,
     format: 'esm',
     splitting: true,
+    outExtension: { '.js': '.mjs' },
     chunkNames: 'chunks/[name]-[hash]',
     minify: true,
     target: BROWSER_TARGETS,
     plugins: [inlineMinifiedCssPlugin],
   });
 
-  // Standalone single-file bundle for `<script type="module" src="peg-wc.js">`.
+  // Standalone single-file ES module bundle for `<script type="module" src="peg-wc.mjs">`.
   await build({
     entryPoints: [path.join(SRC_DIR, 'index.ts')],
-    outfile: path.join(DIST_DIR, 'peg-wc.js'),
+    outfile: path.join(DIST_DIR, 'peg-wc.mjs'),
     bundle: true,
     format: 'esm',
     splitting: false,
@@ -145,15 +146,15 @@ async function runBuild(): Promise<void> {
     plugins: [inlineMinifiedCssPlugin],
   });
 
-  // Classic blocking IIFE bundles for `<script src="peg-wc.iife.js">` and à la carte `<name>.iife.js`.
-  const iifeTargets: Array<{ entry: string; outfile: string }> = [
-    { entry: path.join(SRC_DIR, 'index.ts'), outfile: path.join(DIST_DIR, 'peg-wc.iife.js') },
+  // Classic blocking script bundles for `<script src="peg-wc.js">` and à la carte `<name>.js`.
+  const classicTargets: Array<{ entry: string; outfile: string }> = [
+    { entry: path.join(SRC_DIR, 'index.ts'), outfile: path.join(DIST_DIR, 'peg-wc.js') },
     ...Object.entries(entryPoints)
       .filter(([name]) => name !== 'index')
-      .map(([name, entry]) => ({ entry, outfile: path.join(DIST_DIR, `${name}.iife.js`) })),
+      .map(([name, entry]) => ({ entry, outfile: path.join(DIST_DIR, `${name}.js`) })),
   ];
   await Promise.all(
-    iifeTargets.map(({ entry, outfile }) =>
+    classicTargets.map(({ entry, outfile }) =>
       build({
         entryPoints: [entry],
         outfile,
