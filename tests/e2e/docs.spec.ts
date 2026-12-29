@@ -798,21 +798,27 @@ test.describe('Docs & Interactive Playground', () => {
   });
 
   test('supports data-peg-theme on html, subtrees, and individual components', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'light' });
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await page.goto(`${DOCS_URL}#demo`);
 
     const readControlColors = (id: string) =>
       page.evaluate((targetId) => {
-        const control = document.getElementById(targetId)?.shadowRoot?.querySelector('.control');
-        if (!control) {
-          throw new Error(`Missing .control for #${targetId}`);
+        const root = document.getElementById(targetId)?.shadowRoot;
+        const field = root?.querySelector('.field');
+        const control = root?.querySelector('.control');
+        if (!field || !control) {
+          throw new Error(`Missing .field/.control for #${targetId}`);
         }
-        const style = getComputedStyle(control);
         return {
-          backgroundColor: style.backgroundColor,
-          color: style.color,
+          backgroundColor: getComputedStyle(field).backgroundColor,
+          color: getComputedStyle(control).color,
         };
       }, id);
+
+    // Clear the docs shell's inline color-scheme so pure [data-peg-theme] CSS rules are exercised.
+    await page.evaluate(() => {
+      document.documentElement.style.colorScheme = '';
+    });
 
     const lightColors = await readControlColors('preview-input');
 
