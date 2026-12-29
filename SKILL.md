@@ -12,6 +12,9 @@ description: >-
 
 `peg-wc` is a lightweight, strictly zero-dependency Web Components library (ES modules + optional classic blocking scripts for Plain HTML) targeting March 2023+ evergreen browsers (Safari 16.4+, Chrome/Edge 111+, Firefox 113+).
 
+- **Docs & Demos:** https://peg-wc.coryg.com/
+- **GitHub:** https://github.com/cgagliardi/peg-wc
+
 ## Critical Rules
 
 Follow these invariants whenever writing `peg-wc` code:
@@ -145,12 +148,13 @@ if (saveBtn) {
 ### `<peg-toggle-button>` (`PegToggleButton`)
 
 - **Import:** `peg-wc/button` (registered alongside `<peg-button>`)
-- **Parts:** `control`
-- **Slots:** default (label), `icon` (unpressed / shared HTML/SVG icon), `icon-pressed` (optional pressed-state icon with vertical elevator swap; auto-circular when default slot is empty)
+- **CSS Parts (`::part(...)`):**
+  - `control` — inner `<button type="button">` element
+- **Slots:** default (label), `icon` (unpressed / shared HTML/SVG icon), `icon-pressed` (optional pressed-state icon with animated vertical swap; auto-circular when default slot is empty)
 - **Custom States (`:state()`):** `pressed`, `icon-only`
 - **Events:** `input` (bubbles, composed), `change` (bubbles, composed)
 - **Attributes / Properties:**
-  - `variant`: `'outline' | 'ghost'` (default `'outline'`; neutral OFF → accent ON with Seated Peg Latch inner shadow)
+  - `variant`: `'outline' | 'ghost'` (default `'outline'`; neutral off state, accent on state with inset pressed shadow)
   - `pressed`: `boolean` (live pressed state reflected to `aria-pressed="true" | "false"`)
   - `defaultPressed`: `boolean` (reflects the `pressed` attribute; restored on `<form>` reset)
   - `disabled`: `boolean` (also respects `<fieldset disabled>`)
@@ -245,7 +249,13 @@ if (saveBtn) {
 ### `<peg-date-picker>` (`PegDatePicker`)
 
 - **Import:** `peg-wc/date-picker`
-- **CSS Parts (`::part(...)`):** `field`, `control` (`role="combobox"` text input), `clear` (inline clear button), `toggle` (calendar toggle button), `popover`, `calendar`
+- **CSS Parts (`::part(...)`):**
+  - `field` — outer bordered input wrapper
+  - `control` — internal text input (`role="combobox"`)
+  - `clear` — inline clear button
+  - `toggle` — calendar toggle button
+  - `popover` — floating calendar dialog
+  - `calendar` — calendar grid container
 - **Events:** `input`, `change` (bubbles, composed)
 - **Attributes / Properties:**
   - `name`, `autocomplete` (`string`)
@@ -253,7 +263,7 @@ if (saveBtn) {
   - `min`, `max` (`string` — optional ISO `YYYY-MM-DD` bounds)
   - `disabled`, `readonly` (`readOnly`), `required` (`boolean`)
   - `clear-label` / `clearLabel` (default `'Clear date'`), `toggle-label` / `toggleLabel` (default `'Toggle calendar'`), `dialog-label` / `dialogLabel` (default `'Choose date'`), `previous-label` / `previousLabel` (default `'Previous'`), `next-label` / `nextLabel` (default `'Next'`), `today-label` / `todayLabel` (defaults to `Intl.RelativeTimeFormat` for active locale), `invalid-date-message` / `invalidDateMessage` (`string`)
-- **Methods:** `focus()`, `checkValidity()`, `reportValidity()`, `setCustomValidity()`
+- **Methods:** `focus()`, `select()`, `setSelectionRange(start, end, direction?)`, `refreshLocale()`, `checkValidity()`, `reportValidity()`, `setCustomValidity()`
 - **Throws on:** invalid non-empty `min`/`max` (expected `YYYY-MM-DD`), or `min > max`.
 - **Localization:** Uses `Intl.DateTimeFormat` and `Intl.RelativeTimeFormat` derived from the nearest `[lang]` ancestor (or `<html lang>`, preserving the browser's region subtag when `lang` omits a region and matches `navigator.language`'s base language) and reacts live when `<html lang>` or host `lang` changes. Override ARIA/UI text with the `*-label` / `invalid-date-message` attributes above. Values are always stored and submitted as ISO `YYYY-MM-DD`.
 - **Behavior & Keyboard:** Auto-opens on focus/click while keeping focus in the input (renders the current month when empty); supports smart mask typing (`12132026` or `12/13/2026`), clean `Backspace` past auto-inserted separators, paste normalization, `Enter` to close an open calendar (second `Enter` submits owning `<form>`), `ArrowDown` into the day grid, arrow-key navigation in the Month/Year speed picker, persistent header focus during Prev/Next/Month/Year activation, live polite month announcements, `Tab` into popover controls / `Shift+Tab` back, and `Escape` to close and restore focus.
@@ -267,6 +277,7 @@ if (saveBtn) {
   - `label` — inline label text container
 - **Slots:** default (optional inline label text)
 - **Events:** `input`, `change`
+- **Methods:** `checkValidity()`, `reportValidity()`, `setCustomValidity()`
 - **Attributes / Properties:**
   - `name`, `value` (default `'on'`, submitted only when `checked`)
   - `checked` / `defaultChecked` (`boolean`)
@@ -283,6 +294,7 @@ if (saveBtn) {
   - `label` — inline label text container
 - **Slots:** default (optional inline label text)
 - **Events:** `input`, `change`
+- **Methods:** `checkValidity()`, `reportValidity()`, `setCustomValidity()`
 - **Attributes / Properties:** `name`, `value` (default `'on'`), `checked` / `defaultChecked`, `disabled`, `required`
 - **Group Behavior:** Radios sharing the same `name` inside the same `<form>` (or root tree when outside a form) automatically coordinate mutual exclusion, roving `tabindex`, wrapping arrow-key navigation (RTL-aware, skipping disabled options), directional peg animation, and group `required` validation. Wrap groups in `<fieldset><legend>...</legend>...</fieldset>`.
 
@@ -297,18 +309,23 @@ if (saveBtn) {
 - **Slots:** default (optional inline label text)
 - **ARIA:** inner `<input type="checkbox" role="switch">`
 - **Events:** `input`, `change`
+- **Methods:** `checkValidity()`, `reportValidity()`, `setCustomValidity()`
 - **Attributes / Properties:** `name`, `value` (default `'on'`), `checked` / `defaultChecked`, `disabled`, `required`
 
 ### `<peg-slider>` (`PegSlider`)
 
 - **Import:** `peg-wc/slider`
 - **CSS Parts (`::part(...)`):**
+  - `track` — styled range track bar
+  - `thumb` — styled draggable slider thumb
   - `control` — inner native `<input type="range">` element
 - **Events:** `input`, `change`
+- **Methods:** `checkValidity()`, `reportValidity()`, `setCustomValidity()`
 - **Attributes / Properties:**
   - `name`
   - `min` (default `'0'`), `max` (default `'100'`), `step` (default `'1'`, or `'any'`)
   - `value` (`string`), `valueAsNumber` (`number`), `defaultValue` (`string`, defaults to snapped midpoint)
+  - `ticks` (`boolean`, displays discrete step dots along the track; auto-hidden when intervals > 20 or `step="any"`)
   - `disabled` (`boolean`)
 - **Throws on:** non-finite `min` or `max`, `min >= max`, or non-positive `step` (unless `'any'`). Values set via `.value` / `.valueAsNumber` clamp to `[min, max]` and snap to `step`.
 
@@ -398,7 +415,7 @@ All 31 WCAG AA-verified presets (load after `peg-wc/theme.css`):
 
 - **Follow system preference (default):** No extra setup is needed — `theme.css` sets `color-scheme: light dark` so components match the visitor's OS preference automatically.
 
-- **Force or toggle light/dark mode:** Add `data-peg-theme="light"` or `data-peg-theme="dark"` to `<html>` (or swap it from JavaScript for a theme toggle).
+- **Force or toggle light/dark mode:** Add `data-peg-theme="light"`, `"dark"`, or `"system"` to `<html>`, any container, or an individual component (or swap it from JavaScript for a theme toggle).
 
 ```html
 <html lang="en" data-peg-theme="dark">

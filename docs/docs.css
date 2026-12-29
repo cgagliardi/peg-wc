@@ -278,6 +278,13 @@ code {
   }
 }
 
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
 .global-controls {
   display: flex;
   flex-wrap: wrap;
@@ -291,6 +298,7 @@ code {
 
 @media (min-width: 44rem) {
   .topbar-inner,
+  .topbar-actions,
   .global-controls {
     flex-wrap: nowrap;
   }

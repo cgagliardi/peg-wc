@@ -89,7 +89,7 @@ function formatScriptTag(file, format) {
 
 function formatBundleScripts(format, scope) {
   if (scope === 'individual') {
-    return `<!-- Load only the primitives you use (<peg-textarea> is in input): -->\n${formatScriptTag('button', format)}\n${formatScriptTag('input', format)}`;
+    return `<!-- Load only the components you use: -->\n${formatScriptTag('button', format)}\n${formatScriptTag('input', format)}`;
   }
   return formatScriptTag('peg-wc', format);
 }
@@ -110,7 +110,7 @@ function syncThemeInstallSnippets(preset = 'green') {
 
   setCode(
     'install-html-code',
-    `<!-- 1. Theme CSS (default: green) -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />\n${htmlPresetLines}\n\n${scriptHeading}\n${scriptLines}\n\n<!-- 3. Use native-feeling tags directly in HTML -->\n<peg-button>Save changes</peg-button>`,
+    `<!-- 1. Theme CSS (default: green) -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />\n${htmlPresetLines}\n\n${scriptHeading}\n${scriptLines}\n\n<!-- 3. Use peg-wc components directly in HTML -->\n<peg-button>Save changes</peg-button>`,
     'xml',
   );
   setCode(

@@ -37,9 +37,23 @@ test.describe('Docs & Interactive Playground', () => {
       const header = document.querySelector('.topbar-inner')!;
       const nav = document.querySelector('.view-nav')!.getBoundingClientRect();
       const controls = document.querySelector('.global-controls')!.getBoundingClientRect();
-      return { headerHeight: header.getBoundingClientRect().height, navCenterY: nav.top + nav.height / 2, controlsCenterY: controls.top + controls.height / 2 };
+      const github = document.getElementById('global-github')!.getBoundingClientRect();
+      return {
+        headerHeight: header.getBoundingClientRect().height,
+        navCenterY: nav.top + nav.height / 2,
+        controlsCenterY: controls.top + controls.height / 2,
+        githubCenterY: github.top + github.height / 2,
+      };
     });
     expect(Math.abs(topbarBoxes.navCenterY - topbarBoxes.controlsCenterY)).toBeLessThan(8);
+    expect(Math.abs(topbarBoxes.navCenterY - topbarBoxes.githubCenterY)).toBeLessThan(8);
+
+    // GitHub icon-only button is visible and opens the repository safely in a new tab.
+    const githubLink = page.locator('#global-github').getByRole('link', { name: 'GitHub repository' });
+    await expect(githubLink).toBeVisible();
+    await expect(githubLink).toHaveAttribute('href', 'https://github.com/cgagliardi/peg-wc');
+    await expect(githubLink).toHaveAttribute('target', '_blank');
+    await expect(githubLink).toHaveAttribute('rel', 'noopener noreferrer');
 
     // Verify subtle pegboard background is rendered on body.
     const bgImage = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
@@ -64,6 +78,12 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(radixLink).toHaveAttribute('href', 'https://www.radix-ui.com/colors');
     const isLinkInsideLabel = await radixLink.evaluate((el) => el.closest('label') !== null);
     expect(isLinkInsideLabel).toBe(false);
+
+    // SKILL.md link in feat-9 should point to GitHub and not be nested inside the label.
+    const skillLink = page.locator('#view-home .feature-grid').getByRole('link', { name: 'SKILL.md' });
+    await expect(skillLink).toHaveAttribute('href', 'https://github.com/cgagliardi/peg-wc/blob/main/SKILL.md');
+    const isSkillLinkInsideLabel = await skillLink.evaluate((el) => el.closest('label') !== null);
+    expect(isSkillLinkInsideLabel).toBe(false);
 
     // Install tabs: click and keyboard (LTR + RTL), plus syntax highlighting spans.
     const htmlTab = page.locator('#view-home').getByRole('tab', { name: 'Plain HTML' });
@@ -220,11 +240,13 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#view-api')).toBeVisible();
     await expect(page.locator('#view-demo')).toBeHidden();
     await expect(page.locator('#nav-api')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#global-github').getByRole('link', { name: 'GitHub repository' })).toBeVisible();
 
     await page.locator('#nav-demo').click();
     await expect(page.locator('#view-demo')).toBeVisible();
     await expect(page.locator('#view-api')).toBeHidden();
     await expect(page.locator('#nav-demo')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#global-github').getByRole('link', { name: 'GitHub repository' })).toBeVisible();
   });
 
   test('applies global Theme, Color preset, and Demo-scoped RTL controls live', async ({ page }) => {
@@ -355,6 +377,10 @@ test.describe('Docs & Interactive Playground', () => {
     const response = await request.get('/docs/logo.svg');
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('image/svg+xml');
+
+    const githubResponse = await request.get('/docs/github.svg');
+    expect(githubResponse.status()).toBe(200);
+    expect(githubResponse.headers()['content-type']).toContain('image/svg+xml');
   });
 
   test('randomizes 1-3 pegboard logo objects on icon click without navigating', async ({ page }) => {

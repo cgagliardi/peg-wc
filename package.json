@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "Lightweight, zero-dependency Web Components library providing native-feeling form elements and UI primitives.",
   "license": "MIT",
+  "homepage": "https://peg-wc.coryg.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cgagliardi/peg-wc.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cgagliardi/peg-wc/issues"
+  },
   "type": "module",
   "sideEffects": [
     "*.css",
