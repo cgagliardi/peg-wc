@@ -67,7 +67,7 @@ test.describe('Docs & Interactive Playground', () => {
     await page.locator('label[for="feat-1"]').click();
     await expect(page.locator('#feat-1')).toHaveJSProperty('checked', true);
 
-    // Radix Colors link should not be nested inside the label and should not toggle feat-6.
+    // Radix Colors link should not be nested inside the label and should not toggle feat-5.
     const radixLink = page.locator('#view-home .feature-grid').getByRole('link', { name: 'Radix Colors' });
     await expect(radixLink).toHaveAttribute('href', 'https://www.radix-ui.com/colors');
     const isLinkInsideLabel = await radixLink.evaluate((el) => el.closest('label') !== null);
