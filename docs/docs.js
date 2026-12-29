@@ -71,8 +71,103 @@ globalTheme.addEventListener('click', () => {
   applyThemeMode(currentThemeMode === 'dark' ? 'light' : 'dark');
 });
 
+let htmlScriptFormat = 'iife';
+let htmlBundleScope = 'all';
+
+const COMPONENT_IMPORT_ENTRIES = [
+  ['button', 'button', ''],
+  ['input', 'input', ''],
+  ['textarea', 'input', '<!-- Bundled with <peg-input> -->\n'],
+  ['select', 'select', ''],
+  ['checkbox', 'checkbox', ''],
+  ['radio', 'radio', ''],
+  ['toggle', 'toggle', ''],
+  ['slider', 'slider', ''],
+];
+
+function formatScriptTag(file, format) {
+  return format === 'module'
+    ? `<script type="module" src="https://cdn.jsdelivr.net/npm/peg-wc/dist/${file}.js"></script>`
+    : `<script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/${file}.iife.js"></script>`;
+}
+
+function formatBundleScripts(format, scope) {
+  if (scope === 'individual') {
+    return `<!-- Load only the primitives you use (<peg-textarea> is in input): -->\n${formatScriptTag('button', format)}\n${formatScriptTag('input', format)}`;
+  }
+  return formatScriptTag('peg-wc', format);
+}
+
+function syncThemeInstallSnippets(preset = 'green') {
+  const isDefault = preset === 'green';
+  const htmlPresetLines = isDefault
+    ? `<!-- Optional color preset (green is the default; change Color above to preview): -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/green.css" />`
+    : `<!-- Selected color preset: ${preset} -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/themes/${preset}.css" />`;
+  const scssPresetLines = isDefault
+    ? `// Optional color preset (green is the default; change Color above to preview):\n@use 'peg-wc/themes/green.css';`
+    : `// Selected color preset: ${preset}\n@use 'peg-wc/themes/${preset}.css';`;
+  const scriptLines = formatBundleScripts(htmlScriptFormat, htmlBundleScope);
+  const scriptHeading =
+    htmlScriptFormat === 'module'
+      ? '<!-- 2. Non-blocking ES module (faster first paint) -->'
+      : '<!-- 2. Blocking script in <head> (zero flash) -->';
+
+  setCode(
+    'install-html-code',
+    `<!-- 1. Theme CSS (default: green) -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />\n${htmlPresetLines}\n\n${scriptHeading}\n${scriptLines}\n\n<!-- 3. Use native-feeling tags directly in HTML -->\n<peg-button>Save changes</peg-button>`,
+    'xml',
+  );
+  setCode(
+    'install-npm-scss',
+    `@use 'peg-wc/theme.css';\n${scssPresetLines}\n\n// Or override tokens directly:\n:root {\n  --peg-color-accent: #7c3aed;\n}`,
+    'scss',
+  );
+  setCode(
+    'api-install-html-theme',
+    `<!-- Required base theme (default: green) -->\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peg-wc/dist/theme.css" />\n${htmlPresetLines}`,
+    'xml',
+  );
+  setCode('api-install-html-scripts', scriptLines, 'xml');
+  setCode(
+    'api-install-npm-scss',
+    `@use 'peg-wc/theme.css';\n${scssPresetLines}\n\n// Override any global token directly:\n:root {\n  --peg-color-accent: #7c3aed;\n}`,
+    'scss',
+  );
+  for (const [name, entry, prefix] of COMPONENT_IMPORT_ENTRIES) {
+    setCode(`import-${name}-html`, `${prefix}${formatScriptTag(entry, htmlScriptFormat)}`, 'xml');
+  }
+}
+
+for (const radio of document.querySelectorAll('peg-radio[data-html-format]')) {
+  radio.addEventListener('change', () => {
+    if (!radio.checked) {
+      return;
+    }
+    htmlScriptFormat = radio.dataset.htmlFormat === 'module' ? 'module' : 'iife';
+    for (const other of document.querySelectorAll('peg-radio[data-html-format]')) {
+      other.checked = other.dataset.htmlFormat === htmlScriptFormat;
+    }
+    syncThemeInstallSnippets(globalPreset.value);
+  });
+}
+
+for (const radio of document.querySelectorAll('peg-radio[data-html-scope]')) {
+  radio.addEventListener('change', () => {
+    if (!radio.checked) {
+      return;
+    }
+    htmlBundleScope = radio.dataset.htmlScope === 'individual' ? 'individual' : 'all';
+    for (const other of document.querySelectorAll('peg-radio[data-html-scope]')) {
+      other.checked = other.dataset.htmlScope === htmlBundleScope;
+    }
+    syncThemeInstallSnippets(globalPreset.value);
+  });
+}
+
 globalPreset.addEventListener('change', () => {
-  presetLink.href = `/dist/themes/${globalPreset.value}.css`;
+  const preset = globalPreset.value;
+  presetLink.href = `/dist/themes/${preset}.css`;
+  syncThemeInstallSnippets(preset);
 });
 
 globalRtl.addEventListener('change', () => {
@@ -80,6 +175,7 @@ globalRtl.addEventListener('change', () => {
 });
 
 applyThemeMode('light');
+syncThemeInstallSnippets(globalPreset.value);
 
 const VIEW_TITLES = {
   home: 'peg-wc — Zero-Dependency Web Components',
@@ -350,63 +446,82 @@ window.addEventListener('hashchange', routeFromHash);
 window.addEventListener('popstate', routeFromHash);
 routeFromHash();
 
-// Accessible installation tabs.
-const installTabs = [...document.querySelectorAll('.install-tablist [role="tab"]')];
-const installPanels = [
-  document.getElementById('panel-install-html'),
-  document.getElementById('panel-install-npm'),
-];
+// Globally synced Plain HTML / TypeScript tabs across Home and API views.
+const codeTabGroups = [...document.querySelectorAll('[data-sync-tabs="code-mode"]')];
 
-function selectInstallTab(nextIndex, { focus = false } = {}) {
-  const clamped = ((nextIndex % installTabs.length) + installTabs.length) % installTabs.length;
-  installTabs.forEach((tab, index) => {
-    const selected = index === clamped;
-    tab.setAttribute('aria-selected', String(selected));
-    tab.setAttribute('tabindex', selected ? '0' : '-1');
-    const panel = installPanels[index];
-    if (panel) {
-      if (selected) {
+function selectCodeMode(mode, { anchorTab = null, focusTab = null } = {}) {
+  const beforeTop = anchorTab ? anchorTab.getBoundingClientRect().top : null;
+
+  for (const group of codeTabGroups) {
+    for (const tab of group.querySelectorAll('[role="tab"]')) {
+      const selected = tab.dataset.tabMode === mode;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.setAttribute('tabindex', selected ? '0' : '-1');
+    }
+    for (const panel of group.querySelectorAll('[role="tabpanel"]')) {
+      if (panel.dataset.tabPanel === mode) {
         panel.removeAttribute('hidden');
       } else {
         panel.setAttribute('hidden', 'until-found');
       }
     }
-  });
-  if (focus) {
-    installTabs[clamped]?.focus();
   }
+
+  if (anchorTab && beforeTop !== null) {
+    const deltaY = anchorTab.getBoundingClientRect().top - beforeTop;
+    if (Math.abs(deltaY) > 0.5) {
+      window.scrollBy(0, deltaY);
+    }
+  }
+
+  scheduleScrollspySync('', { instant: true });
+  focusTab?.focus();
 }
 
-installTabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => {
-    selectInstallTab(index);
+for (const group of codeTabGroups) {
+  const tabs = [...group.querySelectorAll('[role="tab"]')];
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => {
+      const mode = tab.dataset.tabMode;
+      if (mode) {
+        selectCodeMode(mode, { anchorTab: tab });
+      }
+    });
+
+    tab.addEventListener('keydown', (event) => {
+      const isRtl = getComputedStyle(tab).direction === 'rtl';
+      let targetIndex = null;
+      if (event.key === 'ArrowRight') {
+        targetIndex = isRtl ? index - 1 : index + 1;
+      } else if (event.key === 'ArrowLeft') {
+        targetIndex = isRtl ? index + 1 : index - 1;
+      } else if (event.key === 'Home') {
+        targetIndex = 0;
+      } else if (event.key === 'End') {
+        targetIndex = tabs.length - 1;
+      }
+
+      if (targetIndex !== null) {
+        event.preventDefault();
+        const clamped = ((targetIndex % tabs.length) + tabs.length) % tabs.length;
+        const nextTab = tabs[clamped];
+        const mode = nextTab?.dataset.tabMode;
+        if (nextTab && mode) {
+          selectCodeMode(mode, { anchorTab: nextTab, focusTab: nextTab });
+        }
+      }
+    });
   });
 
-  tab.addEventListener('keydown', (event) => {
-    const isRtl = getComputedStyle(tab).direction === 'rtl';
-    let targetIndex = null;
-    if (event.key === 'ArrowRight') {
-      targetIndex = isRtl ? index - 1 : index + 1;
-    } else if (event.key === 'ArrowLeft') {
-      targetIndex = isRtl ? index + 1 : index - 1;
-    } else if (event.key === 'Home') {
-      targetIndex = 0;
-    } else if (event.key === 'End') {
-      targetIndex = installTabs.length - 1;
-    }
-
-    if (targetIndex !== null) {
-      event.preventDefault();
-      selectInstallTab(targetIndex, { focus: true });
-    }
-  });
-});
-
-installPanels.forEach((panel, index) => {
-  panel?.addEventListener('beforematch', () => {
-    selectInstallTab(index);
-  });
-});
+  for (const panel of group.querySelectorAll('[role="tabpanel"]')) {
+    panel.addEventListener('beforematch', () => {
+      const mode = panel.dataset.tabPanel;
+      if (mode) {
+        selectCodeMode(mode);
+      }
+    });
+  }
+}
 
 // Demo / HTML stage toggles.
 for (const pane of document.querySelectorAll('.demo-pane')) {

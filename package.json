@@ -22,34 +22,42 @@
       "import": "./dist/index.js"
     },
     "./peg-wc.js": "./dist/peg-wc.js",
+    "./peg-wc.iife.js": "./dist/peg-wc.iife.js",
     "./button": {
       "types": "./dist/button.d.ts",
       "import": "./dist/button.js"
     },
+    "./button.iife.js": "./dist/button.iife.js",
     "./input": {
       "types": "./dist/input.d.ts",
       "import": "./dist/input.js"
     },
+    "./input.iife.js": "./dist/input.iife.js",
     "./select": {
       "types": "./dist/select.d.ts",
       "import": "./dist/select.js"
     },
+    "./select.iife.js": "./dist/select.iife.js",
     "./checkbox": {
       "types": "./dist/checkbox.d.ts",
       "import": "./dist/checkbox.js"
     },
+    "./checkbox.iife.js": "./dist/checkbox.iife.js",
     "./radio": {
       "types": "./dist/radio.d.ts",
       "import": "./dist/radio.js"
     },
+    "./radio.iife.js": "./dist/radio.iife.js",
     "./toggle": {
       "types": "./dist/toggle.d.ts",
       "import": "./dist/toggle.js"
     },
+    "./toggle.iife.js": "./dist/toggle.iife.js",
     "./slider": {
       "types": "./dist/slider.d.ts",
       "import": "./dist/slider.js"
     },
+    "./slider.iife.js": "./dist/slider.iife.js",
     "./theme.css": "./dist/theme.css",
     "./themes/*": "./dist/themes/*.css",
     "./SKILL.md": "./SKILL.md"
