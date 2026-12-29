@@ -74,6 +74,7 @@ const COMPONENT_IMPORT_ENTRIES = [
   ['input', 'input', ''],
   ['textarea', 'input', '<!-- Bundled with <peg-input> -->\n'],
   ['select', 'select', ''],
+  ['date-picker', 'date-picker', ''],
   ['checkbox', 'checkbox', ''],
   ['radio', 'radio', ''],
   ['toggle', 'toggle', ''],
@@ -935,6 +936,69 @@ selectTestInvalid.addEventListener('click', () => {
   }
 });
 syncSelectDemo();
+
+// <peg-date-picker> demo.
+const previewDatePicker = document.getElementById('preview-date-picker');
+const dpLocale = document.getElementById('dp-opt-locale');
+const dpBounds = document.getElementById('dp-opt-bounds');
+const dpDisabled = document.getElementById('dp-opt-disabled');
+const dpReadonly = document.getElementById('dp-opt-readonly');
+const dpRequired = document.getElementById('dp-opt-required');
+const dpTestInvalid = document.getElementById('dp-opt-invalid');
+const dpReadout = document.getElementById('date-picker-readout');
+
+function syncDatePickerReadout() {
+  if (dpReadout) {
+    dpReadout.textContent = `value: ${previewDatePicker.value || '—'}`;
+  }
+}
+
+function syncDatePickerDemo() {
+  const locale = dpLocale.value || 'en';
+  document.documentElement.setAttribute('lang', locale);
+
+  if (dpBounds.checked) {
+    previewDatePicker.setAttribute('min', '2026-01-01');
+    previewDatePicker.setAttribute('max', '2026-12-31');
+  } else {
+    previewDatePicker.removeAttribute('min');
+    previewDatePicker.removeAttribute('max');
+  }
+  previewDatePicker.toggleAttribute('disabled', dpDisabled.checked);
+  previewDatePicker.toggleAttribute('readonly', dpReadonly.checked);
+  previewDatePicker.toggleAttribute('required', dpRequired.checked);
+  syncDatePickerReadout();
+
+  const attrs = formatAttrs([
+    ['id', 'event-date'],
+    ['min', dpBounds.checked ? '2026-01-01' : ''],
+    ['max', dpBounds.checked ? '2026-12-31' : ''],
+    ['disabled', dpDisabled.checked],
+    ['readonly', dpReadonly.checked],
+    ['required', dpRequired.checked],
+  ]);
+  const langNote = locale === 'en' ? '' : `<!-- <html lang="${locale}"> sets date format & calendar language -->\n`;
+  setCode('code-date-picker', `${langNote}<label for="event-date">Event date</label>\n<peg-date-picker${attrs}></peg-date-picker>`);
+}
+
+for (const el of [dpLocale, dpBounds, dpDisabled, dpReadonly, dpRequired]) {
+  el.addEventListener('change', syncDatePickerDemo);
+}
+previewDatePicker.addEventListener('input', () => {
+  previewDatePicker.setCustomValidity('');
+  syncDatePickerReadout();
+});
+previewDatePicker.addEventListener('change', () => {
+  previewDatePicker.setCustomValidity('');
+  syncDatePickerReadout();
+});
+dpTestInvalid.addEventListener('click', () => {
+  if (!previewDatePicker.disabled) {
+    previewDatePicker.setCustomValidity('Please choose a valid date');
+    previewDatePicker.dispatchEvent(new Event('invalid'));
+  }
+});
+syncDatePickerDemo();
 
 // <peg-checkbox> demo.
 const previewCb = document.getElementById('preview-checkbox');

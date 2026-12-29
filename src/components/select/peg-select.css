@@ -240,62 +240,9 @@
   animation: peg-bump calc(var(--peg-transition-duration) * 2.2) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Top-layer popover listbox with subtle Peg-Pivot 3D hinge. */
 .menu {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  border: 1px solid var(--peg-color-border);
-  border-radius: 0.625rem;
-  background-color: var(--peg-color-bg);
-  color: var(--peg-color-text);
-  font-family: var(--peg-font-family);
-  font-size: var(--peg-font-size);
-  font-weight: var(--peg-font-weight);
-  line-height: var(--peg-line-height);
-  box-shadow:
-    0 4px 12px -2px rgb(0 0 0 / 0.08),
-    0 1px 3px rgb(0 0 0 / 0.05);
   overflow-y: auto;
   overscroll-behavior: contain;
-  display: none;
-  opacity: 0;
-  pointer-events: none;
-  transform-origin: top center;
-  transform: perspective(720px) rotateX(-8.5deg) translateY(-4px) scale(0.982);
-  transition:
-    opacity calc(var(--peg-transition-duration) * 1.45) ease,
-    transform calc(var(--peg-transition-duration) * 1.9) cubic-bezier(0.18, 0.9, 0.25, 1);
-}
-
-.menu[data-placement='top'] {
-  transform-origin: bottom center;
-  transform: perspective(720px) rotateX(8.5deg) translateY(4px) scale(0.982);
-}
-
-.menu:popover-open,
-.menu.is-fallback-open {
-  display: block;
-}
-
-.menu.is-open {
-  opacity: 1;
-  pointer-events: auto;
-  transform: none;
-}
-
-.menu.is-closing {
-  opacity: 0;
-  transform: perspective(720px) rotateX(-6deg) translateY(-3px) scale(0.985);
-  transition:
-    opacity calc(var(--peg-transition-duration) * 1.1) ease,
-    transform calc(var(--peg-transition-duration) * 1.15) ease;
-}
-
-.menu[data-placement='top'].is-closing {
-  transform: perspective(720px) rotateX(6deg) translateY(3px) scale(0.985);
 }
 
 .list {
@@ -424,7 +371,6 @@
   .field,
   .inner,
   .chevron,
-  .menu,
   .option,
   .value,
   .glide-pill {
@@ -432,7 +378,6 @@
     animation: none !important;
   }
 
-  .menu,
   .field.is-pressing:not(.is-disabled) {
     transform: none !important;
   }

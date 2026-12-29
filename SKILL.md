@@ -2,9 +2,9 @@
 name: peg-wc
 description: >-
   Build accessible forms and UI with peg-wc, a zero-dependency Web Components library
-  (<peg-button>, <peg-toggle-button>, <peg-input>, <peg-textarea>, <peg-select>, <peg-checkbox>,
-  <peg-radio>, <peg-toggle>, <peg-slider>). Use when adding, configuring, validating, or theming
-  <peg-*> elements, importing peg-wc entrypoints or Radix Colors theme presets, or
+  (<peg-button>, <peg-toggle-button>, <peg-input>, <peg-textarea>, <peg-select>, <peg-date-picker>,
+  <peg-checkbox>, <peg-radio>, <peg-toggle>, <peg-slider>). Use when adding, configuring, validating,
+  or theming <peg-*> elements, importing peg-wc entrypoints or Radix Colors theme presets, or
   customizing --peg-* CSS tokens.
 ---
 
@@ -20,7 +20,7 @@ Follow these invariants whenever writing `peg-wc` code:
 2. **Import `<peg-toggle-button>` from `peg-wc/button` and `<peg-textarea>` from `peg-wc/input`.** `import 'peg-wc/button'` registers both `<peg-button>` and `<peg-toggle-button>`; `import 'peg-wc/input'` registers both `<peg-input>` and `<peg-textarea>`.
 3. **Never pass unsupported attributes — invalid combinations throw `Error`.** Validation runs synchronously in `connectedCallback()` and inside a `queueMicrotask()` in `attributeChangedCallback()`.
 4. **Label every control properly.**
-   - `<peg-input>`, `<peg-textarea>`, `<peg-select>`, `<peg-slider>`: use an external `<label for="id">` or `aria-label`.
+   - `<peg-input>`, `<peg-textarea>`, `<peg-select>`, `<peg-date-picker>`, `<peg-slider>`: use an external `<label for="id">` or `aria-label`.
    - `<peg-checkbox>`, `<peg-radio>`, `<peg-toggle>`: use inline default-slot text (`<peg-checkbox>Accept</peg-checkbox>`), an external `<label for="id">`, or `aria-label`.
    - Icon-only `<peg-button>`, icon-only `<peg-toggle-button>`, and clickable buttons in `<peg-input>` slots: always provide `aria-label` (keep toggle-button labels stable rather than swapping text on press).
 5. **Override global `--peg-*` tokens, not invented per-component variables.** Hover/active tints derive automatically via `color-mix()`. The only component-specific token is `--peg-textarea-resize`.
@@ -33,12 +33,13 @@ Follow these invariants whenever writing `peg-wc` code:
 
 | Import Path | Registers / Exports |
 | :--- | :--- |
-| `peg-wc` | Registers all 9 elements; exports all classes, base classes, `PEG_WC_VERSION`, and TS types (`ButtonType`, `ButtonVariant`, `ToggleButtonVariant`, `InputType`, `TextareaWrap`) |
-| `peg-wc/peg-wc.js` | Single-file classic blocking script registering all 9 elements — put in `<head>` for zero FOUC |
+| `peg-wc` | Registers all 10 elements; exports all classes, base classes, `PEG_WC_VERSION`, and TS types (`ButtonType`, `ButtonVariant`, `ToggleButtonVariant`, `InputType`, `TextareaWrap`) |
+| `peg-wc/peg-wc.js` | Single-file classic blocking script registering all 10 elements — put in `<head>` for zero FOUC |
 | `peg-wc/peg-wc.mjs` | Single-file standalone ES module bundle (ideal for `<script type="module">` / CDN) |
 | `peg-wc/button` | `<peg-button>` (`PegButton`) **and** `<peg-toggle-button>` (`PegToggleButton`) |
 | `peg-wc/input` | `<peg-input>` (`PegInput`) **and** `<peg-textarea>` (`PegTextarea`) |
 | `peg-wc/select` | `<peg-select>` · `PegSelect` |
+| `peg-wc/date-picker` | `<peg-date-picker>` · `PegDatePicker` |
 | `peg-wc/checkbox` | `<peg-checkbox>` · `PegCheckbox` |
 | `peg-wc/radio` | `<peg-radio>` · `PegRadio` |
 | `peg-wc/toggle` | `<peg-toggle>` · `PegToggle` |
@@ -49,6 +50,8 @@ Follow these invariants whenever writing `peg-wc` code:
 | `peg-wc/input.mjs` | ES module bundle for `<peg-input>` **and** `<peg-textarea>` |
 | `peg-wc/select.js` | Classic blocking script for `<peg-select>` |
 | `peg-wc/select.mjs` | ES module bundle for `<peg-select>` |
+| `peg-wc/date-picker.js` | Classic blocking script for `<peg-date-picker>` |
+| `peg-wc/date-picker.mjs` | ES module bundle for `<peg-date-picker>` |
 | `peg-wc/checkbox.js` | Classic blocking script for `<peg-checkbox>` |
 | `peg-wc/checkbox.mjs` | ES module bundle for `<peg-checkbox>` |
 | `peg-wc/radio.js` | Classic blocking script for `<peg-radio>` |
@@ -238,6 +241,21 @@ if (saveBtn) {
 </peg-select>
 ```
 
+### `<peg-date-picker>` (`PegDatePicker`)
+
+- **Import:** `peg-wc/date-picker`
+- **CSS Parts (`::part(...)`):** `field`, `control` (`role="combobox"` text input), `clear` (inline clear button), `toggle` (calendar toggle button), `popover`, `calendar`
+- **Events:** `input`, `change` (bubbles, composed)
+- **Attributes / Properties:**
+  - `name`, `autocomplete` (`string`)
+  - `value`, `defaultValue` (`string` — ISO `YYYY-MM-DD`, empty `''` when unset/incomplete)
+  - `min`, `max` (`string` — optional ISO `YYYY-MM-DD` bounds)
+  - `disabled`, `readonly` (`readOnly`), `required` (`boolean`)
+- **Methods:** `focus()`, `checkValidity()`, `reportValidity()`, `setCustomValidity()`
+- **Throws on:** invalid non-empty `min`/`max` (expected `YYYY-MM-DD`), or `min > max`.
+- **Localization:** Uses `Intl.DateTimeFormat` derived from `<html lang>` (preserving the browser's region subtag when `<html lang>` omits a region and matches `navigator.language`'s base language) and reacts live when `<html lang>` changes. Values are always stored and submitted as ISO `YYYY-MM-DD`.
+- **Behavior & Keyboard:** Auto-opens on focus/click while keeping focus in the input (renders the current month when empty); supports smart mask typing (`12132026` or `12/13/2026`), clean `Backspace` past auto-inserted separators, paste normalization, `Enter` to close an open calendar (second `Enter` submits owning `<form>`), `ArrowDown` into the day grid, `Tab` into popover controls / `Shift+Tab` back, and `Escape` to close and restore focus.
+
 ### `<peg-checkbox>` (`PegCheckbox`)
 
 - **Import:** `peg-wc/checkbox`
@@ -418,7 +436,7 @@ All 31 WCAG AA-verified presets (load after `peg-wc/theme.css`):
 
 ## SSR / Declarative Shadow DOM, FOUC & RTL
 
-- **FOUC mitigation:** Loading a classic blocking `.js` bundle (`peg-wc/peg-wc.js` or `peg-wc/<name>.js`) in `<head>` defines custom elements before first paint and eliminates FOUC completely. When using non-blocking `<script type="module">` (`.mjs`), `peg-wc/theme.css` provides pre-JS `:not(:defined)` shell styles for all 9 elements (pill buttons and toggle buttons, recessed input/textarea/select boxes, `::before` checkbox/radio/toggle sockets & slider tracks, while respecting `[hidden]` and `[disabled]`).
+- **FOUC mitigation:** Loading a classic blocking `.js` bundle (`peg-wc/peg-wc.js` or `peg-wc/<name>.js`) in `<head>` defines custom elements before first paint and eliminates FOUC completely. When using non-blocking `<script type="module">` (`.mjs`), `peg-wc/theme.css` provides pre-JS `:not(:defined)` shell styles for all 10 elements (pill buttons and toggle buttons, recessed input/textarea/select/date-picker boxes, `::before` checkbox/radio/toggle sockets & slider tracks, while respecting `[hidden]` and `[disabled]`).
 - **Declarative Shadow DOM (DSD):** Components reuse existing shadow roots and `[part="control"]` elements, upgrade missing visual layers cleanly, and suppress upgrade transition flashes:
 
 ```html
@@ -430,7 +448,7 @@ All 31 WCAG AA-verified presets (load after `peg-wc/theme.css`):
 </peg-button>
 ```
 
-- **RTL:** Set `dir="rtl"` on `<html>` or any container. All 9 components adapt automatically (logical `slot="start"`/`slot="end"` on `<peg-input>`, RTL arrow keys on `<peg-radio>`, inline-start popover alignment on `<peg-select>`, logical track/thumb direction on `<peg-toggle>` and `<peg-slider>`).
+- **RTL:** Set `dir="rtl"` on `<html>` or any container. All 10 components adapt automatically (logical `slot="start"`/`slot="end"` on `<peg-input>`, RTL arrow keys on `<peg-radio>` and `<peg-date-picker>`, inline-start popover alignment on `<peg-select>` and `<peg-date-picker>`, logical track/thumb direction on `<peg-toggle>` and `<peg-slider>`).
 
 ---
 

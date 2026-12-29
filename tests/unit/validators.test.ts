@@ -8,6 +8,7 @@ import {
   TOGGLE_BUTTON_VARIANTS,
   clampSliderValue,
   validateButtonAttributes,
+  validateDatePickerAttributes,
   validateEnum,
   validateInputAttributes,
   validateRange,
@@ -307,6 +308,30 @@ describe('validateSelectAttributes', () => {
     assert.match(
       validateSelectAttributes({ multiple: true }) ?? '',
       /"multiple" is not supported in v1/,
+    );
+  });
+});
+
+describe('validateDatePickerAttributes', () => {
+  it('accepts absent, empty, and valid ISO min/max bounds', () => {
+    assert.equal(validateDatePickerAttributes({ min: null, max: null }), null);
+    assert.equal(validateDatePickerAttributes({ min: '', max: '' }), null);
+    assert.equal(validateDatePickerAttributes({ min: '2026-01-01', max: '2026-12-31' }), null);
+    assert.equal(validateDatePickerAttributes({ min: '2026-06-15', max: '2026-06-15' }), null);
+  });
+
+  it('rejects invalid ISO dates and inverted ranges', () => {
+    assert.match(
+      validateDatePickerAttributes({ min: '01/01/2026', max: null }) ?? '',
+      /invalid "min" date/,
+    );
+    assert.match(
+      validateDatePickerAttributes({ min: null, max: '2026-02-29' }) ?? '',
+      /invalid "max" date/,
+    );
+    assert.match(
+      validateDatePickerAttributes({ min: '2026-12-31', max: '2026-01-01' }) ?? '',
+      /cannot be greater than "max"/,
     );
   });
 });

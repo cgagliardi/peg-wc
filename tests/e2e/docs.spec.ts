@@ -214,6 +214,7 @@ test.describe('Docs & Interactive Playground', () => {
       'demo-input',
       'demo-textarea',
       'demo-select',
+      'demo-date-picker',
       'demo-checkbox',
       'demo-radio',
       'demo-toggle',
@@ -527,6 +528,20 @@ test.describe('Docs & Interactive Playground', () => {
     );
     expect(selectIsInvalid).toBe(true);
 
+    const dpCard = page.locator('#demo-date-picker');
+    const dpInput = page.locator('#preview-date-picker').getByRole('combobox', { name: 'Event date' });
+    await chooseSelectOption(dpCard.locator('#dp-opt-locale'), 'de-DE');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de-DE');
+    await expect(dpInput).toHaveAttribute('placeholder', 'DD.MM.YYYY');
+    await expect(page.locator('#code-date-picker')).toContainText('<html lang="de-DE">');
+    await chooseSelectOption(dpCard.locator('#dp-opt-locale'), 'en (default)');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await dpCard.getByRole('button', { name: 'Test invalid' }).click();
+    const dpIsInvalid = await page.evaluate(
+      () => document.getElementById('preview-date-picker')?.shadowRoot?.querySelector('.field')?.classList.contains('is-invalid') ?? false,
+    );
+    expect(dpIsInvalid).toBe(true);
+
     const cbCard = page.locator('#demo-checkbox');
     await cbCard.getByRole('checkbox', { name: 'sparks' }).click();
     await expect(page.locator('#preview-checkbox')).toHaveAttribute('sparks', '');
@@ -712,6 +727,7 @@ test.describe('Docs & Interactive Playground', () => {
       'demo-input',
       'demo-textarea',
       'demo-select',
+      'demo-date-picker',
       'demo-checkbox',
       'demo-radio',
       'demo-toggle',
@@ -862,12 +878,12 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#demo-side-nav')).toBeHidden();
     await expect(page.locator('#api-side-nav')).toBeHidden();
 
-    // Demo view shows left sidebar with all 9 links in LTR.
+    // Demo view shows left sidebar with all 11 links in LTR.
     await page.locator('#nav-demo').click();
     const demoNav = page.locator('#demo-side-nav');
     await expect(demoNav).toBeVisible();
     await expect(page.locator('#api-side-nav')).toBeHidden();
-    await expect(demoNav.locator('a')).toHaveCount(10);
+    await expect(demoNav.locator('a')).toHaveCount(11);
 
     const demoIndicator = demoNav.locator('.side-nav-indicator');
     await expect(demoNav.locator('a[href="#demo-button"]')).toHaveAttribute('aria-current', 'true');
@@ -967,7 +983,7 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(apiNav).toBeVisible();
     await expect(page.locator('#demo-side-nav')).toBeHidden();
     await expect(page.locator('.api-jump')).toHaveCount(0);
-    await expect(apiNav.locator('a')).toHaveCount(13);
+    await expect(apiNav.locator('a')).toHaveCount(14);
     await expect(apiNav.locator('a[href="#api-install"]')).toHaveAttribute('aria-current', 'true');
     await expect
       .poll(async () =>
@@ -1072,7 +1088,7 @@ test.describe('Docs & Interactive Playground', () => {
     }
     await page.setViewportSize({ width: 1280, height: 720 });
 
-    const components = ['button', 'toggle-button', 'input', 'textarea', 'select', 'checkbox', 'radio', 'toggle', 'slider'];
+    const components = ['button', 'toggle-button', 'input', 'textarea', 'select', 'date-picker', 'checkbox', 'radio', 'toggle', 'slider'];
     for (const name of components) {
       const section = page.locator(`#api-${name}`);
       await expect(section.getByRole('tab', { name: 'Plain HTML' })).toBeVisible();
@@ -1105,7 +1121,7 @@ test.describe('Docs & Interactive Playground', () => {
     const allSyncedToTs = await page.evaluate(() => {
       const groups = [...document.querySelectorAll('[data-sync-tabs="code-mode"]')];
       return (
-        groups.length === 11 &&
+        groups.length === 12 &&
         groups.every(
           (group) =>
             group.querySelector('[data-tab-mode="ts"]')?.getAttribute('aria-selected') === 'true' &&

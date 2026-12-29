@@ -36,7 +36,7 @@ npm install peg-wc
 ```
 
 Import the required theme CSS and only the components you need (or
-`import 'peg-wc';` to register all 9 components at once):
+`import 'peg-wc';` to register all 10 components at once):
 
 ```ts
 import 'peg-wc/theme.css'; // or @use 'peg-wc/theme.css'; in CSS/SCSS

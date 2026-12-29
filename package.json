@@ -42,6 +42,12 @@
     },
     "./select.js": "./dist/select.js",
     "./select.mjs": "./dist/select.mjs",
+    "./date-picker": {
+      "types": "./dist/date-picker.d.ts",
+      "import": "./dist/date-picker.mjs"
+    },
+    "./date-picker.js": "./dist/date-picker.js",
+    "./date-picker.mjs": "./dist/date-picker.mjs",
     "./checkbox": {
       "types": "./dist/checkbox.d.ts",
       "import": "./dist/checkbox.mjs"
