@@ -9,12 +9,16 @@
   --peg-transition-duration: 120ms;
 }
 
-:root[data-peg-theme='light'] {
+[data-peg-theme='light'] {
   color-scheme: light;
 }
 
-:root[data-peg-theme='dark'] {
+[data-peg-theme='dark'] {
   color-scheme: dark;
+}
+
+[data-peg-theme='system'] {
+  color-scheme: light dark;
 }
 
 @media (prefers-reduced-motion: reduce) {

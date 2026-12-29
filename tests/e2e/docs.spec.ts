@@ -797,6 +797,57 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(form.getByRole('textbox', { name: 'Email (required)' })).toHaveValue('');
   });
 
+  test('supports data-peg-theme on html, subtrees, and individual components', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(`${DOCS_URL}#demo`);
+
+    const readControlColors = (id: string) =>
+      page.evaluate((targetId) => {
+        const control = document.getElementById(targetId)?.shadowRoot?.querySelector('.control');
+        if (!control) {
+          throw new Error(`Missing .control for #${targetId}`);
+        }
+        const style = getComputedStyle(control);
+        return {
+          backgroundColor: style.backgroundColor,
+          color: style.color,
+        };
+      }, id);
+
+    const lightColors = await readControlColors('preview-input');
+
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-peg-theme', 'dark');
+    });
+    const darkColors = await readControlColors('preview-input');
+    expect(darkColors.backgroundColor).not.toBe(lightColors.backgroundColor);
+    expect(darkColors.color).not.toBe(lightColors.color);
+
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-peg-theme', 'light');
+      const wrap = document.createElement('div');
+      wrap.id = 'theme-override-test';
+      wrap.innerHTML = `
+        <peg-input id="ov-direct-dark" data-peg-theme="dark" aria-label="Direct dark"></peg-input>
+        <div data-peg-theme="dark">
+          <peg-input id="ov-sub-dark" aria-label="Subtree dark"></peg-input>
+          <peg-input id="ov-nested-light" data-peg-theme="light" aria-label="Nested light"></peg-input>
+        </div>
+        <peg-input id="ov-nested-system" data-peg-theme="system" aria-label="Nested system"></peg-input>
+      `;
+      document.body.append(wrap);
+    });
+
+    expect(await readControlColors('ov-direct-dark')).toEqual(darkColors);
+    expect(await readControlColors('ov-sub-dark')).toEqual(darkColors);
+    expect(await readControlColors('ov-nested-light')).toEqual(lightColors);
+
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-peg-theme', 'dark');
+    });
+    expect(await readControlColors('ov-nested-system')).toEqual(lightColors);
+  });
+
   test('shows sticky left sidebar on Demo and API desktop views and omits it on narrow viewports', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto(DOCS_URL);

@@ -215,15 +215,15 @@ export function buildPresetCss(preset: ThemePreset): string {
 ${lightDarkDecls}
 }
 @supports not (color: light-dark(white, black)) {
-  :root {
+  :where(:root, [data-peg-theme='light'], [data-peg-theme='system']) {
 ${lightDecls}
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-peg-theme='light']) {
+    :where(:root:not([data-peg-theme='light']), [data-peg-theme='system']) {
 ${mediaDarkDecls}
     }
   }
-  :root[data-peg-theme='dark'] {
+  :where([data-peg-theme='dark']) {
 ${darkDecls}
   }
 }`;
