@@ -151,10 +151,10 @@ export function positionAnchoredPopover(
 
   if (placeTop) {
     popover.style.top = 'auto';
-    popover.style.bottom = `${Math.round(viewportH - rect.top + gap)}px`;
+    popover.style.bottom = `${(viewportH - rect.top + gap).toFixed(2)}px`;
   } else {
     popover.style.bottom = 'auto';
-    popover.style.top = `${Math.round(rect.bottom + gap)}px`;
+    popover.style.top = `${(rect.bottom + gap).toFixed(2)}px`;
   }
 
   return placement;

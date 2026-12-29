@@ -251,4 +251,21 @@ test.describe('<peg-date-picker>', () => {
     await expect(bounded).toHaveJSProperty('value', '2026-06-15');
     await expect.poll(isMarkedInvalid).toEqual({ field: false, aria: null });
   });
+
+  test('dismisses open calendar cleanly on outer page scroll', async ({ page }) => {
+    await page.goto(FIXTURE_URL);
+    await page.evaluate(() => {
+      document.body.style.minHeight = '200vh';
+      document.body.style.paddingTop = '220px';
+    });
+
+    const dp = page.locator('#dp-main');
+    const input = dp.getByRole('combobox', { name: 'Event date' });
+    await input.click();
+    await expect(dp.getByRole('dialog')).toBeVisible();
+    await expect(dp.locator('#popover')).toHaveCSS('opacity', '1');
+
+    await page.evaluate(() => window.scrollTo(0, 120));
+    await expect(dp.getByRole('dialog')).toBeHidden();
+  });
 });

@@ -178,6 +178,7 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
   #isOpen = false;
   #suppressAutoOpen = false;
   #closeTimer: number | null = null;
+  #scrollAttachFrame: number | null = null;
   #globalListenersAttached = false;
 
   #viewMode: CalendarViewMode = 'days';
@@ -1226,10 +1227,20 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
     this.#globalListenersAttached = true;
     document.addEventListener('pointerdown', this.#handleOutsidePointerDown);
     window.addEventListener('resize', this.#handleWindowResize);
-    window.addEventListener('scroll', this.#handleWindowScroll, true);
+    // Defer scroll listener by one frame so focus-induced scroll on open does not dismiss immediately.
+    this.#scrollAttachFrame = requestAnimationFrame(() => {
+      this.#scrollAttachFrame = null;
+      if (this.#isOpen && this.#globalListenersAttached) {
+        window.addEventListener('scroll', this.#handleWindowScroll, true);
+      }
+    });
   }
 
   #detachGlobalListeners(): void {
+    if (this.#scrollAttachFrame !== null) {
+      cancelAnimationFrame(this.#scrollAttachFrame);
+      this.#scrollAttachFrame = null;
+    }
     if (!this.#globalListenersAttached) {
       return;
     }
@@ -1532,18 +1543,14 @@ export class PegDatePicker extends PegTextFieldElement<HTMLInputElement> {
   };
 
   #handleWindowScroll = (event: Event): void => {
-    if (!this.#isOpen || !this.#field) {
+    if (!this.#isOpen) {
       return;
     }
     if (this.#popover && event.composedPath().includes(this.#popover)) {
       return;
     }
-    const rect = this.#field.getBoundingClientRect();
-    if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
-      this.#closePopover({ restoreFocus: false });
-    } else {
-      this.#positionPopover();
-    }
+    // Dismiss on outer scroll instead of chasing compositor scroll frames with position: fixed.
+    this.#closePopover({ restoreFocus: false });
   };
 }
 
