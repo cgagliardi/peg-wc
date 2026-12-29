@@ -206,25 +206,6 @@
                 </div>
               </div>
           </div>
-          <script>
-            (() => {
-              const hash = location.hash.slice(1);
-              const isHome =
-                hash !== 'demo' &&
-                !hash.startsWith('demo-') &&
-                hash !== 'api' &&
-                !hash.startsWith('api-');
-              if (
-                isHome &&
-                !document.documentElement.hasAttribute('data-peg-reduced-motion') &&
-                !matchMedia('(prefers-reduced-motion: reduce)').matches
-              ) {
-                for (const cb of document.querySelectorAll('#view-home .feature-grid peg-checkbox')) {
-                  cb.removeAttribute('checked');
-                }
-              }
-            })();
-          </script>
         </section>
 
         <section class="home-install" aria-labelledby="home-install-heading">

@@ -276,127 +276,6 @@ window.matchMedia('(min-width: 56rem)').addEventListener('change', () => {
   scheduleScrollspySync('', { instant: true });
 });
 
-function isReducedMotion() {
-  return (
-    document.documentElement.hasAttribute('data-peg-reduced-motion') ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
-const HOME_CHECKBOX_START_DELAY_MS = 100;
-const HOME_CHECKBOX_FRAME_STRIDE = 2;
-const homeFeatureCheckboxes = [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')];
-const userInteractedHomeCheckboxes = new WeakSet();
-let homeCheckboxDelayId = 0;
-let homeCheckboxRafId = 0;
-let homeCheckboxIndex = 0;
-let homeCheckboxAbortController = null;
-
-function checkCheckboxSilently(cb) {
-  if (cb.checked) {
-    return;
-  }
-  // Zeroing --peg-transition-duration suppresses <peg-checkbox> rise/burst classes while hidden.
-  cb.style.setProperty('--peg-transition-duration', '0s');
-  cb.checked = true;
-  cb.style.removeProperty('--peg-transition-duration');
-}
-
-function finishHomeCheckboxesSilently() {
-  if (homeCheckboxDelayId !== 0) {
-    window.clearTimeout(homeCheckboxDelayId);
-    homeCheckboxDelayId = 0;
-  }
-  if (homeCheckboxRafId !== 0) {
-    cancelAnimationFrame(homeCheckboxRafId);
-    homeCheckboxRafId = 0;
-  }
-  while (homeCheckboxIndex < homeFeatureCheckboxes.length) {
-    const cb = homeFeatureCheckboxes[homeCheckboxIndex];
-    homeCheckboxIndex += 1;
-    if (!userInteractedHomeCheckboxes.has(cb)) {
-      checkCheckboxSilently(cb);
-    }
-  }
-  homeCheckboxAbortController?.abort();
-  homeCheckboxAbortController = null;
-}
-
-function scheduleAfterFrames(frames, callback) {
-  let remaining = frames;
-  const tick = () => {
-    homeCheckboxRafId = 0;
-    remaining -= 1;
-    if (remaining <= 0) {
-      callback();
-    } else {
-      homeCheckboxRafId = requestAnimationFrame(tick);
-    }
-  };
-  homeCheckboxRafId = requestAnimationFrame(tick);
-}
-
-function runInitialHomeCheckboxSequence() {
-  if (homeFeatureCheckboxes.length === 0) {
-    return;
-  }
-  if (currentView !== 'home' || isReducedMotion()) {
-    finishHomeCheckboxesSilently();
-    return;
-  }
-
-  homeCheckboxAbortController = new AbortController();
-  const { signal } = homeCheckboxAbortController;
-  for (const cb of homeFeatureCheckboxes) {
-    cb.addEventListener(
-      'change',
-      () => {
-        userInteractedHomeCheckboxes.add(cb);
-      },
-      { signal },
-    );
-  }
-
-  const step = () => {
-    if (currentView !== 'home' || isReducedMotion()) {
-      finishHomeCheckboxesSilently();
-      return;
-    }
-
-    while (homeCheckboxIndex < homeFeatureCheckboxes.length) {
-      const cb = homeFeatureCheckboxes[homeCheckboxIndex];
-      homeCheckboxIndex += 1;
-      if (!userInteractedHomeCheckboxes.has(cb) && !cb.checked) {
-        cb.checked = true;
-        break;
-      }
-    }
-
-    if (homeCheckboxIndex < homeFeatureCheckboxes.length) {
-      scheduleAfterFrames(HOME_CHECKBOX_FRAME_STRIDE, step);
-    } else {
-      homeCheckboxAbortController?.abort();
-      homeCheckboxAbortController = null;
-    }
-  };
-
-  // Wait for the initial paint to finish, pause 100ms, then check one checkbox every 2 frames.
-  scheduleAfterFrames(2, () => {
-    if (currentView !== 'home' || isReducedMotion()) {
-      finishHomeCheckboxesSilently();
-      return;
-    }
-    homeCheckboxDelayId = window.setTimeout(() => {
-      homeCheckboxDelayId = 0;
-      if (currentView !== 'home' || isReducedMotion()) {
-        finishHomeCheckboxesSilently();
-        return;
-      }
-      scheduleAfterFrames(1, step);
-    }, HOME_CHECKBOX_START_DELAY_MS);
-  });
-}
-
 function routeFromHash() {
   const hash = window.location.hash.replace(/^#/, '');
   let active = 'home';
@@ -413,9 +292,6 @@ function routeFromHash() {
   }
 
   currentView = active;
-  if (active !== 'home' && (homeCheckboxRafId !== 0 || homeCheckboxDelayId !== 0)) {
-    finishHomeCheckboxesSilently();
-  }
   viewHome.hidden = active !== 'home';
   viewDemo.hidden = active !== 'demo';
   viewApi.hidden = active !== 'api';
@@ -1190,6 +1066,13 @@ function createPegElement(item, index, animate) {
   return el;
 }
 
+function isReducedMotion() {
+  return (
+    document.documentElement.hasAttribute('data-peg-reduced-motion') ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 if (logoShuffleBtn && logoPegsGroup) {
   logoSvg?.addEventListener('animationend', () => {
     logoShuffleBtn.classList.remove('is-shaking');
@@ -1230,9 +1113,3 @@ if (logoShuffleBtn && logoPegsGroup) {
 
 // Reveal the page once initial JS setup is complete (fallback for browsers without blocking="render").
 document.documentElement.classList.remove('docs-loading');
-
-if (customElements.get('peg-checkbox')) {
-  runInitialHomeCheckboxSequence();
-} else {
-  customElements.whenDefined('peg-checkbox').then(runInitialHomeCheckboxSequence);
-}

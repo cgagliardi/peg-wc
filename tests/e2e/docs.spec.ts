@@ -130,183 +130,15 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#view-home')).toBeVisible();
   });
 
-  test('checks home feature checkboxes sequentially every 2 animation frames after initial render delay', async ({ page }) => {
-    await page.addInitScript(() => {
-      const log: Array<{ id: string; frame: number; ts: number }> = [];
-      let initialCheckedAttrs = -1;
-      let firstPaintFrameTs = -1;
-      let frame = 0;
-      let lastTimestamp = -1;
-      const origRaf = window.requestAnimationFrame.bind(window);
-      (window as unknown as Record<string, unknown>).__homeCbTrace = {
-        get log() {
-          return log;
-        },
-        get initialCheckedAttrs() {
-          return initialCheckedAttrs;
-        },
-        get firstPaintFrameTs() {
-          return firstPaintFrameTs;
-        },
-      };
-
-      document.addEventListener('DOMContentLoaded', () => {
-        initialCheckedAttrs = document.querySelectorAll('#view-home .feature-grid peg-checkbox[checked]').length;
-      });
-
-      window.requestAnimationFrame = (cb) =>
-        origRaf((ts) => {
-          if (ts !== lastTimestamp) {
-            frame += 1;
-            lastTimestamp = ts;
-            if (frame === 2 && firstPaintFrameTs < 0) {
-              firstPaintFrameTs = ts;
-            }
-          }
-          const boxes = [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')] as Array<
-            HTMLElement & { checked?: boolean }
-          >;
-          const before = boxes.map((el) => Boolean(el.checked));
-          cb(ts);
-          boxes.forEach((el, idx) => {
-            if (!before[idx] && el.checked) {
-              log.push({ id: el.id, frame, ts });
-            }
-          });
-        });
-    });
-
+  test('blocks render until docs scripts initialize and starts home checkboxes checked without animation', async ({ page }) => {
     await page.goto(DOCS_URL);
 
-    // Module scripts use blocking="render" and docs-loading is cleared once initialized.
     await expect(page.locator('script[src="/dist/index.js"]')).toHaveAttribute('blocking', 'render');
     await expect(page.locator('script[src="/docs/docs.js"]')).toHaveAttribute('blocking', 'render');
-    const isStillLoading = await page.evaluate(() =>
-      document.documentElement.classList.contains('docs-loading'),
-    );
-    expect(isStillLoading).toBe(false);
 
-    for (let i = 1; i <= 9; i += 1) {
-      await expect(page.locator(`#feat-${i}`)).toHaveJSProperty('checked', true);
-    }
-
-    const trace = await page.evaluate(
-      () =>
-        (
-          window as unknown as {
-            __homeCbTrace: {
-              log: Array<{ id: string; frame: number; ts: number }>;
-              initialCheckedAttrs: number;
-              firstPaintFrameTs: number;
-            };
-          }
-        ).__homeCbTrace,
-    );
-    expect(trace.initialCheckedAttrs).toBe(0);
-    expect(trace.log.map((entry) => entry.id)).toEqual([
-      'feat-1',
-      'feat-2',
-      'feat-3',
-      'feat-4',
-      'feat-5',
-      'feat-6',
-      'feat-7',
-      'feat-8',
-      'feat-9',
-    ]);
-    expect(trace.firstPaintFrameTs).toBeGreaterThanOrEqual(0);
-    expect(trace.log[0]!.ts - trace.firstPaintFrameTs).toBeGreaterThanOrEqual(85);
-    for (let i = 1; i < trace.log.length; i += 1) {
-      expect(trace.log[i]!.frame - trace.log[i - 1]!.frame).toBeGreaterThanOrEqual(2);
-    }
-
-    // Navigating away and back to Home should not re-run the sequential check.
-    await page.locator('#feat-1').getByRole('checkbox').click();
-    await expect(page.locator('#feat-1')).toHaveJSProperty('checked', false);
-
-    await page.locator('#nav-demo').click();
-    await expect(page.locator('#view-demo')).toBeVisible();
-    await page.locator('#nav-home').click();
-    await expect(page.locator('#view-home')).toBeVisible();
-
-    await page.evaluate(
-      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
-    );
-    await expect(page.locator('#feat-1')).toHaveJSProperty('checked', false);
-    for (let i = 2; i <= 9; i += 1) {
-      await expect(page.locator(`#feat-${i}`)).toHaveJSProperty('checked', true);
-    }
-  });
-
-  test('does not animate home feature checkboxes when landing on another view or under reduced motion', async ({ page }) => {
-    await page.goto(`${DOCS_URL}#demo`);
-    await expect(page.locator('#view-demo')).toBeVisible();
-
-    const preNavState = await page.evaluate(() => {
-      const boxes = [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')] as Array<
-        HTMLElement & { checked: boolean }
-      >;
-      return boxes.map((el) => ({
-        checked: el.checked,
-        rising: Boolean(el.shadowRoot?.querySelector('.is-rising')),
-        burst: Boolean(el.shadowRoot?.querySelector('.burst')),
-      }));
-    });
-    expect(preNavState).toHaveLength(9);
-    for (const item of preNavState) {
-      expect(item).toEqual({ checked: true, rising: false, burst: false });
-    }
-
-    await page.locator('#nav-home').click();
-    await expect(page.locator('#view-home')).toBeVisible();
-    const postNavAnimations = await page.evaluate(() =>
-      [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')].some(
-        (el) => Boolean(el.shadowRoot?.querySelector('.is-rising, .is-bursting-check')),
-      ),
-    );
-    expect(postNavAnimations).toBe(false);
-
-    // Under prefers-reduced-motion: reduce, all 9 checkboxes start checked right from HTML without rAF stepping.
-    await page.addInitScript(() => {
-      let reducedInitialCheckedAttrs = -1;
-      const reducedRafChecks: string[] = [];
-      const origRaf = window.requestAnimationFrame.bind(window);
-      (window as unknown as Record<string, unknown>).__reducedCbTrace = {
-        get initialCheckedAttrs() {
-          return reducedInitialCheckedAttrs;
-        },
-        get rafChecks() {
-          return reducedRafChecks;
-        },
-      };
-      document.addEventListener('DOMContentLoaded', () => {
-        reducedInitialCheckedAttrs = document.querySelectorAll('#view-home .feature-grid peg-checkbox[checked]').length;
-      });
-      window.requestAnimationFrame = (cb) =>
-        origRaf((ts) => {
-          const boxes = [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')] as Array<
-            HTMLElement & { checked?: boolean }
-          >;
-          const before = boxes.map((el) => Boolean(el.checked));
-          cb(ts);
-          boxes.forEach((el, idx) => {
-            if (!before[idx] && el.checked) {
-              reducedRafChecks.push(el.id);
-            }
-          });
-        });
-    });
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(DOCS_URL);
-    await page.evaluate(
-      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
-    );
-    const reducedResult = await page.evaluate(() => ({
-      trace: (
-        window as unknown as {
-          __reducedCbTrace: { initialCheckedAttrs: number; rafChecks: string[] };
-        }
-      ).__reducedCbTrace,
+    const readyState = await page.evaluate(() => ({
+      isLoading: document.documentElement.classList.contains('docs-loading'),
+      bodyVisibility: getComputedStyle(document.body).visibility,
       boxes: [...document.querySelectorAll('#view-home .feature-grid peg-checkbox')].map((el) => ({
         checkedAttr: el.hasAttribute('checked'),
         checked: (el as HTMLElement & { checked: boolean }).checked,
@@ -314,10 +146,11 @@ test.describe('Docs & Interactive Playground', () => {
         burst: Boolean(el.shadowRoot?.querySelector('.burst')),
       })),
     }));
-    expect(reducedResult.trace.initialCheckedAttrs).toBe(9);
-    expect(reducedResult.trace.rafChecks).toEqual([]);
-    expect(reducedResult.boxes).toHaveLength(9);
-    for (const item of reducedResult.boxes) {
+
+    expect(readyState.isLoading).toBe(false);
+    expect(readyState.bodyVisibility).toBe('visible');
+    expect(readyState.boxes).toHaveLength(9);
+    for (const item of readyState.boxes) {
       expect(item).toEqual({ checkedAttr: true, checked: true, rising: false, burst: false });
     }
   });
