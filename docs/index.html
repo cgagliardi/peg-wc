@@ -110,17 +110,19 @@
             </peg-select>
           </div>
 
-          <peg-button
+          <peg-toggle-button
             id="global-theme"
-            type="button"
             variant="ghost"
-            aria-label="Switch to dark mode"
-            title="Switch to dark mode"
+            aria-label="Dark mode"
+            title="Dark mode"
           >
             <svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <use href="/docs/moon.svg#moon"></use>
+              <use href="./moon.svg#moon"></use>
             </svg>
-          </peg-button>
+            <svg slot="icon-pressed" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="./sun.svg#sun"></use>
+            </svg>
+          </peg-toggle-button>
         </div>
       </div>
     </header>
@@ -155,7 +157,7 @@
                 <peg-checkbox id="feat-3" checked sparks></peg-checkbox>
                 <div class="feature-copy">
                   <label class="feature-title" for="feat-3">Small payload</label>
-                  <p class="feature-desc">~21 kB gzip for all 8 components (~0.8 kB gzip base theme).</p>
+                  <p class="feature-desc">~21 kB gzip for all 9 components (~0.8 kB gzip base theme).</p>
                 </div>
               </div>
               <div class="feature-item">
@@ -313,6 +315,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <div id="demo-nav-components" class="side-nav-heading">Components</div>
               <ul aria-labelledby="demo-nav-components">
                 <li><a href="#demo-button"><code>&lt;peg-button&gt;</code></a></li>
+                <li><a href="#demo-toggle-button"><code>&lt;peg-toggle-button&gt;</code></a></li>
                 <li><a href="#demo-input"><code>&lt;peg-input&gt;</code></a></li>
                 <li><a href="#demo-textarea"><code>&lt;peg-textarea&gt;</code></a></li>
                 <li><a href="#demo-select"><code>&lt;peg-select&gt;</code></a></li>
@@ -334,7 +337,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
         <div class="hero">
           <h1>Component Demos</h1>
           <p>
-            Interactive playground for all 8 <code>peg-wc</code> primitives. Adjust global Color,
+            Interactive playground for all 9 <code>peg-wc</code> primitives. Adjust global Color,
             Theme, and RTL controls in the bar above.
           </p>
         </div>
@@ -373,6 +376,40 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <div class="code-block">
                 <pre tabindex="0"><code id="code-button"></code></pre>
                 <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-button">Copy</peg-button>
+              </div>
+            </div>
+          </article>
+
+          <!-- peg-toggle-button -->
+          <article id="demo-toggle-button" class="demo-section" tabindex="-1">
+            <div class="demo-header">
+              <div>
+                <h2>&lt;peg-toggle-button&gt;</h2>
+                <p>Form-associated toggle button (<code>aria-pressed</code>) with Seated Peg Latch shadows and optional dual-icon swap.</p>
+              </div>
+              <a class="api-link" href="#api-toggle-button">Full API →</a>
+            </div>
+            <div class="demo-layout">
+              <div class="demo-controls">
+                <div class="control-field">
+                  <label for="tb-opt-icon">icon</label>
+                  <peg-select id="tb-opt-icon" value="dual">
+                    <option value="none">none</option>
+                    <option value="single">single</option>
+                    <option value="dual" selected>dual (swap)</option>
+                    <option value="only">icon-only</option>
+                  </peg-select>
+                </div>
+                <peg-checkbox id="tb-opt-pressed">pressed</peg-checkbox>
+                <peg-checkbox id="tb-opt-disabled">disabled</peg-checkbox>
+              </div>
+              <div class="stage stage-stack">
+                <peg-toggle-button data-preview-toggle-button data-label="Outline">Outline</peg-toggle-button>
+                <peg-toggle-button variant="ghost" data-preview-toggle-button data-label="Ghost">Ghost</peg-toggle-button>
+              </div>
+              <div class="code-block">
+                <pre tabindex="0"><code id="code-toggle-button"></code></pre>
+                <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="code-toggle-button">Copy</peg-button>
               </div>
             </div>
           </article>
@@ -694,6 +731,7 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
               <div id="api-nav-components" class="side-nav-heading">Components</div>
               <ul aria-labelledby="api-nav-components">
                 <li><a href="#api-button"><code>&lt;peg-button&gt;</code></a></li>
+                <li><a href="#api-toggle-button"><code>&lt;peg-toggle-button&gt;</code></a></li>
                 <li><a href="#api-input"><code>&lt;peg-input&gt;</code></a></li>
                 <li><a href="#api-textarea"><code>&lt;peg-textarea&gt;</code></a></li>
                 <li><a href="#api-select"><code>&lt;peg-select&gt;</code></a></li>
@@ -761,6 +799,10 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                 </div>
                 <div class="install-snippet">
                   <div class="install-block-label">Load Components</div>
+                  <div class="code-block">
+                    <pre tabindex="0"><code id="api-install-html-scripts" class="language-xml">&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js"&gt;&lt;/script&gt;</code></pre>
+                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-html-scripts">Copy</peg-button>
+                  </div>
                   <div class="install-options">
                     <fieldset class="install-radio-group">
                       <legend>Script loading</legend>
@@ -776,10 +818,6 @@ if (submitBtn) submitBtn.loading = true;</code></pre>
                         <peg-radio name="api-html-scope" value="individual" data-html-scope="individual">Individual components</peg-radio>
                       </div>
                     </fieldset>
-                  </div>
-                  <div class="code-block">
-                    <pre tabindex="0"><code id="api-install-html-scripts" class="language-xml">&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/peg-wc.iife.js"&gt;&lt;/script&gt;</code></pre>
-                    <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-html-scripts">Copy</peg-button>
                   </div>
                 </div>
               </div>
@@ -816,7 +854,7 @@ import 'peg-wc/button';
 import 'peg-wc/input'; // also registers &lt;peg-textarea&gt;
 import type { PegButton } from 'peg-wc/button';
 
-// Or register all 8 primitives at once:
+// Or register all 9 primitives at once:
 // import 'peg-wc';</code></pre>
                     <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="api-install-npm-ts">Copy</peg-button>
                   </div>
@@ -856,7 +894,7 @@ import type { PegButton } from 'peg-wc/button';
             <div id="panel-api-button-ts" role="tabpanel" aria-labelledby="tab-api-button-ts" data-tab-panel="ts" hidden="until-found">
               <div class="install-panel-body">
                 <div class="code-block">
-                  <pre tabindex="0"><code id="import-button-ts" class="language-typescript">import 'peg-wc/button';
+                  <pre tabindex="0"><code id="import-button-ts" class="language-typescript">import 'peg-wc/button'; // also registers &lt;peg-toggle-button&gt;
 import type { PegButton } from 'peg-wc/button';</code></pre>
                   <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-button-ts">Copy</peg-button>
                 </div>
@@ -904,6 +942,86 @@ import type { PegButton } from 'peg-wc/button';</code></pre>
             <li><strong>Translation-friendly loading:</strong> <code>loading</code> sets <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-busy" target="_blank" rel="noopener noreferrer"><code>aria-busy="true"</code></a> and leaves your button text intact for screen readers instead of injecting hardcoded English text.</li>
             <li><strong>Prevent duplicate clicks:</strong> Pair <code>loading</code> with <code>disabled</code> while a request is in flight if users shouldn't submit twice.</li>
             <li><strong>Announce completion:</strong> For screen-reader feedback, update an external <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions" target="_blank" rel="noopener noreferrer"><code>aria-live="polite"</code></a> status message in your app's language.</li>
+          </ul>
+        </article>
+
+        <article id="api-toggle-button" class="api-section" tabindex="-1">
+          <div class="api-section-header">
+            <div class="api-title-group">
+              <h2><code>&lt;peg-toggle-button&gt;</code></h2>
+              <code class="api-class-name">PegToggleButton</code>
+            </div>
+            <a class="api-link" href="#demo-toggle-button">← Demo</a>
+          </div>
+          <div class="card api-import-card" data-sync-tabs="code-mode">
+            <div class="install-tablist" role="tablist" aria-label="peg-toggle-button import method">
+              <button type="button" role="tab" id="tab-api-toggle-button-html" data-tab-mode="html" aria-selected="true" tabindex="0">Plain HTML</button>
+              <button type="button" role="tab" id="tab-api-toggle-button-ts" data-tab-mode="ts" aria-selected="false" tabindex="-1">TypeScript</button>
+            </div>
+            <div id="panel-api-toggle-button-html" role="tabpanel" aria-labelledby="tab-api-toggle-button-html" data-tab-panel="html">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-toggle-button-html" class="language-xml">&lt;!-- Bundled with &lt;peg-button&gt; --&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/peg-wc/dist/button.iife.js"&gt;&lt;/script&gt;</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-toggle-button-html">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+            <div id="panel-api-toggle-button-ts" role="tabpanel" aria-labelledby="tab-api-toggle-button-ts" data-tab-panel="ts" hidden="until-found">
+              <div class="install-panel-body">
+                <div class="code-block">
+                  <pre tabindex="0"><code id="import-toggle-button-ts" class="language-typescript">import 'peg-wc/button'; // bundled with &lt;peg-button&gt;
+import type { PegToggleButton } from 'peg-wc/button';</code></pre>
+                  <peg-button class="copy-btn" type="button" variant="ghost" data-copy-target="import-toggle-button-ts">Copy</peg-button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dl class="api-meta">
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part" target="_blank" rel="noopener noreferrer">CSS Parts</a></dt>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>control</code> — inner <code>&lt;button type="button"&gt;</code> element</li>
+              </ul>
+            </dd>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/slot" target="_blank" rel="noopener noreferrer">Slots</a></dt>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>default</code> — button label text</li>
+                <li><code>icon</code> — unpressed or shared HTML/SVG icon (renders as a circle when no label text is provided)</li>
+                <li><code>icon-pressed</code> — optional pressed-state HTML/SVG icon with vertical elevator swap</li>
+              </ul>
+            </dd>
+            <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/Event" target="_blank" rel="noopener noreferrer">Events</a></dt>
+            <dd>
+              <ul class="api-meta-list">
+                <li><code>input</code> — fires on user toggle (bubbles, composed)</li>
+                <li><code>change</code> — fires on user toggle (bubbles)</li>
+              </ul>
+            </dd>
+          </dl>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="peg-toggle-button attributes and properties">
+            <table>
+              <thead><tr><th scope="col">Attribute / Property</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>variant</code></td><td><code>'outline' | 'ghost'</code></td><td><code>'outline'</code></td><td>Neutral OFF → accent ON with Seated Peg Latch inner shadow.</td></tr>
+                <tr><td><code>pressed</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Live pressed state (<code>aria-pressed</code>); setting the attribute sets <code>defaultPressed</code>.</td></tr>
+                <tr><td><code>defaultPressed</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Reflects the <code>pressed</code> attribute; restored on <code>&lt;form&gt;</code> reset.</td></tr>
+                <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Prevents interaction; also respects <code>&lt;fieldset disabled&gt;</code>.</td></tr>
+                <tr><td><code>name</code> / <code>value</code></td><td><code>string</code></td><td><code>''</code> / <code>'on'</code></td><td>Submits <code>value</code> in <a href="https://developer.mozilla.org/en-US/docs/Web/API/FormData" target="_blank" rel="noopener noreferrer"><code>FormData</code></a> when pressed and <code>name</code> is set.</td></tr>
+                <tr><td><code>form</code></td><td><code>HTMLFormElement | null</code></td><td><code>null</code></td><td>Readonly associated ancestor <code>&lt;form&gt;</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Validation Rules</h3>
+          <ul class="api-list">
+            <li>Throws on invalid <code>variant</code> values.</li>
+          </ul>
+          <h3>Accessibility</h3>
+          <ul class="api-list">
+            <li><strong>Native toggle semantics:</strong> Renders a <code>&lt;button type="button"&gt;</code> with <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-pressed" target="_blank" rel="noopener noreferrer"><code>aria-pressed="true" | "false"</code></a>, toggling on click, <code>Enter</code>, or <code>Space</code> without submitting an enclosing form.</li>
+            <li><strong>Stable accessible label:</strong> Keep the label text constant (e.g. <code>aria-label="Dark mode"</code>) rather than rewriting it on press so screen readers announce the state change cleanly.</li>
+            <li><strong>Custom states:</strong> Exposes <code>:state(pressed)</code> and <code>:state(icon-only)</code> via <a href="https://developer.mozilla.org/en-US/docs/Web/API/ElementInternals/states" target="_blank" rel="noopener noreferrer"><code>ElementInternals.states</code></a>.</li>
           </ul>
         </article>
 

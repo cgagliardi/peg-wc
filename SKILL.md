@@ -2,8 +2,8 @@
 name: peg-wc
 description: >-
   Build accessible forms and UI with peg-wc, a zero-dependency Web Components library
-  (<peg-button>, <peg-input>, <peg-textarea>, <peg-select>, <peg-checkbox>, <peg-radio>,
-  <peg-toggle>, <peg-slider>). Use when adding, configuring, validating, or theming
+  (<peg-button>, <peg-toggle-button>, <peg-input>, <peg-textarea>, <peg-select>, <peg-checkbox>,
+  <peg-radio>, <peg-toggle>, <peg-slider>). Use when adding, configuring, validating, or theming
   <peg-*> elements, importing peg-wc entrypoints or Radix Colors theme presets, or
   customizing --peg-* CSS tokens.
 ---
@@ -17,12 +17,12 @@ description: >-
 Follow these invariants whenever writing `peg-wc` code:
 
 1. **Always load `peg-wc/theme.css`.** Component stylesheets reference `--peg-*` tokens directly with no hardcoded `var()` fallbacks. Load any optional Radix preset (`peg-wc/themes/<name>.css`) *after* `peg-wc/theme.css`.
-2. **Import `<peg-textarea>` from `peg-wc/input`.** There is no `peg-wc/textarea` export; `import 'peg-wc/input'` registers both `<peg-input>` and `<peg-textarea>`.
+2. **Import `<peg-toggle-button>` from `peg-wc/button` and `<peg-textarea>` from `peg-wc/input`.** `import 'peg-wc/button'` registers both `<peg-button>` and `<peg-toggle-button>`; `import 'peg-wc/input'` registers both `<peg-input>` and `<peg-textarea>`.
 3. **Never pass unsupported attributes — invalid combinations throw `Error`.** Validation runs synchronously in `connectedCallback()` and inside a `queueMicrotask()` in `attributeChangedCallback()`.
 4. **Label every control properly.**
    - `<peg-input>`, `<peg-textarea>`, `<peg-select>`, `<peg-slider>`: use an external `<label for="id">` or `aria-label`.
    - `<peg-checkbox>`, `<peg-radio>`, `<peg-toggle>`: use inline default-slot text (`<peg-checkbox>Accept</peg-checkbox>`), an external `<label for="id">`, or `aria-label`.
-   - Icon-only `<peg-button>` and clickable buttons in `<peg-input>` slots: always provide `aria-label`.
+   - Icon-only `<peg-button>`, icon-only `<peg-toggle-button>`, and clickable buttons in `<peg-input>` slots: always provide `aria-label` (keep toggle-button labels stable rather than swapping text on press).
 5. **Override global `--peg-*` tokens, not invented per-component variables.** Hover/active tints derive automatically via `color-mix()`. The only component-specific token is `--peg-textarea-resize`.
 
 ---
@@ -33,17 +33,17 @@ Follow these invariants whenever writing `peg-wc` code:
 
 | Import Path | Registers / Exports |
 | :--- | :--- |
-| `peg-wc` | Registers all 8 elements; exports all classes, base classes, `PEG_WC_VERSION`, and TS types (`ButtonType`, `ButtonVariant`, `InputType`, `TextareaWrap`) |
+| `peg-wc` | Registers all 9 elements; exports all classes, base classes, `PEG_WC_VERSION`, and TS types (`ButtonType`, `ButtonVariant`, `ToggleButtonVariant`, `InputType`, `TextareaWrap`) |
 | `peg-wc/peg-wc.js` | Single-file standalone ESM bundle (ideal for `<script type="module">` / CDN) |
-| `peg-wc/peg-wc.iife.js` | Single-file classic blocking IIFE bundle registering all 8 elements — put in `<head>` for zero FOUC |
-| `peg-wc/button` | `<peg-button>` · `PegButton` |
+| `peg-wc/peg-wc.iife.js` | Single-file classic blocking IIFE bundle registering all 9 elements — put in `<head>` for zero FOUC |
+| `peg-wc/button` | `<peg-button>` (`PegButton`) **and** `<peg-toggle-button>` (`PegToggleButton`) |
 | `peg-wc/input` | `<peg-input>` (`PegInput`) **and** `<peg-textarea>` (`PegTextarea`) |
 | `peg-wc/select` | `<peg-select>` · `PegSelect` |
 | `peg-wc/checkbox` | `<peg-checkbox>` · `PegCheckbox` |
 | `peg-wc/radio` | `<peg-radio>` · `PegRadio` |
 | `peg-wc/toggle` | `<peg-toggle>` · `PegToggle` |
 | `peg-wc/slider` | `<peg-slider>` · `PegSlider` |
-| `peg-wc/button.iife.js` | Classic blocking IIFE bundle for `<peg-button>` |
+| `peg-wc/button.iife.js` | Classic blocking IIFE bundle for `<peg-button>` **and** `<peg-toggle-button>` |
 | `peg-wc/input.iife.js` | Classic blocking IIFE bundle for `<peg-input>` **and** `<peg-textarea>` |
 | `peg-wc/select.iife.js` | Classic blocking IIFE bundle for `<peg-select>` |
 | `peg-wc/checkbox.iife.js` | Classic blocking IIFE bundle for `<peg-checkbox>` |
@@ -130,6 +130,25 @@ if (saveBtn) {
 - **Accessibility & Usage:**
   - Pair `loading` with `disabled` when preventing duplicate clicks/submissions. Because `peg-wc` avoids hardcoded English strings, pair with an external `aria-live="polite"` status region (or localized `aria-label`) if screen-reader progress announcements are needed.
   - Icon-only buttons (`<peg-button aria-label="Settings"><svg slot="icon" aria-hidden="true">...</svg></peg-button>`) must have `aria-label`.
+
+### `<peg-toggle-button>` (`PegToggleButton`)
+
+- **Import:** `peg-wc/button` (registered alongside `<peg-button>`)
+- **Parts:** `control`
+- **Slots:** default (label), `icon` (unpressed / shared HTML/SVG icon), `icon-pressed` (optional pressed-state icon with vertical elevator swap; auto-circular when default slot is empty)
+- **Custom States (`:state()`):** `pressed`, `icon-only`
+- **Events:** `input` (bubbles, composed), `change` (bubbles)
+- **Attributes / Properties:**
+  - `variant`: `'outline' | 'ghost'` (default `'outline'`; neutral OFF → accent ON with Seated Peg Latch inner shadow)
+  - `pressed`: `boolean` (live pressed state reflected to `aria-pressed="true" | "false"`)
+  - `defaultPressed`: `boolean` (reflects the `pressed` attribute; restored on `<form>` reset)
+  - `disabled`: `boolean` (also respects `<fieldset disabled>`)
+  - `name`, `value`: `string | null` / `string` (default `'on'`; submits `value` in `FormData` when pressed and `name` is set)
+  - `form` (readonly): associated `HTMLFormElement | null`
+- **Throws on:** invalid `variant`.
+- **Accessibility & Usage:**
+  - Renders `<button type="button">` with `aria-pressed`, so clicking or pressing `Enter`/`Space` never submits an enclosing form.
+  - Keep a stable accessible label (e.g. `aria-label="Dark mode"`) instead of rewriting label text on press so screen readers announce the state change cleanly.
 
 ### `<peg-input>` (`PegInput`)
 
@@ -392,7 +411,7 @@ All 31 WCAG AA-verified presets (load after `peg-wc/theme.css`):
 
 ## SSR / Declarative Shadow DOM, FOUC & RTL
 
-- **FOUC mitigation:** Loading a classic blocking `.iife.js` bundle (`peg-wc/peg-wc.iife.js` or `peg-wc/<name>.iife.js`) in `<head>` defines custom elements before first paint and eliminates FOUC completely. When using non-blocking `<script type="module">`, `peg-wc/theme.css` provides pre-JS `:not(:defined)` shell styles for all 8 elements (pill buttons, recessed input/textarea/select boxes, `::before` checkbox/radio/toggle sockets & slider tracks, while respecting `[hidden]` and `[disabled]`).
+- **FOUC mitigation:** Loading a classic blocking `.iife.js` bundle (`peg-wc/peg-wc.iife.js` or `peg-wc/<name>.iife.js`) in `<head>` defines custom elements before first paint and eliminates FOUC completely. When using non-blocking `<script type="module">`, `peg-wc/theme.css` provides pre-JS `:not(:defined)` shell styles for all 9 elements (pill buttons and toggle buttons, recessed input/textarea/select boxes, `::before` checkbox/radio/toggle sockets & slider tracks, while respecting `[hidden]` and `[disabled]`).
 - **Declarative Shadow DOM (DSD):** Components reuse existing shadow roots and `[part="control"]` elements, upgrade missing visual layers cleanly, and suppress upgrade transition flashes:
 
 ```html
@@ -404,7 +423,7 @@ All 31 WCAG AA-verified presets (load after `peg-wc/theme.css`):
 </peg-button>
 ```
 
-- **RTL:** Set `dir="rtl"` on `<html>` or any container. All 8 components adapt automatically (logical `slot="start"`/`slot="end"` on `<peg-input>`, RTL arrow keys on `<peg-radio>`, inline-start popover alignment on `<peg-select>`, logical track/thumb direction on `<peg-toggle>` and `<peg-slider>`).
+- **RTL:** Set `dir="rtl"` on `<html>` or any container. All 9 components adapt automatically (logical `slot="start"`/`slot="end"` on `<peg-input>`, RTL arrow keys on `<peg-radio>`, inline-start popover alignment on `<peg-select>`, logical track/thumb direction on `<peg-toggle>` and `<peg-slider>`).
 
 ---
 

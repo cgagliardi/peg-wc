@@ -95,6 +95,57 @@ peg-button:not(:defined) > [slot='icon'] {
   flex-shrink: 0;
 }
 
+peg-toggle-button:not(:defined) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  vertical-align: middle;
+  min-height: 2.25rem;
+  padding: 0.4375rem 1rem;
+  border: 1px solid var(--peg-color-border);
+  border-radius: 9999px;
+  background-color: transparent;
+  color: var(--peg-color-text);
+  font-family: var(--peg-font-family);
+  font-size: var(--peg-font-size);
+  font-weight: var(--peg-font-weight);
+  line-height: var(--peg-line-height);
+}
+
+peg-toggle-button[pressed]:not(:defined) {
+  background-color: var(--peg-color-accent);
+  border-color: color-mix(in srgb, var(--peg-color-accent) 82%, var(--peg-color-text));
+  color: var(--peg-color-accent-contrast);
+}
+
+peg-toggle-button[variant='ghost']:not(:defined) {
+  border-color: transparent;
+  color: var(--peg-color-text-muted);
+}
+
+peg-toggle-button[variant='ghost'][pressed]:not(:defined) {
+  background-color: color-mix(in srgb, var(--peg-color-accent-text) 16%, transparent);
+  border-color: color-mix(in srgb, var(--peg-color-accent-text) 28%, transparent);
+  color: var(--peg-color-accent-text);
+}
+
+peg-toggle-button:not(:defined) > [slot='icon'],
+peg-toggle-button:not(:defined) > [slot='icon-pressed'] {
+  width: 1.125em;
+  height: 1.125em;
+  flex-shrink: 0;
+}
+
+peg-toggle-button:not([pressed]):not(:defined) > [slot='icon-pressed'] {
+  display: none;
+}
+
+peg-toggle-button[pressed]:not(:defined) > [slot='icon']:has(~ [slot='icon-pressed']) {
+  display: none;
+}
+
 peg-input:not(:defined),
 peg-select:not(:defined) {
   box-sizing: border-box;

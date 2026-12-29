@@ -48,12 +48,7 @@ function applyThemeMode(mode) {
   currentThemeMode = mode === 'dark' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-peg-theme', currentThemeMode);
   document.documentElement.style.colorScheme = currentThemeMode;
-
-  const isDark = currentThemeMode === 'dark';
-  const nextLabel = isDark ? 'Switch to light mode' : 'Switch to dark mode';
-  globalTheme.setAttribute('variant', isDark ? 'secondary' : 'ghost');
-  globalTheme.setAttribute('aria-label', nextLabel);
-  globalTheme.setAttribute('title', nextLabel);
+  globalTheme.pressed = currentThemeMode === 'dark';
 }
 
 function syncRtlState(activeView) {
@@ -66,8 +61,8 @@ function syncRtlState(activeView) {
   }
 }
 
-globalTheme.addEventListener('click', () => {
-  applyThemeMode(currentThemeMode === 'dark' ? 'light' : 'dark');
+globalTheme.addEventListener('change', () => {
+  applyThemeMode(globalTheme.pressed ? 'dark' : 'light');
 });
 
 let htmlScriptFormat = 'iife';
@@ -75,6 +70,7 @@ let htmlBundleScope = 'all';
 
 const COMPONENT_IMPORT_ENTRIES = [
   ['button', 'button', ''],
+  ['toggle-button', 'button', '<!-- Bundled with <peg-button> -->\n'],
   ['input', 'input', ''],
   ['textarea', 'input', '<!-- Bundled with <peg-input> -->\n'],
   ['select', 'select', ''],
@@ -579,7 +575,7 @@ const btnBlank = document.getElementById('btn-opt-blank');
 let disabledBeforeLoading = false;
 
 const MOON_ICON_MARKUP =
-  '<svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/docs/moon.svg#moon"></use></svg>';
+  '<svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="./moon.svg#moon"></use></svg>';
 
 btnLoading.addEventListener('change', () => {
   if (btnLoading.checked) {
@@ -661,6 +657,95 @@ for (const el of [btnIcon, btnLoading, btnDisabled, btnHref, btnBlank]) {
 }
 syncButtonDemo();
 
+// <peg-toggle-button> demo.
+const previewToggleButtons = [
+  ...document.querySelectorAll('#demo-toggle-button [data-preview-toggle-button]'),
+];
+const tbIcon = document.getElementById('tb-opt-icon');
+const tbPressed = document.getElementById('tb-opt-pressed');
+const tbDisabled = document.getElementById('tb-opt-disabled');
+
+const SUN_ICON_MARKUP =
+  '<svg slot="icon-pressed" viewBox="0 0 24 24" aria-hidden="true"><use href="./sun.svg#sun"></use></svg>';
+const STAR_OUTLINE_MARKUP =
+  '<svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><use href="./star.svg#star"></use></svg>';
+const STAR_FILLED_MARKUP =
+  '<svg slot="icon-pressed" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="./star.svg#star"></use></svg>';
+
+function syncToggleButtonCode() {
+  const iconMode = tbIcon.value;
+  const pressed = tbPressed.checked;
+  const disabled = tbDisabled.checked;
+
+  const lines = previewToggleButtons.map((btn) => {
+    const label = btn.getAttribute('data-label') ?? '';
+    const variant = btn.getAttribute('variant') ?? '';
+    const attrs = formatAttrs([
+      ['variant', variant],
+      ['pressed', pressed],
+      ['disabled', disabled],
+      ['aria-label', iconMode === 'only' ? 'Dark mode' : ''],
+    ]);
+
+    if (iconMode === 'only') {
+      return `<peg-toggle-button${attrs}>\n  ${MOON_ICON_MARKUP}\n  ${SUN_ICON_MARKUP}\n</peg-toggle-button>`;
+    }
+    if (iconMode === 'dual') {
+      return `<peg-toggle-button${attrs}>\n  ${STAR_OUTLINE_MARKUP}\n  ${STAR_FILLED_MARKUP}\n  ${label}\n</peg-toggle-button>`;
+    }
+    if (iconMode === 'single') {
+      return `<peg-toggle-button${attrs}>\n  ${MOON_ICON_MARKUP}\n  ${label}\n</peg-toggle-button>`;
+    }
+    return `<peg-toggle-button${attrs}>${label}</peg-toggle-button>`;
+  });
+
+  setCode('code-toggle-button', lines.join('\n'));
+}
+
+function syncToggleButtonDemo() {
+  const iconMode = tbIcon.value;
+  const pressed = tbPressed.checked;
+  const disabled = tbDisabled.checked;
+
+  for (const btn of previewToggleButtons) {
+    const label = btn.getAttribute('data-label') ?? '';
+    btn.pressed = pressed;
+    btn.toggleAttribute('disabled', disabled);
+
+    if (iconMode === 'only') {
+      btn.setAttribute('aria-label', 'Dark mode');
+      btn.innerHTML = `${MOON_ICON_MARKUP}${SUN_ICON_MARKUP}`;
+    } else if (iconMode === 'dual') {
+      btn.removeAttribute('aria-label');
+      btn.innerHTML = `${STAR_OUTLINE_MARKUP}${STAR_FILLED_MARKUP}${label}`;
+    } else if (iconMode === 'single') {
+      btn.removeAttribute('aria-label');
+      btn.innerHTML = `${MOON_ICON_MARKUP}${label}`;
+    } else {
+      btn.removeAttribute('aria-label');
+      btn.textContent = label;
+    }
+  }
+
+  syncToggleButtonCode();
+}
+
+for (const el of [tbIcon, tbPressed, tbDisabled]) {
+  el.addEventListener('change', syncToggleButtonDemo);
+}
+for (const btn of previewToggleButtons) {
+  btn.addEventListener('change', () => {
+    tbPressed.checked = btn.pressed;
+    for (const other of previewToggleButtons) {
+      if (other !== btn) {
+        other.pressed = btn.pressed;
+      }
+    }
+    syncToggleButtonCode();
+  });
+}
+syncToggleButtonDemo();
+
 // <peg-input> demo.
 const previewInput = document.getElementById('preview-input');
 const inputType = document.getElementById('input-opt-type');
@@ -671,11 +756,11 @@ const inputReadonly = document.getElementById('input-opt-readonly');
 const inputRequired = document.getElementById('input-opt-required');
 const inputTestInvalid = document.getElementById('input-opt-invalid');
 
-const SEARCH_START_MARKUP = '<img slot="start" src="/docs/search.svg" alt="">';
+const SEARCH_START_MARKUP = '<img slot="start" src="./search.svg" alt="">';
 const SEARCH_END_BUTTON_MARKUP =
-  '<button slot="end" type="button" aria-label="Search"><img src="/docs/search.svg" alt=""></button>';
+  '<button slot="end" type="button" aria-label="Search"><img src="./search.svg" alt=""></button>';
 const CLEAR_END_BUTTON_MARKUP =
-  '<button slot="end" type="button" aria-label="Clear input"><img src="/docs/x.svg" alt=""></button>';
+  '<button slot="end" type="button" aria-label="Clear input"><img src="./x.svg" alt=""></button>';
 
 function syncInputDemo() {
   const type = inputType.value;
@@ -799,7 +884,7 @@ const selectTestInvalid = document.getElementById('select-opt-invalid');
 
 const SELECT_ICON_MARKUP = {
   html: '<span slot="icon" style="background:#f76b15;border-radius:0.25rem;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--peg-color-text) 18%,transparent)" aria-hidden="true"></span>',
-  wc: '<svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+  wc: '<svg slot="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="./layers.svg#layers"></use></svg>',
   other: '<span slot="icon" style="background:#8b8d98;border-radius:0.25rem;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--peg-color-text) 18%,transparent)" aria-hidden="true"></span>',
 };
 
@@ -827,7 +912,7 @@ function syncSelectDemo() {
   if (showIcons) {
     setCode(
       'code-select',
-      `<label for="framework">Framework</label>\n<peg-select${attrs}>\n  <option value="">Choose one</option>\n  <optgroup label="Standard">\n    <option value="html">\n      <span slot="icon" style="background:#f76b15;border-radius:0.25rem" aria-hidden="true"></span>\n      Vanilla HTML\n    </option>\n    <option value="wc">\n      <svg slot="icon" viewBox="0 0 24 24" aria-hidden="true">...</svg>\n      Web Components\n    </option>\n  </optgroup>\n  <option value="other">\n    <span slot="icon" style="background:#8b8d98;border-radius:0.25rem" aria-hidden="true"></span>\n    Other\n  </option>\n</peg-select>`,
+      `<label for="framework">Framework</label>\n<peg-select${attrs}>\n  <option value="">Choose one</option>\n  <optgroup label="Standard">\n    <option value="html">\n      <span slot="icon" style="background:#f76b15;border-radius:0.25rem" aria-hidden="true"></span>\n      Vanilla HTML\n    </option>\n    <option value="wc">\n      <svg slot="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="./layers.svg#layers"></use></svg>\n      Web Components\n    </option>\n  </optgroup>\n  <option value="other">\n    <span slot="icon" style="background:#8b8d98;border-radius:0.25rem" aria-hidden="true"></span>\n    Other\n  </option>\n</peg-select>`,
     );
   } else {
     setCode(

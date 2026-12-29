@@ -5,6 +5,7 @@ import {
   BUTTON_VARIANTS,
   INPUT_TYPES,
   TEXTAREA_WRAPS,
+  TOGGLE_BUTTON_VARIANTS,
   clampSliderValue,
   validateButtonAttributes,
   validateEnum,
@@ -13,6 +14,7 @@ import {
   validateSelectAttributes,
   validateSliderAttributes,
   validateTextareaAttributes,
+  validateToggleButtonAttributes,
 } from '../../src/base/validators.ts';
 
 describe('validateEnum', () => {
@@ -117,6 +119,21 @@ describe('validateButtonAttributes', () => {
       validateButtonAttributes({ href: '/home', type: null, variant: null, disabled: true }) ?? '',
       /cannot combine "href" with "disabled"/,
     );
+  });
+});
+
+describe('validateToggleButtonAttributes', () => {
+  it('accepts null and allowed variants', () => {
+    assert.equal(validateToggleButtonAttributes({ variant: null }), null);
+    for (const variant of TOGGLE_BUTTON_VARIANTS) {
+      assert.equal(validateToggleButtonAttributes({ variant }), null);
+    }
+  });
+
+  it('rejects invalid variants with a descriptive message', () => {
+    const error = validateToggleButtonAttributes({ variant: 'primary' });
+    assert.match(error ?? '', /<peg-toggle-button>: invalid "variant" value "primary"/);
+    assert.match(error ?? '', /outline, ghost/);
   });
 });
 

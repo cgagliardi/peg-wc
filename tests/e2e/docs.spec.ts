@@ -27,7 +27,10 @@ test.describe('Docs & Interactive Playground', () => {
 
     // Defaults to light mode with moon theme toggle; Reduced motion removed; RTL hidden off Demo.
     await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
-    await expect(page.locator('#global-theme').getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+    await expect(page.locator('#global-theme').getByRole('button', { name: 'Dark mode' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
     await expect(page.locator('#global-reduced-motion')).toHaveCount(0);
     await expect(page.locator('#global-rtl')).toBeHidden();
 
@@ -207,6 +210,7 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#view-home')).toBeHidden();
     for (const id of [
       'demo-button',
+      'demo-toggle-button',
       'demo-input',
       'demo-textarea',
       'demo-select',
@@ -237,14 +241,15 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
     const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-    await themeBtn.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await themeBtn.getByRole('button', { name: 'Dark mode' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'dark');
-    await expect(themeBtn.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
+    await expect(themeBtn.getByRole('button', { name: 'Dark mode' })).toHaveAttribute('aria-pressed', 'true');
     const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(darkBg).not.toBe(lightBg);
 
-    await themeBtn.getByRole('button', { name: 'Switch to light mode' }).click();
+    await themeBtn.getByRole('button', { name: 'Dark mode' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-peg-theme', 'light');
+    await expect(themeBtn.getByRole('button', { name: 'Dark mode' })).toHaveAttribute('aria-pressed', 'false');
     const defaultAccent = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--peg-color-accent').trim(),
     );
@@ -482,7 +487,7 @@ test.describe('Docs & Interactive Playground', () => {
     const inputCard = page.locator('#demo-input');
     await chooseSelectOption(inputCard.locator('#input-opt-icon'), 'end (clickable)');
     await expect(page.locator('#code-input')).toContainText('slot="end"');
-    await expect(page.locator('#code-input')).toContainText('src="/docs/search.svg"');
+    await expect(page.locator('#code-input')).toContainText('src="./search.svg"');
     const searchBtn = inputCard.getByRole('button', { name: 'Search' });
     const searchImgBox = await searchBtn.locator('img').boundingBox();
     expect(searchImgBox).not.toBeNull();
@@ -494,10 +499,20 @@ test.describe('Docs & Interactive Playground', () => {
     await page.locator('#nav-api').click();
     await expect(page.locator('#api-button')).toContainText('loading');
     await expect(page.locator('#api-button').getByRole('heading', { name: 'Accessibility' })).toBeVisible();
+    await expect(page.locator('#api-toggle-button')).toContainText('aria-pressed');
     await expect(page.locator('#api-input')).toContainText('slot="start"');
     await expect(page.locator('#api-input')).toContainText('slot="end"');
 
     await page.locator('#nav-demo').click();
+    const tbCard = page.locator('#demo-toggle-button');
+    await tbCard.getByRole('button', { name: 'Outline' }).click();
+    await expect(tbCard.getByRole('button', { name: 'Outline' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(tbCard.getByRole('button', { name: 'Ghost' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(tbCard.getByRole('checkbox', { name: 'pressed' })).toBeChecked();
+    await expect(page.locator('#code-toggle-button')).toContainText('pressed');
+    await chooseSelectOption(tbCard.locator('#tb-opt-icon'), 'icon-only');
+    await expect(page.locator('#code-toggle-button')).toContainText('aria-label="Dark mode"');
+    await expect(page.locator('#code-toggle-button')).toContainText('slot="icon-pressed"');
     const selectCard = page.locator('#demo-select');
     await selectCard.getByRole('checkbox', { name: 'icons' }).click();
     await expect(page.locator('#code-select')).toContainText('slot="icon"');
@@ -688,6 +703,7 @@ test.describe('Docs & Interactive Playground', () => {
     // Every component demo shows full-width HTML and Copy button inside the rounded box.
     const componentIds = [
       'demo-button',
+      'demo-toggle-button',
       'demo-input',
       'demo-textarea',
       'demo-select',
@@ -789,7 +805,7 @@ test.describe('Docs & Interactive Playground', () => {
     const demoNav = page.locator('#demo-side-nav');
     await expect(demoNav).toBeVisible();
     await expect(page.locator('#api-side-nav')).toBeHidden();
-    await expect(demoNav.locator('a')).toHaveCount(9);
+    await expect(demoNav.locator('a')).toHaveCount(10);
 
     const demoIndicator = demoNav.locator('.side-nav-indicator');
     await expect(demoNav.locator('a[href="#demo-button"]')).toHaveAttribute('aria-current', 'true');
@@ -889,7 +905,7 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(apiNav).toBeVisible();
     await expect(page.locator('#demo-side-nav')).toBeHidden();
     await expect(page.locator('.api-jump')).toHaveCount(0);
-    await expect(apiNav.locator('a')).toHaveCount(12);
+    await expect(apiNav.locator('a')).toHaveCount(13);
     await expect(apiNav.locator('a[href="#api-install"]')).toHaveAttribute('aria-current', 'true');
     await expect
       .poll(async () =>
@@ -956,6 +972,23 @@ test.describe('Docs & Interactive Playground', () => {
     await expect(page.locator('#api-install-html-scripts')).toContainText('peg-wc.iife.js');
     await expect(page.locator('#api-install')).not.toContainText('visibility: hidden');
 
+    const loadComponentsLayout = await page.evaluate(() => {
+      const codeBlock = document.getElementById('api-install-html-scripts')!.closest('.code-block')!;
+      const options = document.querySelector('#panel-api-install-html .install-options')!;
+      const codeRect = codeBlock.getBoundingClientRect();
+      const optionsRect = options.getBoundingClientRect();
+      const optionsStyle = getComputedStyle(options);
+      return {
+        optionsTop: optionsRect.top,
+        codeBottom: codeRect.bottom,
+        borderBlockStartWidth: optionsStyle.borderBlockStartWidth,
+        borderBlockEndWidth: optionsStyle.borderBlockEndWidth,
+      };
+    });
+    expect(loadComponentsLayout.optionsTop).toBeGreaterThanOrEqual(loadComponentsLayout.codeBottom - 1);
+    expect(loadComponentsLayout.borderBlockStartWidth).toBe('1px');
+    expect(loadComponentsLayout.borderBlockEndWidth).toBe('0px');
+
     // Every Copy button in #api-install fits inside its card without clipping on desktop and mobile.
     for (const viewport of [
       { width: 1280, height: 720 },
@@ -977,7 +1010,7 @@ test.describe('Docs & Interactive Playground', () => {
     }
     await page.setViewportSize({ width: 1280, height: 720 });
 
-    const components = ['button', 'input', 'textarea', 'select', 'checkbox', 'radio', 'toggle', 'slider'];
+    const components = ['button', 'toggle-button', 'input', 'textarea', 'select', 'checkbox', 'radio', 'toggle', 'slider'];
     for (const name of components) {
       const section = page.locator(`#api-${name}`);
       await expect(section.getByRole('tab', { name: 'Plain HTML' })).toBeVisible();
@@ -1008,7 +1041,7 @@ test.describe('Docs & Interactive Playground', () => {
     const allSyncedToTs = await page.evaluate(() => {
       const groups = [...document.querySelectorAll('[data-sync-tabs="code-mode"]')];
       return (
-        groups.length === 10 &&
+        groups.length === 11 &&
         groups.every(
           (group) =>
             group.querySelector('[data-tab-mode="ts"]')?.getAttribute('aria-selected') === 'true' &&
@@ -1040,14 +1073,16 @@ test.describe('Docs & Interactive Playground', () => {
     );
     await expect(page.locator('#install-html-code')).toContainText('type="module"');
     await expect(page.locator('#import-button-html')).toContainText('button.js');
+    await expect(page.locator('#import-toggle-button-html')).toContainText('button.js');
     await expect(page.locator('#import-textarea-html')).toContainText('input.js');
     await page.locator('#api-install').getByRole('radio', { name: 'Blocking (IIFE)' }).click();
     await page.locator('#api-install').getByRole('radio', { name: 'All components' }).click();
     await expect(page.locator('#api-install-html-scripts')).toContainText('peg-wc.iife.js');
     await expect(page.locator('#import-button-html')).toContainText('button.iife.js');
+    await expect(page.locator('#import-toggle-button-html')).toContainText('button.iife.js');
 
     // Bulleted lists, MDN links, part descriptions, Light & Dark guide, and copyable guide code blocks.
-    for (const id of ['#api-install', '#api-button', '#api-input', '#api-select']) {
+    for (const id of ['#api-install', '#api-button', '#api-toggle-button', '#api-input', '#api-select']) {
       expect(await page.locator(`${id} ul.api-list li`).count(), `bullets in ${id}`).toBeGreaterThan(0);
     }
     await expect(
